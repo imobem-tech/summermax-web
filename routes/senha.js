@@ -98,8 +98,9 @@ router.post('/redefinir', async (req, res) => {
                                   WHERE id_usuario = $1 AND ativo = TRUE RETURNING id_usuario, id_grupo, id_empresa`, [c.id, hash]);
     if (r.rowCount !== 1) { await client.query('ROLLBACK'); return res.status(409).json({ erro: 'Usuário não está ativo.' }); }
     const u = r.rows[0];
-    await client.query(`INSERT INTO mae_auditoria (id_grupo, id_empresa, id_usuario, acao, descricao, ip_origem, user_agent)
-                        VALUES ($1, $2, $3, 'SENHA_REDEFINIDA', 'Senha redefinida pelo código do WhatsApp (esqueci minha senha)', $4, $5)`,
+    // a auditoria só aceita INSERT/UPDATE/DELETE/LOGIN/LOGOUT/OUTRO (chk_acao)
+    await client.query(`INSERT INTO mae_auditoria (id_grupo, id_empresa, id_usuario, tabela, registro_id, acao, descricao, ip_origem, user_agent)
+                        VALUES ($1, $2, $3, 'mae_usuario', $3, 'UPDATE', 'Senha redefinida pelo código do WhatsApp (esqueci minha senha)', $4, $5)`,
                        [u.id_grupo, u.id_empresa, u.id_usuario, req.ip, req.headers['user-agent'] || null]);
     await client.query('COMMIT');
     codigos.delete(email);

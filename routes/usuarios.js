@@ -235,10 +235,11 @@ router.put('/:id/acessos', autenticar, async (req, res) => {
         if (voltarPadrao) delete extras.acessos; else extras.acessos = novos;
         await client.query('UPDATE public.mae_usuario SET permissoes_extras = $2::jsonb WHERE id_usuario = $1', [id, JSON.stringify(extras)]);
         const resumo = voltarPadrao ? 'voltou ao padrão do nível' : `${Object.keys(novos).length} permissões`;
-        await client.query(`INSERT INTO mae_auditoria (id_grupo, id_empresa, id_usuario, acao, descricao, ip_origem, user_agent)
-                            VALUES ($1, $2, $3, 'ACESSOS', $4, $5, $6)`,
+        // a auditoria só aceita INSERT/UPDATE/DELETE/LOGIN/LOGOUT/OUTRO (chk_acao)
+        await client.query(`INSERT INTO mae_auditoria (id_grupo, id_empresa, id_usuario, tabela, registro_id, acao, descricao, ip_origem, user_agent)
+                            VALUES ($1, $2, $3, 'mae_usuario', $7, 'UPDATE', $4, $5, $6)`,
                            [req.usuario.id_grupo, req.usuario.id_empresa ?? null, req.usuario.id_usuario,
-                            `Acessos de ${u.nome} (id ${id}) alterados: ${resumo}`, req.ip, req.headers['user-agent'] || null]);
+                            `Acessos de ${u.nome} (id ${id}) alterados: ${resumo}`, req.ip, req.headers['user-agent'] || null, id]);
         await client.query('COMMIT');
         esquecerAcessos(id);
         console.log(`🔐 Acessos de ${u.nome} (${id}) alterados por ${req.usuario.email}: ${resumo}`);
