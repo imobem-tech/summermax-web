@@ -64,7 +64,7 @@ export const CATALOGO = [
 ];
 
 // Endereços da API livres para qualquer usuário logado (login, sair, "quem sou eu", meus acessos)
-const LIVRES = ['/api/auth', '/api/usuarios/me'];
+const LIVRES = ['/api/auth', '/api/usuarios/me', '/api/senha'];   // /api/senha = esqueci minha senha (sem login)
 
 // ---------- listas planas
 export const MENUS = [];   // { chave, titulo, grupo, paginas, apis }

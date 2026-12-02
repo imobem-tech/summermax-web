@@ -343,3 +343,5 @@ body.us-tela { padding: 0; background: #eef2f7; height: 100vh; display: flex; fl
 .us-modal-topo h2 { font-size: 20px; }
 .us-modal-fechar { border: none; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #666; }
 .us-modal .checkbox-label { display: block; margin: 4px 0; }
+.ac-cel { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 13px; }
+.ac-cel input { width: 140px; padding: 4px 6px; border: 1px solid #c9d3e0; border-radius: 6px; font-size: 13px; }

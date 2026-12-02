@@ -24,6 +24,7 @@ router.get('/', autenticar, async (req, res) => {
                 u.id_empresa,
                 u.nome,
                 u.email,
+                u.telefone,
                 u.nivel_acesso,
                 u.primeiro_acesso,
                 u.ativo,
@@ -64,8 +65,10 @@ router.post('/', autenticar, async (req, res) => {
             senha,
             id_grupo,
             id_empresa,
-            nivel_acesso
+            nivel_acesso,
+            telefone
         } = req.body;
+        const celular = String(telefone || '').replace(/\D+/g, '') || null;   // WhatsApp para o "esqueci minha senha"
 
         // Validações
         if (!nome || !email || !senha || !id_grupo || !nivel_acesso) {
@@ -124,10 +127,11 @@ router.post('/', autenticar, async (req, res) => {
                 email,
                 senha_hash,
                 nivel_acesso,
+                telefone,
                 primeiro_acesso,
                 ativo,
                 data_cadastro
-            ) VALUES ($1, $2, $3, $4, $5, $6, true, true, NOW())
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, true, true, NOW())
             RETURNING
                 id_usuario,
                 nome,
@@ -141,7 +145,8 @@ router.post('/', autenticar, async (req, res) => {
             nome,
             email.toLowerCase(),
             senhaHash,
-            nivel_acesso
+            nivel_acesso,
+            celular
         ]);
 
         const novoUsuario = result.rows[0];
@@ -243,6 +248,31 @@ router.put('/:id/acessos', autenticar, async (req, res) => {
         if (erro.code === '25006') return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Para liberar, use USUARIOS_LIBERAR_GRAVACAO=sim no .env.' });
         console.error('❌ Erro ao gravar acessos:', erro);
         res.status(500).json({ sucesso: false, mensagem: 'Erro ao gravar os acessos. Nada foi gravado.' });
+    } finally {
+        if (client) client.release();
+    }
+});
+
+// PUT /api/usuarios/:id/telefone { telefone }   celular (WhatsApp) usado no "esqueci minha senha" — V.2612021900
+router.put('/:id/telefone', autenticar, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ sucesso: false, mensagem: 'Usuário inválido' });
+    if (!pode(req.usuario, 'cfg.usuarios', 'alterar') && id !== Number(req.usuario.id_usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode alterar o celular de outros usuários.' });
+    const tel = String(req.body?.telefone || '').replace(/\D+/g, '');
+    if (tel && (tel.length < 10 || tel.length > 13)) return res.status(400).json({ sucesso: false, mensagem: 'Celular inválido: use DDD + número (ex.: 34 99999-9999).' });
+    let client;
+    try {
+        client = await getClient();
+        await client.query(USUARIOS_LIBERAR_GRAVACAO ? 'BEGIN READ WRITE' : 'BEGIN');
+        const r = await client.query('UPDATE public.mae_usuario SET telefone = $2 WHERE id_usuario = $1 RETURNING nome', [id, tel || null]);
+        if (!r.rowCount) { await client.query('ROLLBACK'); return res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado' }); }
+        await client.query('COMMIT');
+        res.json({ sucesso: true, telefone: tel || null });
+    } catch (erro) {
+        if (client) await client.query('ROLLBACK').catch(() => {});
+        if (erro.code === '25006') return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Para liberar, use USUARIOS_LIBERAR_GRAVACAO=sim no .env.' });
+        console.error('❌ Erro ao gravar o celular:', erro);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao gravar o celular.' });
     } finally {
         if (client) client.release();
     }

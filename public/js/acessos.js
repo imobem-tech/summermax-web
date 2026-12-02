@@ -79,6 +79,9 @@
             .map((u) => `<option value="${u.id_usuario}">${esc(u.nome)} (${esc(NIVEL_TXT[u.nivel_acesso] || u.nivel_acesso)})</option>`).join('');
         $('acPadraoNivel').textContent = NIVEL_TXT[d.usuario.nivel_acesso] || d.usuario.nivel_acesso;
         $('acBarra').querySelectorAll('button, select').forEach((b) => { b.disabled = trava; });
+        // 📱 celular (WhatsApp) do "esqueci minha senha": vale também para quem tem acesso total
+        const cel = ac.usuarios.find((u) => u.id_usuario === ac.id)?.telefone || '';
+        $('acQuem').insertAdjacentHTML('beforeend', `<span class="ac-cel" title="Celular (WhatsApp) para o Esqueci minha senha">📱 <input type="tel" id="acCel" value="${esc(cel)}" placeholder="sem celular" ${ac.podeAlterar ? '' : 'disabled'}><button type="button" id="acCelSalvar" ${ac.podeAlterar ? '' : 'disabled'}>Salvar</button></span>`);
         const dis = trava ? 'disabled' : '';
         const menu = (m) => {
             const v = ac.atual[m.chave];
@@ -152,6 +155,16 @@
         else if (id === 'acCopiar') copiarDe();
         else if (id === 'acPadrao') voltarPadrao();
         else if (id === 'acSalvar') salvar();
+        else if (id === 'acCelSalvar') salvarCelular();
+    }
+
+    async function salvarCelular() {
+        const tel = $('acCel').value.trim();
+        try {
+            const r = await api(`/api/usuarios/${ac.id}/telefone`, { method: 'PUT', body: JSON.stringify({ telefone: tel }) });
+            const u = ac.usuarios.find((x) => x.id_usuario === ac.id); if (u) u.telefone = r.telefone;
+            msg(r.telefone ? `📱 Celular salvo: ${r.telefone}` : '📱 Celular apagado.', 'ok');
+        } catch (e) { msg('❌ ' + e.message, 'erro'); }
     }
 
     async function copiarDe() {

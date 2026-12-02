@@ -190,7 +190,8 @@ async function cadastrarUsuario(event) {
                 senha,
                 id_grupo: parseInt(grupo),
                 id_empresa: empresa ? parseInt(empresa) : null,
-                nivel_acesso: nivelAcesso
+                nivel_acesso: nivelAcesso,
+                telefone: document.getElementById('telefone')?.value || ''
             })
         });
 

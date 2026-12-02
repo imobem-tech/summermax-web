@@ -207,3 +207,12 @@ body.operacional .criar-senha-titulo { color: #0F7A6B; }
 .link-voltar:hover { text-decoration: underline; }
 #email[readonly] { background: #F3F3F3; color: #555; }
 .login-espaco { height: 18px; }
+
+/* 🔑 Esqueci minha senha (V.2612021900) */
+.esqueci-info { font-size: 13px; color: var(--cor-texto-claro); line-height: 1.4; }
+.esqueci-etapa2 { display: flex; flex-direction: column; gap: 14px; }
+.esqueci-etapa2[hidden], .btn-login[hidden], .form-group[hidden] { display: none; }
+.btn-codigo { background: #25D366; color: #fff; border: none; border-radius: 8px; padding: 11px; font-weight: 600; cursor: pointer; font-size: 15px; font-family: inherit; }
+.btn-codigo:hover { background: #1DA851; }
+.btn-codigo:disabled { opacity: .6; cursor: default; }
+#codigoWpp { letter-spacing: 6px; font-size: 20px; text-align: center; }

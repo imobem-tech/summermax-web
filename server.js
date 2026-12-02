@@ -22,6 +22,7 @@ import contasRoutes from './routes/contas.js';
 import usuariosRoutes from './routes/usuarios.js';
 import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
 import { verificarToken } from './config/jwt.js';
+import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (código pelo WhatsApp)
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -68,6 +69,9 @@ setImmediate(() => avisarForaDoCatalogo(app));   // avisa se alguma tela/API nov
 
 // API de autenticação
 app.use('/api/auth', authRoutes);
+
+// 🔑 Esqueci minha senha: código pelo WhatsApp (sem login)
+app.use('/api/senha', senhaRoutes);
 
 // API de orçamentos (antigo)
 app.use('/api/orc', orcamentosRoutes);

@@ -55,10 +55,73 @@ document.addEventListener('DOMContentLoaded', () => {
         return true;
     }
 
+    // ---------- 🔑 Esqueci minha senha: código pelo WhatsApp (V.2612021900)
+    let esquecendo = false;
+    const lembrarGrupo = document.getElementById('lembrar')?.closest('.form-group');
+    function modoEsqueci(ligar) {
+        esquecendo = ligar;
+        if (ligar && criando) modoCriarSenha(false);
+        document.getElementById('esqueciBox').hidden = !ligar;
+        document.getElementById('esqueciEtapa2').hidden = true;
+        document.getElementById('btnEnviarCodigo').hidden = false;
+        document.getElementById('btnEnviarCodigo').textContent = '📲 Enviar código pelo WhatsApp';
+        document.getElementById('esqueciInfo').innerHTML = 'Confira o seu e-mail acima e clique em <b>Enviar código</b>. O código chega no seu <b>WhatsApp</b>.';
+        document.getElementById('grupoSenha').hidden = ligar;
+        if (lembrarGrupo) lembrarGrupo.hidden = ligar;
+        document.getElementById('email').readOnly = false;
+        btn.hidden = ligar;
+        ['codigoWpp', 'novaSenhaEsq', 'confSenhaEsq'].forEach((id) => { document.getElementById(id).value = ''; });
+        erroDiv.style.display = 'none';
+        if (ligar) document.getElementById('email').focus();
+    }
+    document.getElementById('linkEsqueci').addEventListener('click', (ev) => { ev.preventDefault(); modoEsqueci(true); });
+    document.getElementById('cancelarEsqueci').addEventListener('click', () => { modoEsqueci(false); document.getElementById('senha').focus(); });
+
+    async function enviarCodigo() {
+        const email = document.getElementById('email').value.trim();
+        if (!email) { mostrarErro('Informe o seu e-mail'); return; }
+        const b = document.getElementById('btnEnviarCodigo');
+        b.disabled = true; b.textContent = 'Enviando…';
+        erroDiv.style.display = 'none';
+        try {
+            const { ok, d } = await postar('/api/senha/esqueci', { email });
+            if (!ok) { mostrarErro(d.erro || 'Erro ao enviar o código'); return; }
+            document.getElementById('esqueciInfo').textContent = d.mensagem + ' Digite o código e a senha nova.';
+            document.getElementById('esqueciEtapa2').hidden = false;
+            document.getElementById('email').readOnly = true;
+            btn.hidden = false; btn.textContent = 'Salvar nova senha e entrar';
+            document.getElementById('codigoWpp').focus();
+        } catch { mostrarErro('Erro ao conectar com o servidor'); }
+        finally { b.disabled = false; b.textContent = '📲 Enviar outro código'; }
+    }
+    document.getElementById('btnEnviarCodigo').addEventListener('click', enviarCodigo);
+
+    async function redefinirSenha() {
+        const email = document.getElementById('email').value.trim();
+        const codigo = document.getElementById('codigoWpp').value.trim();
+        const senha = document.getElementById('novaSenhaEsq').value;
+        const conf = document.getElementById('confSenhaEsq').value;
+        if (!/^\d{6}$/.test(codigo)) { mostrarErro('Digite os 6 números do código'); return; }
+        if (senha.length < 8) { mostrarErro('A senha deve ter pelo menos 8 caracteres'); return; }
+        if (senha !== conf) { mostrarErro('A confirmação não é igual à senha'); return; }
+        btn.disabled = true; btn.textContent = 'Salvando...';
+        try {
+            const { ok, d } = await postar('/api/senha/redefinir', { email, codigo, senha, confirmacao: conf });
+            if (!ok) { mostrarErro(d.erro || 'Erro ao gravar a senha'); return; }
+            btn.textContent = 'Entrando...';
+            if (await entrar(email, senha)) return;
+        } catch { mostrarErro('Erro ao conectar com o servidor'); }
+        finally { if (!document.hidden) { btn.disabled = false; if (btn.textContent.endsWith('...')) btn.textContent = 'Salvar nova senha e entrar'; } }
+    }
+
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         erroDiv.style.display = 'none';
         erroDiv.textContent = '';
+        if (esquecendo) {
+            if (document.getElementById('esqueciEtapa2').hidden) enviarCodigo(); else redefinirSenha();
+            return;
+        }
 
         const email = document.getElementById('email').value.trim();
         if (!email) { mostrarErro('Informe o seu email'); return; }

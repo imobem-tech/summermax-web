@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - SUMMERMAX</title>
-    <link rel="stylesheet" href="/css/login.css?v=2612021200">
+    <link rel="stylesheet" href="/css/login.css?v=2612021900">
 </head>
 <body>
     <div class="login-container">
@@ -66,6 +66,28 @@
                     <button type="button" id="cancelarCriar" class="link-voltar">← Voltar</button>
                 </div>
 
+                <!-- 🔑 Esqueci minha senha: código pelo WhatsApp (V.2612021900) -->
+                <div id="esqueciBox" class="criar-senha" hidden>
+                    <p class="criar-senha-titulo">🔑 Esqueci minha senha</p>
+                    <p id="esqueciInfo" class="esqueci-info">Confira o seu e-mail acima e clique em <b>Enviar código</b>. O código chega no seu <b>WhatsApp</b>.</p>
+                    <button type="button" id="btnEnviarCodigo" class="btn-codigo">📲 Enviar código pelo WhatsApp</button>
+                    <div id="esqueciEtapa2" class="esqueci-etapa2" hidden>
+                        <div class="form-group">
+                            <label for="codigoWpp">Código recebido <small>(6 números)</small></label>
+                            <input type="text" id="codigoWpp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+                        </div>
+                        <div class="form-group">
+                            <label for="novaSenhaEsq">Nova senha <small>(mínimo 8 caracteres)</small></label>
+                            <input type="password" id="novaSenhaEsq" autocomplete="new-password" minlength="8" maxlength="72" placeholder="••••••••">
+                        </div>
+                        <div class="form-group">
+                            <label for="confSenhaEsq">Confirme a nova senha</label>
+                            <input type="password" id="confSenhaEsq" autocomplete="new-password" minlength="8" maxlength="72" placeholder="••••••••">
+                        </div>
+                    </div>
+                    <button type="button" id="cancelarEsqueci" class="link-voltar">← Voltar ao login</button>
+                </div>
+
                 <div class="form-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="lembrar" name="lembrar">
@@ -79,12 +101,12 @@
             </form>
 
             <div class="login-footer">
-                <a href="#" class="link-esqueci">Esqueci minha senha</a>
+                <a href="#" class="link-esqueci" id="linkEsqueci">Esqueci minha senha</a>
             </div>
         </div>
     </div>
 
-    <script src="/js/login.js?v=2612021200"></script>
+    <script src="/js/login.js?v=2612021900"></script>
     <script>
         // Botão de visualizar senha
         document.getElementById('toggleSenha').addEventListener('click', function() {
