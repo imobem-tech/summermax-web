@@ -206,3 +206,4 @@ body.operacional .criar-senha-titulo { color: #0F7A6B; }
 .link-voltar { align-self: flex-start; background: none; border: none; color: var(--cor-texto-claro); cursor: pointer; font-size: 13px; padding: 0; font-family: inherit; }
 .link-voltar:hover { text-decoration: underline; }
 #email[readonly] { background: #F3F3F3; color: #555; }
+.login-espaco { height: 18px; }

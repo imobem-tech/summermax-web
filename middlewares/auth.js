@@ -4,15 +4,14 @@
 // V.2611291400 - OPERADOR só abre as páginas do Operacional
 // ============================================================
 
+// V.2612021500 - Acesso por menu (config/acessos.js): a página só abre com "ver" no menu dela
 import { verificarToken } from '../config/jwt.js';
-
-// Páginas liberadas para o nível OPERADOR (acesso Operacional)
-export const PAGINAS_OPERACIONAL = ['/operacional.html', '/clientes.html', '/comandas.html', '/saidas.html'];
+import { acessosDoUsuario, menusDaPagina, podeAlgum, primeiraPagina } from '../config/acessos.js';
 
 // ============================================================
 // MIDDLEWARE PARA PÁGINAS HTML (redireciona se não autenticado)
 // ============================================================
-export const autenticarHTML = (req, res, next) => {
+export const autenticarHTML = async (req, res, next) => {
   try {
     // Pegar token do cookie ou header
     const token = req.cookies?.token || req.headers.authorization?.replace('Bearer ', '');
@@ -30,11 +29,21 @@ export const autenticarHTML = (req, res, next) => {
     return res.redirect('/login.html?erro=sessao_expirada');
   }
 
-  // Funcionário (OPERADOR) só abre as páginas do acesso Operacional (V.2611291400)
-  if (req.usuario.nivel_acesso === 'OPERADOR' && !PAGINAS_OPERACIONAL.includes(req.path)) {
-    return res.redirect('/operacional.html');
+  // Acesso por menu (V.2612021500): a tela precisa estar liberada (ver) para o usuário
+  try {
+    const ac = await acessosDoUsuario(req.usuario.id_usuario);
+    if (!ac.ativo) return res.redirect('/login.html?erro=nao_autenticado');
+    req.usuario.acessos = ac.acessos;
+    const menus = menusDaPagina(req.path);
+    if (menus.length && !podeAlgum(req.usuario, menus, 'ver')) {
+      const destino = primeiraPagina(req.usuario);
+      if (destino && destino !== req.path) return res.redirect(destino);
+      return res.status(403).send('<p style="font-family:sans-serif">Seu usuário não tem acesso a nenhuma tela. Fale com o administrador.</p><p><a href="/">Voltar ao login</a></p>');
+    }
+  } catch (e) {
+    console.error('❌ Erro ao conferir o acesso da página:', e);
+    return res.status(500).send('Erro ao conferir o acesso.');
   }
-
   next();
 };
 
@@ -50,7 +59,8 @@ export const autenticar = (req, res, next) => {
 
     // Verificar token
     const decoded = verificarToken(token);
-    req.usuario = decoded;
+    // acessos por menu carregados pelo porteiro da API (config/acessos.js)
+    req.usuario = { ...decoded, acessos: req.acessos?.acessos || {} };
 
     next();
   } catch (err) {

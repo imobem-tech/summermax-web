@@ -83,6 +83,8 @@ async function carregarEmpresas() {
 // LISTAR USUÁRIOS
 // ============================================================
 async function listarUsuarios() {
+    // V.2612021700: a lista agora fica na coluna da esquerda (acessos.js)
+    if (!document.getElementById('listaUsuarios')) { window.recarregarUsuariosAcessos?.(); return; }
     try {
         const token = localStorage.getItem('token');
         const response = await fetch('/api/usuarios', {
@@ -112,6 +114,7 @@ async function listarUsuarios() {
         html += '<th>Empresa</th>';
         html += '<th>Nível</th>';
         html += '<th>Status</th>';
+        html += '<th></th>';
         html += '</tr>';
         html += '</thead>';
         html += '<tbody>';
@@ -127,6 +130,7 @@ async function listarUsuarios() {
             html += `<td>${usuario.nome_empresa || 'Todas'}</td>`;
             html += `<td>${usuario.nivel_acesso}</td>`;
             html += `<td><span class="${statusClass}">${statusText}</span></td>`;
+            html += `<td><button type="button" class="btn-acessos" onclick="abrirAcessosDe(${usuario.id_usuario})">🔐 Acessos</button></td>`;
             html += '</tr>';
         });
 
@@ -200,7 +204,8 @@ async function cadastrarUsuario(event) {
 
         // Limpar formulário e recarregar lista
         limparFormulario();
-        listarUsuarios();
+        fecharNovoUsuario();
+        window.recarregarUsuariosAcessos?.(data.usuario.id_usuario);   // já abre os acessos do novo usuário
 
     } catch (error) {
         console.error('Erro ao cadastrar usuário:', error);
@@ -237,3 +242,19 @@ function voltarDashboard() {
 }
 
 // V.2610292330
+
+// ============================================================
+// ➕ NOVO USUÁRIO EM JANELA (V.2612021700)
+// ============================================================
+function abrirNovoUsuario() {
+    document.getElementById('modalNovoUsuario').hidden = false;
+    document.getElementById('nome').focus();
+}
+function fecharNovoUsuario() {
+    document.getElementById('modalNovoUsuario').hidden = true;
+}
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('btnNovoUsuario')?.addEventListener('click', abrirNovoUsuario);
+    document.getElementById('modalNovoUsuario')?.addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar]')) fecharNovoUsuario(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('modalNovoUsuario').hidden) fecharNovoUsuario(); });
+});

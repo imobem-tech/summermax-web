@@ -6,9 +6,11 @@
 // O bloqueio de verdade é feito no servidor (middlewares/auth.js).
 // ============================================================
 (function () {
-    let modo = null, usuario = null;
-    try { modo = localStorage.getItem('modo'); usuario = JSON.parse(localStorage.getItem('usuario')); } catch { /* sem armazenamento */ }
-    if (modo !== 'operacional' && usuario?.nivel_acesso !== 'OPERADOR') return;
+    // V.2612021200: sem as abas do login, o modo vale só para o funcionário (nível OPERADOR).
+    // Administradores veem o menu completo, com o item "⚓ Operacional".
+    let usuario = null;
+    try { usuario = JSON.parse(localStorage.getItem('usuario')); } catch { /* sem armazenamento */ }
+    if (usuario?.nivel_acesso !== 'OPERADOR') return;
 
     // V.2612012200: no Operacional não se usa mais a tela completa (com a barra lateral).
     // Quem chegar aqui por favorito, histórico ou endereço digitado vai para a janela
@@ -23,7 +25,7 @@
         if (destino) { location.replace('/operacional.html' + destino); return; }
     }
 
-    const LIBERADAS = ['/clientes.html', '/comandas.html', '/saidas.html'];
+    const LIBERADAS = ['/operacional.html', '/clientes.html', '/comandas.html', '/saidas.html'];
     function ajustar() {
         const menu = document.querySelector('.sidebar .menu');
         if (!menu) return;
@@ -37,6 +39,7 @@
             css.rel = 'stylesheet'; css.href = '/css/operacional.css?v=2611291400';
             document.head.appendChild(css);
         }
+        if (menu.querySelector('a[href="/operacional.html"]')) return;   // o menu já tem "⚓ Operacional"
         const inicio = document.createElement('a');
         inicio.href = '/operacional.html';
         inicio.className = 'menu-item op-barra-inicio';

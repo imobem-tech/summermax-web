@@ -27,6 +27,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { numeroNovaComanda } from './comandas.js';
 
 const router = express.Router();
@@ -38,7 +39,7 @@ const podeVer = (req, res, next) => {
   return res.status(403).json({ sucesso: false, mensagem: 'Acesso negado às ordens de serviço' });
 };
 const NIVEIS_EDICAO = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA', 'OPERADOR'];
-const podeEditar = (u) => NIVEIS_EDICAO.includes(u?.nivel_acesso);
+const podeEditar = (u) => pode(u, 'op.os', 'alterar');
 const ADMINS = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA'];
 const OS_LIBERAR_GRAVACAO = String(process.env.OS_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
 
@@ -140,7 +141,7 @@ router.get('/', podeVer, async (req, res) => {
     res.json({
       sucesso: true,
       pode_editar: podeEditar(req.usuario),
-      admin: ADMINS.includes(req.usuario.nivel_acesso),
+      admin: pode(req.usuario, 'op.os.fechar_lote', 'sim'),
       gravacao: await gravacaoLiberada(),
       limite, os: r.rows.map((x) => ({ ...x, codigo: n(x.codigo), numero: n(x.numero), pb: n(x.pb), dias: n(x.dias), id_saida: n(x.id_saida) })),
       abertas: Object.fromEntries(resumo.rows.map((x) => [x.classe, { qtd: n(x.qtd), antigas: n(x.antigas) }])),
@@ -171,7 +172,7 @@ const SQL_PRECOS = `SELECT DISTINCT ON ("Tipo") "Tipo" AS tipo, "Preco_litro" AS
 router.get('/combustiveis', podeVer, async (req, res) => {
   try {
     const r = await pool.query(SQL_PRECOS);
-    res.json({ sucesso: true, pode_editar: podeEditar(req.usuario), gravacao: await gravacaoLiberada(), combustiveis: r.rows.map((x) => ({ tipo: x.tipo, preco: n(x.preco) })) });
+    res.json({ sucesso: true, pode_editar: pode(req.usuario, 'op.abastecimento', 'alterar'), gravacao: await gravacaoLiberada(), combustiveis: r.rows.map((x) => ({ tipo: x.tipo, preco: n(x.preco) })) });
   } catch (erro) {
     console.error('❌ Erro ao listar combustíveis:', erro);
     res.status(500).json({ sucesso: false, mensagem: 'Erro ao listar os combustíveis' });
@@ -197,7 +198,7 @@ router.get('/grupos/:pb', podeVer, async (req, res) => {
 
 // POST /api/os/abastecimento  { pb, cliente, tipo, litros | valor, obs, enviar_wpp, grupo_id }
 router.post('/abastecimento', podeVer, async (req, res) => {
-  if (!podeEditar(req.usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode registrar abastecimento.' });
+  if (!pode(req.usuario, 'op.abastecimento', 'alterar')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode registrar abastecimento.' });
   const pb = Number(req.body?.pb);
   const cliente = Number(req.body?.cliente);
   const tipo = String(req.body?.tipo ?? '').trim();
@@ -318,7 +319,7 @@ router.post('/abastecimento', podeVer, async (req, res) => {
 //   motivo: obrigatório quando abasteceu menos ou desistiu. Admin e Operador podem.
 // ============================================================
 router.post('/:codigo/concluir-abastecimento', podeVer, async (req, res) => {
-  if (!podeEditar(req.usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode concluir abastecimento.' });
+  if (!pode(req.usuario, 'op.abastecimento', 'alterar')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode concluir abastecimento.' });
   const codigo = Number(req.params.codigo);
   const reais = numeroDoCorpo(req.body?.litros);
   const motivo = String(req.body?.motivo ?? '').replace(/\s+/g, ' ').trim();
@@ -576,7 +577,7 @@ function textoOSRotina(c, hojeBr, quem, hora) {
 router.get('/rotina/previa', podeVer, async (req, res) => {
   try {
     const c = await candidatasRotina(pool);
-    res.json({ sucesso: true, ...c, gravacao: await gravacaoLiberada(), pode_editar: podeEditar(req.usuario), dias: DIAS_SEM_ATIV });
+    res.json({ sucesso: true, ...c, gravacao: await gravacaoLiberada(), pode_editar: pode(req.usuario, 'op.os.rotina', 'sim'), dias: DIAS_SEM_ATIV });
   } catch (erro) {
     console.error('❌ Erro na prévia da rotina de OS:', erro);
     res.status(500).json({ sucesso: false, mensagem: 'Erro ao conferir as embarcações.' });
@@ -585,7 +586,7 @@ router.get('/rotina/previa', podeVer, async (req, res) => {
 
 // POST /api/os/rotina — gera as OS (uma por embarcação candidata sem OS aberta)
 router.post('/rotina', podeVer, async (req, res) => {
-  if (!podeEditar(req.usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode gerar OS.' });
+  if (!pode(req.usuario, 'op.os.rotina', 'sim')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode gerar OS da rotina.' });
   const quem = String(req.usuario.nome || req.usuario.email || 'site').trim();
   let client;
   try {
@@ -855,7 +856,7 @@ router.post('/:codigo/fechar', podeVer, async (req, res) => {
 // sem checklist, porque as atividades são de cada embarcação. Tudo ou nada.
 // ------------------------------------------------------------
 router.post('/fechar-lote', podeVer, async (req, res) => {
-  if (!ADMINS.includes(req.usuario.nivel_acesso)) return res.status(403).json({ sucesso: false, mensagem: 'Fechar OS em lote é permitido só para administradores.' });
+  if (!pode(req.usuario, 'op.os.fechar_lote', 'sim')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode fechar OS em lote.' });
   const texto = String(req.body?.texto ?? '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
   if (texto.replace(/\s/g, '').length < 5) return res.status(400).json({ sucesso: false, mensagem: 'Descreva o motivo do fechamento (pelo menos 5 letras).' });
   if (texto.length > 2000) return res.status(400).json({ sucesso: false, mensagem: 'Texto muito longo (máx. 2000 caracteres).' });

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - SUMMERMAX</title>
-    <link rel="stylesheet" href="/css/login.css?v=2612011700">
+    <link rel="stylesheet" href="/css/login.css?v=2612021200">
 </head>
 <body>
     <div class="login-container">
@@ -14,12 +14,8 @@
                 <p>Sistema de Gestão de Cotas e Marina</p>
             </div>
 
-            <!-- Escolha do acesso (V.2611291400) -->
-            <div class="modo-login" role="tablist" aria-label="Tipo de acesso">
-                <button type="button" class="modo-btn ativo" data-modo="administrativo" role="tab" aria-selected="true">🗂️ Administrativo</button>
-                <button type="button" class="modo-btn" data-modo="operacional" role="tab" aria-selected="false">⚓ Operacional</button>
-            </div>
-            <p id="modoDica" class="modo-dica">Gestão, financeiro e cadastros completos</p>
+            <!-- V.2612021200: sem escolha de acesso; o Operacional é um item do menu interno -->
+            <div class="login-espaco"></div>
 
             <form id="loginForm" class="login-form">
                 <div class="form-group">
@@ -88,7 +84,7 @@
         </div>
     </div>
 
-    <script src="/js/login.js?v=2612011700"></script>
+    <script src="/js/login.js?v=2612021200"></script>
     <script>
         // Botão de visualizar senha
         document.getElementById('toggleSenha').addEventListener('click', function() {

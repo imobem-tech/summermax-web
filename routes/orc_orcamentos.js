@@ -6,6 +6,7 @@
 import express from 'express';
 import { query, getClient } from '../db/connection.js';
 import { autenticar, autorizar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
 const router = express.Router();
 
@@ -223,7 +224,7 @@ router.get('/embarcacao/:id/cotistas', async (req, res) => {
 // ============================================================
 // POST /api/orcamentos - Criar novo orçamento
 // ============================================================
-router.post('/', autorizar('OPERADOR', 'ADMIN_EMPRESA', 'MASTER_GRUPO', 'SUPER_ADMIN'), async (req, res) => {
+router.post('/', (req, res, next) => (pode(req.usuario, 'orc.orcamentos', 'alterar') ? next() : res.status(403).json({ erro: 'Acesso negado' })), async (req, res) => {
   const client = await getClient();
 
   try {

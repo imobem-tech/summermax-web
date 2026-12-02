@@ -271,3 +271,75 @@ body {
 }
 
 /* V.2610292330 */
+
+/* ===== 🔐 Usuários e acessos em tela cheia (V.2612021700) ===== */
+body.us-tela { padding: 0; background: #eef2f7; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.us-cab { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 10px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.us-cab h1 { font-size: 20px; color: #1f2937; }
+.us-cab-bt { display: flex; gap: 10px; }
+.us-bt-novo { background: #0F7A6B; color: #fff; border: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; }
+.us-bt-novo:hover { background: #0A5248; }
+.us-corpo { flex: 1; display: flex; min-height: 0; }
+.us-lista { width: 260px; background: #fff; border-right: 1px solid #dfe5ee; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
+.us-lista input[type=search] { padding: 8px 10px; border: 1px solid #ccd5e1; border-radius: 6px; font-size: 14px; }
+.us-itens { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.us-item { text-align: left; border: 1px solid transparent; background: #f7f9fc; border-radius: 8px; padding: 7px 10px; cursor: pointer; font-family: inherit; }
+.us-item:hover { background: #eef4ff; }
+.us-item.ativo { background: #e4f3f0; border-color: #0F7A6B; }
+.us-item.inativo { opacity: .6; }
+.us-item b { display: block; font-size: 14px; color: #1f2937; }
+.us-item small { display: block; font-size: 11px; color: #777; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.us-niv { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e5e7eb; color: #374151; margin-top: 3px; margin-right: 4px; }
+.us-niv.n-super_admin, .us-niv.n-master_grupo { background: #fde68a; color: #7c4a03; }
+.us-niv.n-admin_empresa { background: #dbeafe; color: #1e40af; }
+.us-niv.n-operador { background: #d1fae5; color: #065f46; }
+.us-niv.n-inativo { background: #fee2e2; color: #991b1b; }
+.us-vazio { color: #888; padding: 8px; font-size: 13px; }
+.us-vazio-grande { color: #888; font-size: 18px; text-align: center; margin-top: 18vh; }
+.us-acessos { flex: 1; overflow-y: auto; padding: 12px 16px; min-width: 0; }
+
+.ac-barra { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 8px 10px; background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); position: sticky; top: 0; z-index: 5; }
+.ac-barra button, .ac-barra select { padding: 5px 9px; border: 1px solid #c9d3e0; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; font-family: inherit; }
+.ac-barra button:hover:not(:disabled) { background: #eef4ff; }
+.ac-barra button:disabled, .ac-barra select:disabled { opacity: .5; cursor: default; }
+.ac-quem { margin-right: 8px; font-size: 15px; }
+.ac-quem small { color: #666; margin-left: 4px; }
+.ac-dup { font-size: 13px; }
+.ac-sep { width: 1px; height: 22px; background: #d5dce6; }
+.ac-contagem { color: #666; font-size: 12px; margin-left: auto; }
+.ac-barra .ac-salvar { background: #0F7A6B; color: #fff; border-color: #0F7A6B; font-weight: 600; }
+.ac-barra .ac-salvar:hover:not(:disabled) { background: #0A5248; }
+.ac-msg { min-height: 18px; margin: 6px 2px; font-size: 14px; }
+.ac-msg.ok { color: #0A6B3B; } .ac-msg.erro, .ac-erro { color: #B00020; }
+.ac-situacao { margin-bottom: 8px; padding: 7px 10px; background: #fffbe8; border: 1px solid #f0e2a8; border-radius: 6px; font-size: 14px; }
+
+/* grupos lado a lado; o Operacional (grande) ocupa duas colunas e divide os itens em duas */
+.ac-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.ac-grupo { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); overflow: hidden; }
+.ac-grupo.largo { grid-column: span 2; }
+.ac-grupo.largo .ac-itens { columns: 2; column-gap: 10px; }
+.ac-grupo header { display: flex; justify-content: space-between; align-items: center; background: #e9eef5; padding: 6px 10px; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: #374151; }
+.ac-grupo-bt button { border: 1px solid #c9d3e0; background: #fff; border-radius: 5px; padding: 1px 6px; margin-left: 3px; cursor: pointer; font-size: 12px; }
+.ac-itens { padding: 6px 8px; }
+.ac-item { break-inside: avoid; padding: 4px 4px 5px; border-bottom: 1px solid #f0f2f6; }
+.ac-item:last-child { border-bottom: none; }
+.ac-item:not(.on) .ac-nome { color: #9aa3af; }
+.ac-linha { display: flex; align-items: center; gap: 6px; }
+.ac-cx { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; cursor: pointer; padding: 1px 4px; border-radius: 5px; background: #f4f7fb; }
+.ac-cx input { width: 16px; height: 16px; cursor: pointer; }
+.ac-nome { font-size: 14px; color: #1f2937; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0 30px; }
+.ac-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; border: 1px solid #d5dce6; border-radius: 999px; padding: 1px 8px 1px 4px; cursor: pointer; color: #555; background: #fafbfd; }
+.ac-chip.on { background: #e4f3f0; border-color: #0F7A6B; color: #0A5248; }
+.ac-chip input { width: 13px; height: 13px; }
+.ac-legenda { color: #888; font-size: 12px; margin: 10px 2px; }
+@media (max-width: 900px) { .ac-grupo.largo { grid-column: auto; } .ac-grupo.largo .ac-itens { columns: 1; } .us-lista { width: 200px; } }
+
+/* ➕ Novo usuário em janela */
+.us-modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+.us-modal[hidden] { display: none; }
+.us-modal-caixa { background: #fff; border-radius: 12px; width: min(760px, 100%); max-height: 92vh; overflow-y: auto; padding: 18px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.us-modal-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.us-modal-topo h2 { font-size: 20px; }
+.us-modal-fechar { border: none; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #666; }
+.us-modal .checkbox-label { display: block; margin: 4px 0; }

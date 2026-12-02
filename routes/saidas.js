@@ -18,6 +18,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { grupoDoPedido, enfileirarWpp } from './os.js';
 
 const router = express.Router();
@@ -27,7 +28,7 @@ const router = express.Router();
 const LIBERAR_GRAVACAO = String(process.env.SAIDAS_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
 // OPERADOR = funcionário do acesso Operacional: também registra retornos (V.2611291400)
 const NIVEIS_EDICAO = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA', 'OPERADOR'];
-const podeEditarUsuario = (u) => NIVEIS_EDICAO.includes(u?.nivel_acesso);
+const podeEditarUsuario = (u) => pode(u, 'op.saidas', 'alterar');
 
 async function situacaoBanco() {
     const r = await pool.query('SHOW default_transaction_read_only');
@@ -607,9 +608,9 @@ router.get('/agendar/analise', autenticar, podeVer, async (req, res) => {
         const a = await analisarAgenda(pool, p);
         if (a.erro) return res.status(400).json({ sucesso: false, mensagem: a.erro });
         const { gravacao } = await situacaoBanco();
-        const admin = ADMINS_SAIDA.includes(req.usuario.nivel_acesso);
+        const admin = pode(req.usuario, 'op.saidas.liberar_atraso', 'sim');
         res.json({ sucesso: true, ...a, aut: { cod: a.aut.cod, nome: a.aut.nome, celular: a.aut.celular, tem_celular: !!a.aut.jid }, admin, gravacao,
-                   pode_editar: podeEditarUsuario(req.usuario), mensagem: msgNovoAgendamento(p, '(gerado ao gravar)') });
+                   pode_editar: podeEditarUsuario(req.usuario) && pode(req.usuario, 'op.saidas.agendar', 'sim'), mensagem: msgNovoAgendamento(p, '(gerado ao gravar)') });
     } catch (erro) {
         console.error('❌ Erro ao analisar agendamento:', erro);
         res.status(500).json({ sucesso: false, mensagem: 'Erro ao conferir o agendamento.' });
@@ -618,10 +619,10 @@ router.get('/agendar/analise', autenticar, podeVer, async (req, res) => {
 
 // POST /api/saidas/agendar { pb, autorizado, cota, data, hora, enviar_grupo, avisar_contas, confirmar_avisos, liberar_bloqueio }
 router.post('/agendar', autenticar, podeVer, async (req, res) => {
-    if (!podeEditarUsuario(req.usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode agendar saídas.' });
+    if (!podeEditarUsuario(req.usuario) || !pode(req.usuario, 'op.saidas.agendar', 'sim')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode agendar saídas.' });
     const p = pedidoAgenda(req.body);
     if (p.erro) return res.status(400).json({ sucesso: false, mensagem: p.erro });
-    const admin = ADMINS_SAIDA.includes(req.usuario.nivel_acesso);
+    const admin = pode(req.usuario, 'op.saidas.liberar_atraso', 'sim');
     let client;
     try {
         client = await getClient();

@@ -3,110 +3,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Usuários - SUMMERMAX</title>
-    <link rel="stylesheet" href="/css/usuarios.css">
+    <title>Usuários e acessos - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/usuarios.css?v=2612021700">
 </head>
-<body>
-    <div class="container">
-        <header class="header">
-            <h1>👥 Gerenciamento de Usuários</h1>
-            <button onclick="voltarDashboard()" class="btn-voltar">← Voltar ao Dashboard</button>
-        </header>
+<!-- V.2612021700: tela cheia — usuários à esquerda, acessos distribuídos em colunas; cadastro em janela -->
+<body class="us-tela">
+    <header class="us-cab">
+        <h1>👥 Usuários e acessos</h1>
+        <div class="us-cab-bt">
+            <button type="button" id="btnNovoUsuario" class="us-bt-novo">➕ Novo usuário</button>
+            <button type="button" onclick="voltarDashboard()" class="btn-voltar">← Voltar ao Dashboard</button>
+        </div>
+    </header>
 
-        <div class="conteudo">
-            <!-- FORMULÁRIO NOVO USUÁRIO -->
-            <div class="card">
-                <h2>➕ Novo Usuário</h2>
+    <div class="us-corpo">
+        <!-- Usuários -->
+        <aside class="us-lista">
+            <input type="search" id="acFiltro" placeholder="🔎 Buscar usuário…" autocomplete="off">
+            <div id="acUsuarios" class="us-itens"><p class="us-vazio">Carregando…</p></div>
+        </aside>
 
-                <form id="formNovoUsuario" onsubmit="cadastrarUsuario(event)">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label>Nome Completo: *</label>
-                            <input type="text" id="nome" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Email: *</label>
-                            <input type="email" id="email" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Senha Inicial: *</label>
-                            <div class="senha-container">
-                                <input type="password" id="senha" required minlength="8">
-                                <button type="button" onclick="toggleSenha('senha')" class="btn-toggle">👁️</button>
-                            </div>
-                            <small>Mínimo 8 caracteres</small>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Confirmar Senha: *</label>
-                            <div class="senha-container">
-                                <input type="password" id="confirmarSenha" required minlength="8">
-                                <button type="button" onclick="toggleSenha('confirmarSenha')" class="btn-toggle">👁️</button>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Grupo: *</label>
-                            <select id="grupo" required>
-                                <option value="">Carregando...</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label>Empresa:</label>
-                            <select id="empresa">
-                                <option value="">Todas (opcional)</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group full">
-                            <label>Nível de Acesso: *</label>
-                            <select id="nivelAcesso" required>
-                                <option value="ADMIN_EMPRESA">Admin Empresa</option>
-                                <option value="OPERADOR">Operador</option>
-                                <option value="FINANCEIRO">Financeiro</option>
-                                <option value="CONSULTA">Consulta</option>
-                                <option value="MASTER_GRUPO">Master Grupo</option>
-                                <option value="SUPER_ADMIN">Super Admin</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group full">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="primeiroAcesso" checked>
-                                Forçar troca de senha no primeiro login
-                            </label>
-                        </div>
-
-                        <div class="form-group full">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="ativo" checked>
-                                Usuário ativo
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="button" onclick="limparFormulario()" class="btn-cancelar">Limpar</button>
-                        <button type="submit" class="btn-salvar">✅ Cadastrar Usuário</button>
-                    </div>
-                </form>
+        <!-- 🔐 Acessos por menu -->
+        <main class="us-acessos" id="acessosCard">
+            <div id="acVazio" class="us-vazio-grande">👈 Escolha um usuário para ver e mudar os acessos.</div>
+            <div id="acBarra" class="ac-barra" hidden>
+                <div class="ac-quem" id="acQuem"></div>
+                <button type="button" id="acTudo">✅ Marcar todos</button>
+                <button type="button" id="acTudoVer">👁️ Todos só ver</button>
+                <button type="button" id="acNada">☐ Desmarcar todos</button>
+                <span class="ac-sep"></span>
+                <label class="ac-dup">📋 Duplicar de <select id="acCopiarDe"></select></label><button type="button" id="acCopiar">Copiar</button>
+                <span class="ac-sep"></span>
+                <button type="button" id="acPadrao" title="Volta aos acessos padrão do nível do usuário">↩ Padrão <span id="acPadraoNivel"></span></button>
+                <span id="acContagem" class="ac-contagem"></span>
+                <button type="button" id="acSalvar" class="ac-salvar" disabled>💾 Salvar acessos</button>
             </div>
+            <div id="acMsg" class="ac-msg"></div>
+            <div id="acCorpo"></div>
+        </main>
+    </div>
 
-            <!-- LISTA DE USUÁRIOS -->
-            <div class="card">
-                <h2>📋 Usuários Cadastrados</h2>
-                <div id="listaUsuarios" class="lista-usuarios">
-                    <p class="carregando">Carregando usuários...</p>
+    <!-- ➕ Novo usuário (janela) -->
+    <div id="modalNovoUsuario" class="us-modal" hidden>
+        <div class="us-modal-caixa" role="dialog" aria-labelledby="tituloNovo">
+            <div class="us-modal-topo">
+                <h2 id="tituloNovo">➕ Novo usuário</h2>
+                <button type="button" class="us-modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <form id="formNovoUsuario" onsubmit="cadastrarUsuario(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Nome completo: *</label>
+                        <input type="text" id="nome" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email: *</label>
+                        <input type="email" id="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Senha inicial: *</label>
+                        <div class="senha-container">
+                            <input type="password" id="senha" required minlength="8">
+                            <button type="button" onclick="toggleSenha('senha')" class="btn-toggle">👁️</button>
+                        </div>
+                        <small>Mínimo 8 caracteres</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Confirmar senha: *</label>
+                        <div class="senha-container">
+                            <input type="password" id="confirmarSenha" required minlength="8">
+                            <button type="button" onclick="toggleSenha('confirmarSenha')" class="btn-toggle">👁️</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Grupo: *</label>
+                        <select id="grupo" required><option value="">Carregando...</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Empresa:</label>
+                        <select id="empresa"><option value="">Todas (opcional)</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Nível (modelo inicial dos acessos): *</label>
+                        <select id="nivelAcesso" required>
+                            <option value="ADMIN_EMPRESA">Administrador</option>
+                            <option value="OPERADOR">Operador</option>
+                            <option value="FINANCEIRO">Financeiro</option>
+                            <option value="CONSULTA">Consulta</option>
+                            <option value="MASTER_GRUPO">Master Grupo (acesso total)</option>
+                            <option value="SUPER_ADMIN">Super Admin (acesso total)</option>
+                        </select>
+                        <small>Depois de cadastrar, ajuste os acessos menu a menu (ou duplique de outro usuário).</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label"><input type="checkbox" id="primeiroAcesso" checked> Forçar troca de senha no primeiro login</label>
+                        <label class="checkbox-label"><input type="checkbox" id="ativo" checked> Usuário ativo</label>
+                    </div>
                 </div>
-            </div>
+                <div class="form-actions">
+                    <button type="button" data-fechar class="btn-cancelar">Cancelar</button>
+                    <button type="submit" class="btn-salvar">✅ Cadastrar usuário</button>
+                </div>
+            </form>
         </div>
     </div>
 
-    <script src="/js/usuarios.js"></script>
+    <script src="/js/usuarios.js?v=2612021700"></script>
+    <script src="/js/acessos.js?v=2612021700"></script>
 </body>
 </html>
 
-<!-- V.2610292330 -->
+<!-- V.2612021700 -->

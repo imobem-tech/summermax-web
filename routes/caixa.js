@@ -19,6 +19,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
 const router = express.Router();
 
@@ -48,12 +49,12 @@ const podeVer = (req, res, next) => {
     return res.status(403).json({ sucesso: false, mensagem: 'Acesso negado ao caixa' });
 };
 const podeGravar = (req, res, next) => {
-    if (NIVEIS_CAIXA.includes(req.usuario?.nivel_acesso)) return next();
+    if (pode(req.usuario, 'op.caixa', 'alterar')) return next();
     return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para movimentar o caixa.' });
 };
 const soAdmin = (req, res, next) => {
-    if (ADMINS.includes(req.usuario?.nivel_acesso)) return next();
-    return res.status(403).json({ sucesso: false, mensagem: 'Só administradores podem cancelar lançamentos do caixa.' });
+    if (pode(req.usuario, 'op.caixa.cancelar', 'sim')) return next();
+    return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode cancelar lançamentos do caixa.' });
 };
 
 const num = (v) => (v === null || v === undefined ? 0 : Number(v));
@@ -299,7 +300,7 @@ async function validarDia(req, diaPedido) {
     if (!ehData(dia)) return { erro: 'Data inválida.' };
     if (dia > hoje) return { erro: 'Não dá para movimentar o caixa de um dia que ainda não chegou.' };
     if (dia < hoje) {
-        if (!ADMINS.includes(req.usuario.nivel_acesso)) return { erro: 'Só administradores podem mexer no caixa de dias anteriores.' };
+        if (!pode(req.usuario, 'op.caixa.dias_anteriores', 'sim')) return { erro: 'Seu usuário não pode mexer no caixa de dias anteriores.' };
         if ((Date.parse(hoje) - Date.parse(dia)) / 86400000 > 31) return { erro: 'Só é possível mexer no caixa dos últimos 31 dias.' };
     }
     return { dia, hoje };

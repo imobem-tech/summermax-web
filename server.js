@@ -20,6 +20,8 @@ import embarcacoesRoutes from './routes/embarcacoes.js';
 import clientesRoutes from './routes/clientes.js';
 import contasRoutes from './routes/contas.js';
 import usuariosRoutes from './routes/usuarios.js';
+import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
+import { verificarToken } from './config/jwt.js';
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -58,6 +60,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ============================================================
 // ROTAS
 // ============================================================
+
+// 🔐 Porteiro da API (V.2612021500): cada chamada precisa do menu liberado para o usuário
+// (ver = consultar; alterar = gravar). Ver config/acessos.js.
+app.use('/api', porteiroApi(verificarToken));
+setImmediate(() => avisarForaDoCatalogo(app));   // avisa se alguma tela/API nova ficou fora do catálogo
 
 // API de autenticação
 app.use('/api/auth', authRoutes);

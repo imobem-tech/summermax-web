@@ -3,43 +3,18 @@
 // V.2611291400 - Escolha entre acesso ADMINISTRATIVO e OPERACIONAL
 // V.2612011700 - Primeiro acesso: usuário sem senha cria a sua (senha em branco + Entrar)
 //
-// Administrativo -> /dashboard.html (o site como era até agora)
-// Operacional    -> /operacional.html (tela principal dos funcionários)
-// Usuário com nível OPERADOR só entra pelo Operacional.
+// V.2612021200 - Sem as abas Administrativo / Operacional: o Operacional virou item do menu interno.
+//   Administradores -> /dashboard.html (menu lateral com "⚓ Operacional")
+//   Funcionário (OPERADOR) -> /operacional.html (o menu lateral só mostra o Operacional)
 // ============================================================
 
-const MODOS = {
-    administrativo: { dica: 'Gestão, financeiro e cadastros completos', destino: '/dashboard.html' },
-    operacional: { dica: 'Acesso dos funcionários: clientes, embarcações, comandas e saídas', destino: '/operacional.html' },
-};
-
-function lerModoSalvo() {
-    const daUrl = new URLSearchParams(location.search).get('modo');
-    if (MODOS[daUrl]) return daUrl;
-    try { if (MODOS[localStorage.getItem('modo_login')]) return localStorage.getItem('modo_login'); } catch { /* sem armazenamento */ }
-    return 'administrativo';
-}
+const destinoDo = (u) => (u?.nivel_acesso === 'OPERADOR' ? '/operacional.html' : '/dashboard.html');
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('loginForm');
     const erroDiv = document.getElementById('erro');
     const btn = document.getElementById('btnEntrar');
-    let modo = lerModoSalvo();
     let criando = false;   // true = mostrando "crie a sua senha"
-
-    function aplicarModo(novo) {
-        modo = novo;
-        document.body.classList.toggle('operacional', modo === 'operacional');
-        document.querySelectorAll('.modo-btn').forEach((b) => {
-            const ativo = b.dataset.modo === modo;
-            b.classList.toggle('ativo', ativo);
-            b.setAttribute('aria-selected', String(ativo));
-        });
-        document.getElementById('modoDica').textContent = MODOS[modo].dica;
-        erroDiv.style.display = 'none';
-    }
-    document.querySelectorAll('.modo-btn').forEach((b) => b.addEventListener('click', () => aplicarModo(b.dataset.modo)));
-    aplicarModo(modo);
 
     function modoCriarSenha(ligar, nome = '') {
         criando = ligar;
@@ -68,22 +43,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ok && data.criar_senha) { modoCriarSenha(true, data.nome); return; }
         if (!ok) { mostrarErro(data.erro || 'Erro ao fazer login'); return; }
 
-        // Funcionário (nível OPERADOR) não entra no Administrativo
-        if (modo === 'administrativo' && data.usuario?.nivel_acesso === 'OPERADOR') {
-            try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch { /* ignora */ }
-            mostrarErro('Seu usuário é do Operacional. Clique em "⚓ Operacional" acima para entrar.');
-            return;
-        }
-
-        // Salvar token JWT, dados do usuário e o modo escolhido no localStorage
+        // Salvar token JWT e dados do usuário no localStorage
         try {
             if (data.token) localStorage.setItem('token', data.token);
             localStorage.setItem('usuario', JSON.stringify(data.usuario));
-            localStorage.setItem('modo', modo);
-            localStorage.setItem('modo_login', modo);
+            localStorage.removeItem('modo');
+            localStorage.removeItem('modo_login');
         } catch { /* sem armazenamento: segue mesmo assim */ }
 
-        window.location.href = MODOS[modo].destino;
+        window.location.href = destinoDo(data.usuario);
         return true;
     }
 

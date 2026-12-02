@@ -6,6 +6,9 @@
 
 const $ = (id) => document.getElementById(id);
 const ADMINS = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA'];
+// 🔐 Acesso por menu (V.2612021500): carregado de /api/usuarios/me/acessos na abertura da tela
+let ACS = {};
+const pd = (k, tipo = 'ver') => (tipo === 'sim' ? ACS[k] === 'sim' : tipo === 'alterar' ? ACS[k] === 'alterar' : ACS[k] === 'ver' || ACS[k] === 'alterar');
 let difRelogio = 0; // diferença para a hora do servidor (Brasília)
 
 const agora = () => new Date(Date.now() + difRelogio);
@@ -23,7 +26,7 @@ function relogio() {
 
 async function buscar(url) {
     const r = await fetch(url, { credentials: 'include' });
-    if (r.status === 401) { window.location.href = '/?modo=operacional'; throw new Error('sessão expirada'); }
+    if (r.status === 401) { window.location.href = '/'; throw new Error('sessão expirada'); }
     const d = await r.json();
     if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || 'erro');
     return d;
@@ -135,7 +138,7 @@ function ofertaCadastro(q) {
     if (cli.resultados.some((c) => so(c.cpf) === d)) return;   // já cadastrado: aparece na lista
     const tipo = d.length === 11 ? 'CPF' : 'CNPJ';
     if (!documentoValido(d)) { msgCliente(`${tipo} ${fmtCPF(d)} inválido (dígito verificador incorreto). Confira os números.`, true); return; }
-    if (!cli.podeEditar) { msgCliente(`${tipo} ${fmtCPF(d)} não cadastrado.`); return; }
+    if (!pd('op.clientes', 'alterar')) { msgCliente(`${tipo} ${fmtCPF(d)} não cadastrado.`); return; }
     msgCliente('');
     $('cliNovo').innerHTML = `<span>🆕 ${tipo} <strong>${fmtCPF(d)}</strong> não cadastrado.</span>
         <button type="button" class="btn btn-pri" id="btnNovoCliente" data-doc="${d}">➕ Cadastrar novo cliente</button>`;
@@ -204,9 +207,9 @@ async function carregarFicha(codigo) {
             : `<div class="op-cli-com"><span>🧾 Nenhuma comanda aberta.</span>${btnCmd('Histórico de comandas')}</div>`;
         $('cliFicha').innerHTML = `
             <div class="op-cli-cab"><span class="c-cod">${c.codigo}</span><span class="c-nome">${esc(c.nome)}</span>
-                ${cli.admin ? `<label class="op-cli-func" title="Funcionário: comanda com Vale e Baixa em folha"><input type="checkbox" id="cliFuncionario" ${c.funcionario ? 'checked' : ''}> 👷 Funcionário</label>`
+                ${pd('cad.clientes.funcionario', 'sim') ? `<label class="op-cli-func" title="Funcionário: comanda com Vale e Baixa em folha"><input type="checkbox" id="cliFuncionario" ${c.funcionario ? 'checked' : ''}> 👷 Funcionário</label>`
                     : c.funcionario ? '<span class="op-cmd-chip">👷 Funcionário</span>' : ''}
-                ${cli.podeEditar ? '<button type="button" id="btnEditarCliente" class="btn btn-sec op-cli-editar">✏️ Atualizar cadastro</button>' : ''}</div>
+                ${pd('op.clientes', 'alterar') ? '<button type="button" id="btnEditarCliente" class="btn btn-sec op-cli-editar">✏️ Atualizar cadastro</button>' : ''}</div>
             <div id="cliEdicao" hidden></div>
             <div class="op-cli-grade" id="cliDados">
                 ${campo('Celular', c.celular ? esc(fmtFoneIntl(c.celular)) + zap : '')}
@@ -803,7 +806,7 @@ async function desenharAbertas() {
     const soma = arred(lista.reduce((s, c) => s + Math.max(c.saldo, 0), 0));
     box.innerHTML = `
         <div class="op-cmd-sec-linha"><div class="op-cli-sec">Comandas abertas agora <span class="op-cli-so-ver">${lista.length} de clientes · a receber ${fmtBRL(soma)}</span></div>
-            <span class="op-cmd-acoes">${btnVoltarCmd()}${cli.admin ? '<button type="button" class="btn btn-sec" id="cmdFolha">👷 Folha dos funcionários</button>' : ''}</span></div>
+            <span class="op-cmd-acoes">${btnVoltarCmd()}${pd('op.comandas.folha', 'sim') ? '<button type="button" class="btn btn-sec" id="cmdFolha">👷 Folha dos funcionários</button>' : ''}</span></div>
         <div class="op-cc-tabela op-cmd-lista"><table>
             <thead><tr><th>Aberta em</th><th>Último lanç.</th><th>Cliente</th><th class="op-cmd-emb-col">Embarcação</th><th class="num">Comanda</th><th class="num">Saldo</th></tr></thead>
             <tbody>${lista.map((c) => `
@@ -924,21 +927,21 @@ function desenharComandasCliente() {
             <div class="op-cmd-barra">
                 <div class="op-cmd-totais"><span>Consumo <b>${fmtBRL(t.consumo)}</b></span><span>Pago <b>${fmtBRL(t.pago)}</b></span>
                     <span class="op-cmd-saldo">Saldo <b class="${classeSaldo(t.saldo)}">${fmtBRL(t.saldo)}</b></span></div>
-                ${cli.podeEditar ? `<div class="op-cmd-acoes-k">
+                ${pd('op.comandas', 'alterar') ? `<div class="op-cmd-acoes-k">
                     <button type="button" class="btn btn-sec" data-painel="lancar" data-comanda="${k.comanda}">➕ Lançar produto</button>
                     <button type="button" class="btn btn-pri" data-painel="receber" data-comanda="${k.comanda}" ${t.saldo > 0.004 ? '' : 'disabled title="Sem saldo a receber"'}>💳 Receber</button>
                     ${Math.abs(t.saldo) < 0.005 && k.comanda !== null ? `<button type="button" class="btn btn-pri" data-fechar-zerada="${k.comanda}" title="Saldo zero: fecha a comanda sem lançar pagamento">✔ Fechar comanda</button>` : ''}
                     ${c.funcionario ? `<button type="button" class="btn btn-sec" data-painel="vale" data-comanda="${k.comanda}">💸 Vale</button>` : ''}
-                    ${c.funcionario && cli.admin ? `<button type="button" class="btn btn-sec" data-painel="folha" data-comanda="${k.comanda}" ${t.saldo > 0.004 ? '' : 'disabled title="Sem saldo"'}>📋 Baixa em folha</button>` : ''}
+                    ${c.funcionario && pd('op.comandas.folha', 'sim') ? `<button type="button" class="btn btn-sec" data-painel="folha" data-comanda="${k.comanda}" ${t.saldo > 0.004 ? '' : 'disabled title="Sem saldo"'}>📋 Baixa em folha</button>` : ''}
                 </div>` : ''}
             </div>
-            ${cli.podeEditar ? `<div class="op-cmd-painel" id="painel-${k.comanda}" hidden></div>` : ''}
+            ${pd('op.comandas', 'alterar') ? `<div class="op-cmd-painel" id="painel-${k.comanda}" hidden></div>` : ''}
             <div class="op-cc-tabela op-cmd-itens"><table>${cabecalhoComanda()}<tbody>${linhasComanda(k.linhas)}</tbody></table></div>
         </div>`;
     }).join('') : `<div class="op-cli-com"><span>🧾 Nenhuma comanda aberta.</span>
-        ${cli.podeEditar ? '<button type="button" class="btn btn-pri" data-painel="lancar" data-comanda="">➕ Abrir comanda e lançar</button>' : ''}
-        ${cli.podeEditar && c.funcionario ? '<button type="button" class="btn btn-sec" data-painel="vale" data-comanda="">💸 Vale</button>' : ''}</div>
-        ${cli.podeEditar ? '<div class="op-cmd-painel op-cmd-bloco" id="painel-" hidden></div>' : ''}`;
+        ${pd('op.comandas', 'alterar') ? '<button type="button" class="btn btn-pri" data-painel="lancar" data-comanda="">➕ Abrir comanda e lançar</button>' : ''}
+        ${pd('op.comandas', 'alterar') && c.funcionario ? '<button type="button" class="btn btn-sec" data-painel="vale" data-comanda="">💸 Vale</button>' : ''}</div>
+        ${pd('op.comandas', 'alterar') ? '<div class="op-cmd-painel op-cmd-bloco" id="painel-" hidden></div>' : ''}`;
     const fechadas = d.fechadas.length ? `<div class="op-cc-tabela op-cmd-fechadas"><table>
             <thead><tr><th class="num">Comanda</th><th>Período</th><th class="num">Itens</th><th class="num">Consumo</th><th class="num">Pago</th><th>Forma</th><th></th></tr></thead>
             <tbody>${d.fechadas.map((f) => `
@@ -961,7 +964,7 @@ function desenharComandasCliente() {
             </span></div>
         ${embs}
         <div class="op-cmd-sec-linha">
-            <div class="op-cli-sec">Comandas abertas ${cli.podeEditar ? '' : '<span class="op-cli-so-ver">só visualização</span>'}</div>
+            <div class="op-cli-sec">Comandas abertas ${pd('op.comandas', 'alterar') ? '' : '<span class="op-cli-so-ver">só visualização</span>'}</div>
             <label class="op-cmd-agrupar"><input type="checkbox" id="cmdAgrupar" ${cmd.agrupar ? 'checked' : ''}> Agrupar por item</label>
         </div>
         ${abertas}
@@ -1145,7 +1148,7 @@ function resumoLancar() {
 
 async function postar(url, corpo) {
     const r = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-    if (r.status === 401) { window.location.href = '/?modo=operacional'; throw new Error('sessão expirada'); }
+    if (r.status === 401) { window.location.href = '/'; throw new Error('sessão expirada'); }
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
     return d;
@@ -1509,22 +1512,27 @@ function ligarJanelaComandas() {
 }
 
 let primeiroNome = '';
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     let usuario = null;
     try { usuario = JSON.parse(localStorage.getItem('usuario')); } catch { /* sem armazenamento */ }
-    if (!usuario) { window.location.href = '/?modo=operacional'; return; }
-    try { localStorage.setItem('modo', 'operacional'); } catch { /* ignora */ }
+    if (!usuario) { window.location.href = '/'; return; }
 
     primeiroNome = String(usuario.nome || '').split(' ')[0];
     $('nomeUsuario').textContent = usuario.nome;
-    if (ADMINS.includes(usuario.nivel_acesso)) {
-        $('lnkAdministrativo').hidden = false;
+    try {
+        const r = await fetch('/api/usuarios/me/acessos', { credentials: 'include' });
+        if (r.status === 401) { window.location.href = '/'; return; }
+        ACS = (await r.json()).acessos || {};
+    } catch { ACS = {}; }
+    aplicarAcessosTela();
+    if (pd('dashboard')) $('lnkAdministrativo').hidden = false;   // volta ao site administrativo (o Operacional abre em tela cheia)
+    if (pd('op.ideias', 'sim')) {
         // 💡 só aparece onde a lista existe (cópia local do Ricardo); no site publicado fica escondido
         fetch('/api/ideias', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null))
             .then((d) => { if (d?.disponivel) { ide.dados = d; $('btnIdeias').hidden = false; } }).catch(() => {});
     }
-    cli.admin = ADMINS.includes(usuario.nivel_acesso);
-    cli.podeEditar = cli.admin || usuario.nivel_acesso === 'OPERADOR';
+    cli.admin = pd('cad.clientes.funcionario', 'sim');
+    cli.podeEditar = pd('op.clientes', 'alterar');
     ligarJanelaCliente();
     ligarJanelaComandas();
     ligarJanelaCaixa(usuario);
@@ -1552,12 +1560,11 @@ document.addEventListener('DOMContentLoaded', () => {
             msgCliente('❌ ' + e.message, true);
         } finally { caixa.disabled = false; }
     });
-    $('lnkAdministrativo').addEventListener('click', () => { try { localStorage.setItem('modo', 'administrativo'); } catch { /* ignora */ } });
 
     $('btnLogout').addEventListener('click', async () => {
         try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }); } catch { /* ignora */ }
         try { localStorage.removeItem('usuario'); } catch { /* ignora */ }
-        window.location.href = '/?modo=operacional';
+        window.location.href = '/';
     });
 
     relogio();
@@ -1662,7 +1669,7 @@ function desenharDia() {
                 <td class="num">${m.tipo === 'FECHAMENTO' ? 'contado ' + fmtBRL(m.especie) : fmtBRL(m.especie)}</td>
                 <td>${esc(m.obs || '')}${m.cancelado_em ? `<br><small>❌ cancelado por ${esc(m.cancelado_por_nome || '?')}: ${esc(m.motivo_cancelamento || '')}</small>` : ''}</td>
                 <td><small>${esc(m.criado_por_nome || '')}</small></td>
-                <td>${cx.admin && !m.cancelado_em && d.gravacao_liberada ? `<button type="button" class="btn btn-sec op-cx-cancelar" data-cx-cancelar="${m.id}">${m.tipo === 'FECHAMENTO' ? 'Reabrir' : 'Cancelar'}</button>` : ''}</td>
+                <td>${cx.cancelar && !m.cancelado_em && d.gravacao_liberada ? `<button type="button" class="btn btn-sec op-cx-cancelar" data-cx-cancelar="${m.id}">${m.tipo === 'FECHAMENTO' ? 'Reabrir' : 'Cancelar'}</button>` : ''}</td>
             </tr>`).join('')}</tbody></table>` : '';
 
     const receb = d.recebimentos.length ? `<table class="tabela op-cx-tab op-cx-receb">
@@ -1835,8 +1842,9 @@ async function carregarPeriodo() {
 }
 
 function ligarJanelaCaixa(usuario) {
-    cx.admin = ADMINS.includes(usuario.nivel_acesso);
-    cx.podeGravar = cx.admin || usuario.nivel_acesso === 'OPERADOR';
+    cx.admin = pd('op.caixa.dias_anteriores', 'sim');   // mexer no caixa de dias anteriores
+    cx.cancelar = pd('op.caixa.cancelar', 'sim');
+    cx.podeGravar = pd('op.caixa', 'alterar');
     $('blocoCaixa').addEventListener('click', (ev) => { ev.preventDefault(); abrirCaixa(); });
     document.querySelectorAll('.op-cx-aba').forEach((b) => b.addEventListener('click', () => {
         trocarAba(b.dataset.aba);
@@ -2000,7 +2008,7 @@ function desenharFichaEmb() {
         <div class="op-cli-cab"><span class="c-cod">${e.pb}</span><span class="c-nome">${esc(e.nome || 'sem nome')}</span>
             <span class="op-emb-plano p-${esc(String(e.plano || 'sem').toLowerCase())}">${esc(nomePlano(e.plano))}</span>
             ${d.na_agua.length ? '<span class="op-emb-agua">🌊 na água</span>' : ''}
-            <span class="op-cmd-acoes">${cli.podeEditar ? '<button type="button" class="btn btn-pri" id="embAgendar">⚓ Agendar saída</button><button type="button" class="btn btn-sec" id="embNovaOS">📝 Nova OS</button><button type="button" class="btn btn-pri" id="embAbastecer">⛽ Abastecer</button><button type="button" class="btn btn-sec" id="embEditar">✏️ Atualizar cadastro</button>' : ''}${btnVoltarEmb()}<button type="button" class="btn btn-sec" id="embLista">☰ Lista</button></span></div>
+            <span class="op-cmd-acoes">${pd('op.saidas', 'alterar') && pd('op.saidas.agendar', 'sim') ? '<button type="button" class="btn btn-pri" id="embAgendar">⚓ Agendar saída</button>' : ''}${pd('op.os', 'alterar') ? '<button type="button" class="btn btn-sec" id="embNovaOS">📝 Nova OS</button>' : ''}${pd('op.abastecimento', 'alterar') ? '<button type="button" class="btn btn-pri" id="embAbastecer">⛽ Abastecer</button>' : ''}${pd('op.embarcacoes', 'alterar') ? '<button type="button" class="btn btn-sec" id="embEditar">✏️ Atualizar cadastro</button>' : ''}${btnVoltarEmb()}<button type="button" class="btn btn-sec" id="embLista">☰ Lista</button></span></div>
         <div id="embEdicao" hidden></div>
         <div id="embAgenda" hidden></div>
         <div id="embTroca" hidden></div>
@@ -2017,7 +2025,7 @@ function desenharFichaEmb() {
             ${e.valor_estimado ? campo('Valor estimado', esc(e.valor_estimado)) : ''}
             ${e.historico ? campo('Histórico', `<div class="op-cli-obs">${esc(e.historico)}</div>`, 'span2') : ''}
         </div>
-        <div class="op-cli-sec">Proprietários${cli.podeEditar ? ' <button type="button" class="btn btn-sec op-btn-mini" id="embTrocar">🔄 Trocar proprietário</button>' : ''}</div>
+        <div class="op-cli-sec">Proprietários${pd('op.embarcacoes.trocar_dono', 'sim') ? ' <button type="button" class="btn btn-sec op-btn-mini" id="embTrocar">🔄 Trocar proprietário</button>' : ''}</div>
         <div class="op-cli-com">${e.dono_cod ? `<span><span class="r-cod">${e.dono_cod}</span> <b>${esc(e.dono || '?')}</b>${e.apelido && /[\p{L}]/u.test(e.apelido) ? ` · ${esc(e.apelido)}` : ''}${e.dono_celular ? ` · ${esc(fmtFoneIntl(e.dono_celular))}` : ''}</span>
             <span><button type="button" class="btn btn-sec" data-emb-cli="${e.dono_cod}">👥 Ficha</button> <button type="button" class="btn btn-sec" data-emb-cmd="${e.dono_cod}">🧾 Comandas</button></span>` : '<span>Sem proprietário cadastrado.</span>'}</div>
         <div class="op-cli-sec">Autorizados / cotistas <span class="op-cli-so-ver">${d.autorizados.length}</span></div>
@@ -2048,7 +2056,7 @@ function desenharFichaEmb() {
 // Atividades e equipamentos da embarcação (só leitura) — V.2612010430
 function secaoAtividadesEmb(d) {
     const a = d.atividades || [];
-    const edita = cli.podeEditar;
+    const edita = pd('op.embarcacoes', 'alterar');
     const venc = a.filter((x) => x.vencida).length;
     const ha = (x) => (x.dias === null || x.dias === undefined ? 'nunca' : x.dias === 0 ? 'hoje' : x.dias === 1 ? 'ontem' : `${x.dias} dias`);
     const botoes = edita ? `<span class="op-emb-ativ-bts">
@@ -2121,7 +2129,7 @@ async function abrirIncluirAtv() {
 function msgAtv(t, erro = false) { const m = $('atvMsg'); if (m) { m.innerHTML = t; m.classList.toggle('erro', erro); } }
 async function postarAtv(url, corpo, okTxt) {
     const r = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) });
-    if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+    if (r.status === 401) { window.location.href = '/'; return; }
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
     emb.voltando = true;
@@ -2163,7 +2171,7 @@ function secaoEquipamentosEmb(d) {
     const q = d.equipamentos || [];
     const atuais = q.filter((x) => !x.retirado), retirados = q.filter((x) => x.retirado);
     const itens = atuais.reduce((s, x) => s + (x.qtd || 0), 0);
-    const edita = cli.podeEditar;
+    const edita = pd('op.embarcacoes', 'alterar');
     return `<div class="op-cli-sec" id="embEquipTit">🧰 Equipamentos <span class="op-cli-so-ver">${atuais.length} item(ns) · ${itens} peça(s)</span></div>
         ${edita ? `<div class="op-emb-eq-novo">
             <input class="campo" id="eqItem" list="eqNomes" maxlength="60" autocomplete="off" placeholder="Incluir equipamento (ex.: COLETES COMUNS)">
@@ -2196,7 +2204,7 @@ function msgEquip(t, erro = false) { const m = $('eqMsg'); if (m) { m.innerHTML 
 async function acaoEquip(url, corpo, okTxt) {
     const pb = emb.ficha.embarcacao.pb;
     const r = await fetch(url, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) });
-    if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+    if (r.status === 401) { window.location.href = '/'; return; }
     const d = await r.json().catch(() => ({}));
     if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
     emb.voltando = true;   // recarrega a mesma ficha
@@ -2561,7 +2569,7 @@ async function gravarEmb() {
             method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ novo, original }),
         });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         emb.voltando = true;   // recarregar a mesma ficha não conta como nova tela
@@ -2652,7 +2660,7 @@ function desenharListaOS() {
     $('osCorpo').innerHTML = `
         <div class="op-os-chips"><span class="op-cli-so-ver">Abertas agora:</span> ${chips || '<span class="op-cli-msg">nenhuma</span>'}
             <span class="barra-espaco"></span><button type="button" class="btn btn-sec" id="osFolhas">📄 Folhas</button>
-            ${osEst.podeEditar ? '<button type="button" class="btn btn-sec" id="osRotina">🔁 Rotina: gerar OS</button><button type="button" class="btn btn-sec" id="osNovaOS">📝 Nova OS</button><button type="button" class="btn btn-pri" id="osNovoAbast">⛽ Novo abastecimento</button>' : ''}</div>
+            ${pd('op.os.rotina', 'sim') ? '<button type="button" class="btn btn-sec" id="osRotina">🔁 Rotina: gerar OS</button>' : ''}${osEst.podeEditar ? '<button type="button" class="btn btn-sec" id="osNovaOS">📝 Nova OS</button>' : ''}${pd('op.abastecimento', 'alterar') ? '<button type="button" class="btn btn-pri" id="osNovoAbast">⛽ Novo abastecimento</button>' : ''}</div>
         <div class="op-cli-sec">${abertas ? 'OS abertas' : 'OS'} <span class="op-cli-so-ver">${l.length}${l.length >= 300 && !abertas ? ' (as mais recentes)' : ''}</span></div>
         ${lote ? barraLoteOS() : ''}
         ${l.length ? `<div class="op-cc-tabela op-emb-lista op-os-lista"><table>
@@ -2708,7 +2716,7 @@ async function fecharLoteOS() {
     const btn = $('osLoteFechar'); btn.disabled = true; btn.textContent = 'Fechando…';
     try {
         const r = await fetch('/api/os/fechar-lote', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigos, texto }) });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         osEst.sel.clear();
@@ -2840,7 +2848,7 @@ async function gravarFechamentoOS() {
     const btn = $('osFecharBtn'); btn.disabled = true; btn.textContent = 'Fechando…';
     try {
         const r = await fetch(`/api/os/${o.codigo}/fechar`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, itens, outras, enviar_wpp: w.enviar_wpp, grupo_id: w.grupo_id }) });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         await carregarOS(o.codigo);
@@ -3079,7 +3087,7 @@ async function gravarNovaOS() {
     try {
         const r = await fetch('/api/os/nova', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pb: ab.pb, cliente: Number(pessoa.value), descricao: desc, deixar_aberta: aberta, enviar_wpp: w.enviar_wpp, grupo_id: w.grupo_id }) });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         osEst.origem = ab.origem;
@@ -3121,7 +3129,7 @@ async function gravarAbastecimento() {
     corpo[c.campo] = String(c.bruto);
     try {
         const r = await fetch('/api/os/abastecimento', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         osEst.origem = ab.origem;
@@ -3305,7 +3313,7 @@ async function finalizarPDV() {
     try {
         const r = await fetch('/api/comandas/pdv/venda', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ itens: pdv.carrinho.map((i) => ({ produto: i.codigo, quant: i.quant })), forma: pdv.forma }) });
-        if (r.status === 401) { window.location.href = '/?modo=operacional'; return; }
+        if (r.status === 401) { window.location.href = '/'; return; }
         const d = await r.json().catch(() => ({}));
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         pdv.carrinho = [];
@@ -3676,5 +3684,15 @@ function ligarTrocaDono() {
     $('embCorpo').addEventListener('change', (ev) => { if (ev.target.closest('[data-tr-aut]')) validarTrocaDono(); });
     $('embCorpo').addEventListener('keydown', (ev) => {
         if (ev.target.id === 'trBusca' && ev.key === 'Enter' && tr.res.length) { ev.preventDefault(); escolherTrocaDono(tr.res[0]); }
+    });
+}
+
+// 🔐 Esconde os quadros e números da tela principal que o usuário não pode ver (V.2612021500)
+function aplicarAcessosTela() {
+    const por = { '#saidas': 'op.saidas', '#retornos': 'op.saidas', '#comandas': 'op.comandas', '#clientes': 'op.clientes', '#caixa': 'op.caixa',
+                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os' };
+    document.querySelectorAll('.op-bloco, .op-num').forEach((a) => {
+        const k = por[a.getAttribute('href')];
+        if (k && !pd(k)) a.remove();
     });
 }

@@ -12,6 +12,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
 const router = express.Router();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,7 +53,7 @@ function interpretar(md) {
 
 // GET /api/ideias
 router.get('/', autenticar, async (req, res) => {
-    if (!ADMINS.includes(req.usuario?.nivel_acesso)) return res.status(403).json({ sucesso: false, mensagem: 'Só administradores veem a lista de ideias.' });
+    if (!pode(req.usuario, 'op.ideias', 'sim')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não vê a lista de ideias.' });
     try {
         const md = await fs.readFile(ARQUIVO, 'utf8');
         res.json({ sucesso: true, disponivel: true, ...interpretar(md) });

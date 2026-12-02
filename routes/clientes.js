@@ -6,6 +6,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
 const router = express.Router();
 
@@ -105,8 +106,8 @@ function normalizarContato(campo, bruto) {
 // ============================================================
 const ADMINS_CLIENTE = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA'];
 router.put('/:codigo/funcionario', autenticar, async (req, res) => {
-    if (!ADMINS_CLIENTE.includes(req.usuario?.nivel_acesso)) {
-        return res.status(403).json({ sucesso: false, mensagem: 'Só administradores podem marcar funcionários.' });
+    if (!pode(req.usuario, 'cad.clientes.funcionario', 'sim')) {
+        return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode marcar funcionários.' });
     }
     const codigo = Number(req.params.codigo);
     const valor = req.body?.funcionario;
@@ -135,7 +136,7 @@ router.put('/:codigo/funcionario', autenticar, async (req, res) => {
 });
 
 router.put('/:codigo/contato', autenticar, async (req, res) => {
-    if (!NIVEIS_EDICAO_CLIENTE.includes(req.usuario?.nivel_acesso)) {
+    if (!podeAlgum(req.usuario, ['cad.clientes', 'op.clientes'], 'alterar')) {
         return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para alterar clientes.' });
     }
     const codigo = Number(req.params.codigo);
@@ -230,7 +231,7 @@ function documentoValido(d) {
 const nomeValido = (n) => n.includes(' ') && n.split(' ').some((p) => p.length >= 4);
 
 router.post('/novo', autenticar, async (req, res) => {
-    if (!NIVEIS_EDICAO_CLIENTE.includes(req.usuario?.nivel_acesso)) {
+    if (!podeAlgum(req.usuario, ['cad.clientes', 'op.clientes'], 'alterar')) {
         return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para cadastrar clientes.' });
     }
     const cpf = String(req.body?.cpf ?? '').replace(/\D/g, '');

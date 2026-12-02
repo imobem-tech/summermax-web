@@ -6,6 +6,7 @@
 import express from 'express';
 import pool, { query, getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
 const router = express.Router();
 router.use(autenticar);
@@ -277,7 +278,7 @@ const igualEmb = (a, b) => {
 };
 
 router.put('/:pb/cadastro', podeVerEmb, async (req, res) => {
-  if (!NIVEIS_EDICAO_EMB.includes(req.usuario?.nivel_acesso)) {
+  if (!pode(req.usuario, 'op.embarcacoes', 'alterar')) {
     return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para alterar embarcações.' });
   }
   const pb = Number(req.params.pb);
@@ -355,8 +356,8 @@ router.put('/:pb/cadastro', podeVerEmb, async (req, res) => {
 // ============================================================
 const AGORA_LOCAL_SEM_FUSO = `(now() AT TIME ZONE 'America/Sao_Paulo')`;
 router.post('/:pb/trocar-dono', podeVerEmb, async (req, res) => {
-  if (!NIVEIS_EDICAO_EMB.includes(req.usuario?.nivel_acesso)) {
-    return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para alterar embarcações.' });
+  if (!pode(req.usuario, 'op.embarcacoes.trocar_dono', 'sim')) {
+    return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode trocar o proprietário.' });
   }
   const pb = Number(req.params.pb);
   const novo = Number(req.body?.novo);
@@ -446,7 +447,7 @@ const AGORA_ACCESS = `((now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'UT
 const nomeEquip = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
 const qtdEquip = (v) => { const n = Number(String(v ?? '').trim().replace(',', '.')); return Number.isInteger(n) && n >= 1 && n <= 999 ? n : null; };
 const podeEditarEmb = (req, res, next) => {
-  if (NIVEIS_EDICAO_EMB.includes(req.usuario?.nivel_acesso)) return next();
+  if (pode(req.usuario, 'op.embarcacoes', 'alterar')) return next();
   return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para alterar embarcações.' });
 };
 function erroEquip(res, erro, oque) {

@@ -19,6 +19,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { sangriaDoVale, caixaHojeFechado } from './caixa.js';
 
 const router = express.Router();
@@ -282,7 +283,7 @@ const GRUPOS_PRODUTO = { 1: 'PRODUTOS CONVENIÊNCIA', 2: 'SERVIÇOS/PRODUTOS TER
 const FORMAS_RECEBER = ['RS_Especie', 'Cartao_Debito', 'Cartao_Credito', 'Pix_Maquina', 'RS_Deposito'];
 const PRODUTO_PAGAMENTO = 2;
 const podeGravar = (req, res, next) => {
-    if (NIVEIS_GRAVAR_COMANDA.includes(req.usuario?.nivel_acesso)) return next();
+    if (pode(req.usuario, req.path.startsWith('/pdv') ? 'op.pdv' : 'op.comandas', 'alterar')) return next();
     return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não tem permissão para lançar em comandas.' });
 };
 const centavos = (v) => Math.round(Number(v) * 100);
@@ -494,8 +495,8 @@ const ADMINS_CMD = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA'];
 const PRODUTO_VALE = 21;              // "SERVIÇOS PROPRIO ou TERECEIRO" — o que já se usava para vale
 const FORMA_FOLHA = 'Baixa_Folha';
 const soAdminCmd = (req, res, next) => {
-    if (ADMINS_CMD.includes(req.usuario?.nivel_acesso)) return next();
-    return res.status(403).json({ sucesso: false, mensagem: 'Só administradores podem dar baixa em folha.' });
+    if (pode(req.usuario, 'op.comandas.folha', 'sim')) return next();
+    return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode dar baixa em folha.' });
 };
 const valorOk = (v) => Number.isFinite(v) && v > 0 && v < 1e7 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
 const valorDoCorpo = (v) => { const t = String(v ?? '').trim(); return t === '' ? NaN : Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); };
