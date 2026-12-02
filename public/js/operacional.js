@@ -50,6 +50,59 @@ async function carregarNumeros() {
     }
     $('nComandas').textContent = comandas.status === 'fulfilled'
         ? comandas.value.comandas.filter((c) => c.tipo === 'cliente').length : '?';
+    carregarPendencias();
+}
+
+// ---------- ⚠️ Pendências — V.2612021800 (por enquanto: Hora Motor das embarcações ALLMAX)
+const pend = { dados: null };
+async function carregarPendencias() {
+    if (!$('numPendencias')) return;   // sem o acesso, o marcador some da tela
+    try {
+        pend.dados = await buscar('/api/pendencias');
+        const t = pend.dados.total;
+        $('nPendencias').textContent = t;
+        $('numPendencias').classList.toggle('tem', t > 0);
+        $('numPendencias').classList.toggle('zero', t === 0);
+        $('numPendencias').title = t ? pend.dados.grupos.filter((g) => g.itens.length).map((g) => `${g.titulo}: ${g.itens.length}`).join('\n') : 'Nenhuma pendência';
+        if (!$('modalPend').hidden) desenharPendencias();
+    } catch { $('nPendencias').textContent = '?'; }
+}
+function desenharPendencias() {
+    const d = pend.dados;
+    if (!d) { $('pendCorpo').innerHTML = '<div class="op-cli-msg">Carregando…</div>'; return; }
+    const desde = d.desde ? d.desde.split('-').reverse().join('/') : '';
+    const grupos = d.grupos.filter((g) => g.itens.length);
+    $('pendCorpo').innerHTML = `<div class="op-cli-msg">Saídas ALLMAX desde ${desde}. Clique na linha para abrir a embarcação.</div>` +
+        (grupos.length ? grupos.map((g) => `<div class="op-pend-grupo">
+            <h4>${esc(g.titulo)}<span class="n">${g.itens.length}</span></h4>
+            <div class="op-pend-dica">${esc(g.dica)}</div>
+            <div class="op-cc-tabela"><table>
+                <thead><tr><th>Embarcação</th><th>Autorizado</th><th>Saída</th><th>Retorno</th><th class="num">HM saída</th><th class="num">HM retorno</th><th class="num">Uso</th></tr></thead>
+                <tbody>${g.itens.map((x) => `<tr class="op-pend-linha" data-pend-pb="${x.pb}" title="Abrir a embarcação ${x.pb}" style="cursor:pointer">
+                    <td><b>${x.pb}-${esc(x.cota || '')}</b> ${esc(x.embarcacao || '')}</td><td>${esc(x.autorizado || '')}<small>${esc(x.colaborador || '')}</small></td>
+                    <td>${fmtDH(x.saida)}</td><td>${x.retorno ? fmtDH(x.retorno) : '🌊 na água'}</td>
+                    <td class="num">${x.hm_saida === null ? '<b class="erro">—</b>' : String(x.hm_saida).replace('.', ',')}</td>
+                    <td class="num">${x.hm_retorno === null ? (x.retorno ? '<b class="erro">—</b>' : '') : String(x.hm_retorno).replace('.', ',')}</td>
+                    <td class="num">${x.horas === null ? '' : String(x.horas).replace('.', ',') + ' h'}</td></tr>`).join('')}</tbody></table></div></div>`).join('')
+        : '<div class="op-cli-msg">✅ Nenhuma pendência.</div>');
+}
+function abrirPendencias() {
+    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas', 'modalMens'].forEach((m) => { if ($(m)) $(m).hidden = true; });
+    $('modalPend').hidden = false;
+    desenharPendencias();
+    carregarPendencias();
+}
+function ligarPendencias() {
+    if (!$('numPendencias')) return;
+    $('numPendencias').addEventListener('click', (ev) => { ev.preventDefault(); abrirPendencias(); });
+    $('pendAtualizar').addEventListener('click', carregarPendencias);
+    $('modalPend').addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-fechar]')) { $('modalPend').hidden = true; return; }
+        const tr = ev.target.closest('[data-pend-pb]');
+        if (tr) { $('modalPend').hidden = true; abrirEmbarcacoes(Number(tr.dataset.pendPb)); }
+    });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modalPend').hidden) $('modalPend').hidden = true; });
+    if (location.hash === '#pendencias') abrirPendencias();
 }
 
 // ============================================================
@@ -1541,6 +1594,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     ligarAbastecimento();
     ligarPDV();
     ligarJanelaSaidas();
+    if ($('blocoMensalidade')) ligarJanelaMens();
+    ligarPendencias();
     ligarIdeias();
     ligarRotinaOS();
     ligarTrocaDono();
@@ -2327,7 +2382,7 @@ function ligarJanelaEmb() {
 }
 
 // ---------- Atualizar cadastro da embarcação — V.2612010330 (igual à edição de clientes)
-const TIPOS_EMB = ['LANCHA', 'MOTO AQUATICA', 'JET BOAT', 'CANOA', 'IATE', 'RIVER BOAT', 'OUTROS'];
+const TIPOS_EMB = ['LANCHA', 'MOTO AQUATICA', 'JET BOAT', 'CANOA', 'PONTOON', 'IATE', 'RIVER BOAT', 'OUTROS'];
 const PLANOS_EMB = ['Plano_A', 'Plano_A_ctg', 'Plano_B', 'Eventual', 'Eventual_ctg', 'Cancelado'];
 // [campo, rótulo, tipo, classe]
 const CAMPOS_EMB_ED = [
@@ -2954,6 +3009,21 @@ function ligarJanelaSaidas() {
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modalSaidas').hidden && !document.fullscreenElement) fecharSaidas(); });
     if (location.hash === '#saidas') abrirSaidas();
     if (location.hash === '#retornos') abrirSaidas(true);
+}
+
+// ---------- 📋 Orçamento de mensalidade — V.2612021700
+// Mostra a tela /mensalidades.html no modo embutido (?embed=op): só Orçamento e Orçamentos feitos.
+function abrirMensalidade() {
+    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas'].forEach((m) => { $(m).hidden = true; });
+    $('modalMens').hidden = false;
+    if (!/mensalidades\.html/.test($('msQuadro').src)) $('msQuadro').src = '/mensalidades.html?embed=op';   // mantém o que já foi preenchido
+}
+const fecharMensalidade = () => { $('modalMens').hidden = true; };
+function ligarJanelaMens() {
+    $('blocoMensalidade').addEventListener('click', (ev) => { ev.preventDefault(); abrirMensalidade(); });
+    $('modalMens').addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar]')) fecharMensalidade(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modalMens').hidden) fecharMensalidade(); });
+    if (location.hash === '#mensalidade') abrirMensalidade();
 }
 
 // ============================================================
@@ -3871,7 +3941,7 @@ function ligarNovaEmb() {
 // 🔐 Esconde os quadros e números da tela principal que o usuário não pode ver (V.2612021500)
 function aplicarAcessosTela() {
     const por = { '#saidas': 'op.saidas', '#retornos': 'op.saidas', '#comandas': 'op.comandas', '#clientes': 'op.clientes', '#caixa': 'op.caixa',
-                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os' };
+                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os', '#mensalidade': 'op.mensalidades', '#pendencias': 'op.pendencias' };
     document.querySelectorAll('.op-bloco, .op-num').forEach((a) => {
         const k = por[a.getAttribute('href')];
         if (k && !pd(k)) a.remove();

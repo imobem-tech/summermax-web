@@ -223,7 +223,7 @@ router.get('/ficha/:pb', podeVerEmb, async (req, res) => {
 const EMBARCACOES_LIBERAR_GRAVACAO = String(process.env.EMBARCACOES_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
 const NIVEIS_EDICAO_EMB = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA', 'OPERADOR'];
 const ADMINS_EMB = ['SUPER_ADMIN', 'MASTER_GRUPO', 'ADMIN_EMPRESA'];
-export const TIPOS_EMB = ['LANCHA', 'MOTO AQUATICA', 'JET BOAT', 'CANOA', 'IATE', 'RIVER BOAT', 'OUTROS'];   // lista do Access + RIVER BOAT (já usado)
+export const TIPOS_EMB = ['LANCHA', 'MOTO AQUATICA', 'JET BOAT', 'CANOA', 'PONTOON', 'IATE', 'RIVER BOAT', 'OUTROS'];   // lista do Access + RIVER BOAT (já usado)
 export const PLANOS_EMB = ['Plano_A', 'Plano_A_ctg', 'Plano_B', 'Eventual', 'Eventual_ctg', 'Cancelado'];
 const CAMPOS_EMB = {
   nome: { col: 'Nome_Embar', rot: 'Nome', tipo: 'texto', max: 60, maiusc: true },

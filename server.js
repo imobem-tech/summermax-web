@@ -24,6 +24,8 @@ import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
 import { verificarToken } from './config/jwt.js';
 import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (código pelo WhatsApp)
 import produtosRoutes from './routes/produtos.js';
+import mensalidadesRoutes from './routes/mensalidades.js';   // 📋 tabela de mensalidades e orçamento
+import pendenciasRoutes from './routes/pendencias.js';   // ⚠️ pendências do Operacional (hora motor ALLMAX)
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -98,6 +100,12 @@ app.use('/api/banco', bancoRoutes);
 // API de produtos (área de trabalho de preços)
 app.use('/api/produtos', produtosRoutes);
 
+// 📋 Tabela de mensalidades e orçamento
+app.use('/api/mensalidades', mensalidadesRoutes);
+
+// ⚠️ Pendências do Operacional (só leitura)
+app.use('/api/pendencias', pendenciasRoutes);
+
 // ===== ACESSO OPERACIONAL (funcionários) =====
 // API de comandas (consultar, lançar, receber, vale, baixa em folha)
 app.use('/api/comandas', comandasRoutes);
@@ -133,6 +141,11 @@ app.get('/operacional.html', autenticarHTML, (req, res) => {
 // Produtos - área de trabalho de preços (PROTEGIDO)
 app.get('/produtos.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'produtos.html'));
+});
+
+// 📋 Mensalidades: tabela de preços e orçamento (PROTEGIDO)
+app.get('/mensalidades.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'mensalidades.html'));
 });
 
 // Embarcações do administrativo (PROTEGIDO) — V.2612021100: mostra a janela do Operacional (operacional.html?embed=emb)

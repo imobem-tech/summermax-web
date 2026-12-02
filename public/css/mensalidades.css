@@ -1,0 +1,73 @@
+/* 📋 Mensalidades: tabela de preços e orçamento — V.2612021400 */
+.ms-topo h2 { font-size: 24px; margin-bottom: 2px; }
+.ms-topo { margin-bottom: 14px; }
+.ms-painel[hidden] { display: none; }
+.ms-cartao { background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 14px 16px; margin-bottom: 14px; min-width: 0; }
+.ms-cartao h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--cor-texto-claro); margin-bottom: 10px; }
+.ms-orc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.ms-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.ms-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ms-campo small { font-size: 12px; color: var(--cor-texto-claro); }
+.ms-campo .campo { width: 100%; box-sizing: border-box; }
+.span2 { grid-column: 1 / -1; }
+.ms-linha { display: flex; gap: 8px; }
+.ms-linha .campo { flex: 1; }
+.ms-checks { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.ms-checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.ms-dica { font-size: 13px; color: var(--cor-texto-claro); }
+.ms-msg { font-size: 13px; margin-right: auto; }
+.ms-msg.ok, .ms-dica .ok { color: var(--cor-sucesso); }
+.ms-msg.erro, .ms-dica .erro, .erro { color: var(--cor-erro); }
+.ms-botoes { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.ms-texto { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 13px; resize: vertical; background: #FAFAFA; }
+.ms-h3-texto { margin-top: 14px; }
+.ms-aviso { background: #FFF6E0; border: 1px solid #F2D58A; color: #6A4B00; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+.ms-aviso.info { background: #EAF3FF; border-color: #B7D3F5; color: #0A3D73; }
+
+/* passos do cálculo */
+.ms-passos { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ms-passos td { padding: 6px 4px; border-bottom: 1px solid #F0F0F0; vertical-align: top; }
+.ms-passos td small { display: block; color: var(--cor-texto-claro); font-size: 12px; }
+.ms-passos td.v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ms-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 8px; border-top: 2px solid #E2E2E2; }
+.ms-total b { font-size: 24px; color: var(--cor-primaria); font-variant-numeric: tabular-nums; }
+.ms-sub { display: flex; justify-content: space-between; font-size: 14px; color: var(--cor-texto-claro); margin-top: 4px; }
+
+/* tabela de preços */
+.ms-tab-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 16px; }
+.ms-ed { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ms-ed th { text-align: left; font-size: 12px; color: var(--cor-texto-claro); font-weight: 600; padding: 4px; }
+.ms-ed td { padding: 4px; vertical-align: middle; }
+.ms-ed .campo { width: 100%; box-sizing: border-box; }
+.ms-ed .num { width: 90px; text-align: right; }
+.ms-ed .x { background: none; border: none; color: #999; cursor: pointer; font-size: 16px; }
+.ms-ed .x:hover { color: var(--cor-erro); }
+.ms-mini { padding: 4px 10px; font-size: 13px; margin-top: 6px; }
+.ms-gravar-tab { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.ms-obs-tab { flex: 1 1 260px; }
+
+/* comparar / histórico */
+.ms-lista { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: var(--sombra); }
+.ms-lista th { background: #F7F7F7; text-align: left; padding: 8px; font-weight: 600; color: var(--cor-texto-claro); position: sticky; top: 0; }
+.ms-lista td { padding: 7px 8px; border-top: 1px solid #F0F0F0; vertical-align: top; }
+.ms-lista .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ms-lista small { display: block; color: var(--cor-texto-claro); }
+.ms-lista .mais { color: #B00020; font-weight: 600; }
+.ms-lista .menos { color: #1E6B34; font-weight: 600; }
+.ms-lista tr.clic { cursor: pointer; }
+.ms-lista tr.clic:hover td { background: #F3F8FF; }
+.ms-kpis { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.ms-kpi { background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 10px 14px; min-width: 150px; }
+.ms-kpi small { display: block; font-size: 12px; color: var(--cor-texto-claro); }
+.ms-kpi b { font-size: 20px; }
+.ms-hist-texto { white-space: pre-wrap; font-size: 12px; background: #FAFAFA; border-radius: 6px; padding: 8px; margin-top: 6px; }
+
+@media (max-width: 1000px) {
+    .ms-orc, .ms-tab-grade { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Dentro do Operacional (mensalidades.html?embed=op) — V.2612021700 */
+body.ms-embed { background: var(--cor-fundo); }
+body.ms-embed .header, body.ms-embed .sidebar, body.ms-embed .ms-topo { display: none; }
+body.ms-embed .main-container { min-height: 0; }
+body.ms-embed .ms-content { padding: 12px 16px 24px; max-width: none; margin: 0; }

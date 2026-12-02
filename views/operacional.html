@@ -6,7 +6,7 @@
     <title>Operacional - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/produtos.css">
-    <link rel="stylesheet" href="/css/operacional.css?v=2612021130">
+    <link rel="stylesheet" href="/css/operacional.css?v=2612021800">
 </head>
 <body class="op-body">
     <script>if (/[?&]embed=emb(&|$)/.test(location.search)) document.body.classList.add('op-embed');</script>
@@ -48,6 +48,11 @@
             <a class="op-num" href="#comandas" id="numComandas">
                 <strong id="nComandas">–</strong>
                 <span>comandas abertas</span>
+            </a>
+            <!-- ⚠️ Pendências (V.2612021800): por enquanto, Hora Motor das embarcações ALLMAX -->
+            <a class="op-num op-num-pend" href="#pendencias" id="numPendencias">
+                <strong id="nPendencias">–</strong>
+                <span>pendências</span>
             </a>
         </div>
 
@@ -92,6 +97,11 @@
                 <span class="op-icone">🛠️</span>
                 <span class="op-nome">Ordens de serviço <span id="nOSAbertas" class="op-os-badge" hidden></span></span>
                 <span class="op-desc">OS abertas por embarcação: ver, fazer o checklist e fechar com a descrição do que foi feito</span>
+            </a>
+            <a class="op-bloco" href="#mensalidade" id="blocoMensalidade">
+                <span class="op-icone">📋</span>
+                <span class="op-nome">Orçamento de mensalidade</span>
+                <span class="op-desc">Calcular a mensalidade pela tabela de preços e gerar o texto para o WhatsApp</span>
             </a>
         </div>
     </main>
@@ -206,6 +216,32 @@
         </div>
     </div>
 
+    <!-- Janela: ⚠️ pendências — V.2612021800 -->
+    <div id="modalPend" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>⚠️ Pendências</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div id="pendCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" id="pendAtualizar">⟳ Atualizar</button>
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: orçamento de mensalidade (mensalidades.html?embed=op) — V.2612021700 -->
+    <div id="modalMens" class="modal" hidden>
+        <div class="modal-caixa op-sd-caixa">
+            <div class="modal-topo">
+                <h3>📋 Orçamento de mensalidade</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <iframe id="msQuadro" class="op-sd-quadro" title="Orçamento de mensalidade"></iframe>
+        </div>
+    </div>
+
     <!-- Janela: PDV, venda rápida de balcão — V.2612012300 -->
     <div id="modalPDV" class="modal" hidden>
         <div class="modal-caixa op-pdv-caixa">
@@ -260,7 +296,7 @@
         </div>
     </div>
 
-    <script src="/js/operacional.js?v=2612021230"></script>
+    <script src="/js/operacional.js?v=2612021800"></script>
 </body>
 </html>
 

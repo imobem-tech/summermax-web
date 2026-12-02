@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mensalidades - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/mensalidades.css?v=2612021700">
+</head>
+<body>
+    <script>if (/[?&]embed=op(&|$)/.test(location.search)) document.body.classList.add('ms-embed');</script>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item active">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/saidas.html" class="menu-item">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content ms-content">
+            <div class="ms-topo">
+                <div>
+                    <h2>📋 Mensalidades</h2>
+                    <p class="subtitle">Tabela de preços da guarda de embarcações e orçamento para o cliente</p>
+                </div>
+            </div>
+            <div id="msAviso"></div>
+
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="orc" role="tab">🧮 Orçamento</button>
+                <button class="aba" data-aba="tab" role="tab" data-so-admin>📋 Tabela de preços</button>
+                <button class="aba" data-aba="cmp" role="tab" data-so-admin>📊 Comparar com os contratos</button>
+                <button class="aba" data-aba="hist" role="tab">🗂️ Orçamentos feitos</button>
+            </div>
+
+            <!-- 🧮 Orçamento -->
+            <section id="abaOrc" class="ms-painel">
+                <div class="ms-orc">
+                    <div class="ms-cartao">
+                        <h3>Dados</h3>
+                        <div class="ms-grade">
+                            <label class="ms-campo span2"><small>Puxar de uma embarcação cadastrada (opcional)</small>
+                                <span class="ms-linha"><input class="campo" id="oPb" inputmode="numeric" placeholder="Nº da embarcação (PB)">
+                                <button type="button" class="btn btn-sec" id="oPuxar">Puxar</button></span></label>
+                            <div id="oPbInfo" class="ms-dica span2"></div>
+                            <label class="ms-campo span2"><small>Cliente / interessado</small><input class="campo" id="oCliente" maxlength="120" placeholder="Nome"></label>
+                            <label class="ms-campo"><small>Nome da embarcação</small><input class="campo" id="oNomeEmb" maxlength="60"></label>
+                            <label class="ms-campo"><small>Tipo *</small><select class="campo" id="oTipo"></select></label>
+                            <label class="ms-campo ms-cab"><small>Cabine</small><span class="ms-checks"><label><input type="checkbox" id="oCabinada"> Cabinada <small class="ms-dica" id="oCabDica"></small></label></span></label>
+                            <label class="ms-campo"><small>Tamanho (pés) *</small><input class="campo" id="oPes" inputmode="decimal" maxlength="6" placeholder="ex.: 22"></label>
+                            <label class="ms-campo"><small>Cotistas</small><input class="campo" id="oCotistas" inputmode="numeric" maxlength="2" value="1"></label>
+                            <label class="ms-campo"><small>Plano *</small><select class="campo" id="oPlano"></select></label>
+                            <label class="ms-campo"><small>Local *</small><select class="campo" id="oLocal"></select></label>
+                            <label class="ms-campo span2"><small>Pagamento</small><select class="campo" id="oPag"></select></label>
+                            <div class="ms-campo span2"><small>Acréscimos</small><div id="oAdds" class="ms-checks"></div></div>
+                            <label class="ms-campo span2"><small>Observação no orçamento (opcional)</small><textarea class="campo" id="oObs" rows="2" maxlength="500"></textarea></label>
+                        </div>
+                    </div>
+                    <div class="ms-cartao">
+                        <h3>Resultado</h3>
+                        <div id="oResultado" class="ms-dica">Preencha tipo e tamanho.</div>
+                        <h3 class="ms-h3-texto">Texto para o WhatsApp</h3>
+                        <textarea id="oTexto" class="campo ms-texto" rows="12" readonly></textarea>
+                        <div class="ms-botoes"><span id="oMsg" class="ms-msg"></span>
+                            <button type="button" class="btn btn-sec" id="oCopiar" disabled>📋 Copiar texto</button>
+                            <button type="button" class="btn btn-pri" id="oGravar" disabled>💾 Guardar orçamento</button></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 📋 Tabela de preços -->
+            <section id="abaTab" class="ms-painel" hidden>
+                <div id="tCab" class="ms-dica"></div>
+                <div class="ms-tab-grade">
+                    <div class="ms-cartao"><h3>1. Valor por pé (faixas de tamanho)</h3><div id="tFaixas"></div>
+                        <button type="button" class="btn btn-sec ms-mini" id="tAddFaixa">+ faixa</button></div>
+                    <div class="ms-cartao"><h3>Por tipo: mínimo e R$ por pé próprio</h3><div class="ms-dica">R$ por pé em branco = usa as faixas ao lado.</div><div id="tMinimos"></div></div>
+                    <div class="ms-cartao span2"><h3>2. Planos</h3><div id="tPlanos"></div></div>
+                    <div class="ms-cartao"><h3>3. Locais</h3><div id="tLocais"></div></div>
+                    <div class="ms-cartao"><h3>5. Cotistas e 6. pagamento</h3><div id="tPag"></div></div>
+                    <div class="ms-cartao span2"><h3>4. Acréscimos</h3><div id="tCabinada"></div><div id="tAdds"></div>
+                        <button type="button" class="btn btn-sec ms-mini" id="tAddAdd">+ acréscimo</button></div>
+                    <div class="ms-cartao span2"><h3>7. Reajuste por faixa de valor <span class="ms-dica">(sobre a mensalidade atual de quem já é cliente)</span></h3>
+                        <div class="ms-dica">Padrão: mediana dos 193 reajustes das mensalidades da Náutica de 2018 a 2026 (contas a receber).</div>
+                        <div id="tReaj"></div>
+                        <button type="button" class="btn btn-sec ms-mini" id="tAddReaj">+ faixa</button></div>
+                    <div class="ms-cartao span2"><h3>Orçamento</h3><div id="tGeral"></div></div>
+                </div>
+                <div class="ms-cartao ms-gravar-tab">
+                    <label class="ms-campo"><small>Vale a partir de</small><input type="date" class="campo" id="tVig"></label>
+                    <label class="ms-campo ms-obs-tab"><small>Observação desta versão</small><input class="campo" id="tObs" maxlength="300" placeholder="ex.: reajuste de 2027"></label>
+                    <span id="tMsg" class="ms-msg"></span>
+                    <button type="button" class="btn btn-pri" id="tGravar">💾 Gravar nova versão</button>
+                </div>
+                <div class="ms-cartao"><h3>Versões gravadas</h3><div id="tVersoes" class="ms-dica"></div></div>
+            </section>
+
+            <!-- 📊 Comparar -->
+            <section id="abaCmp" class="ms-painel" hidden>
+                <div id="cResumo" class="ms-dica">Carregando…</div>
+                <div id="cTabela"></div>
+            </section>
+
+            <!-- 🗂️ Orçamentos feitos -->
+            <section id="abaHist" class="ms-painel" hidden>
+                <div id="hLista" class="ms-dica">Carregando…</div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/js/mensalidades.js?v=2612021700"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+</html>

@@ -497,3 +497,14 @@ body.op-embed #modalEmb .modal-topo, body.op-embed #modalEmb .modal-rodape { dis
 body.op-embed #modalEmb #embCorpo { flex: 1; min-height: 0; max-height: none; }
 /* a lista usa a altura toda da tela (o cabeçalho da tabela continua fixo ao rolar) */
 body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }
+
+/* ---------- ⚠️ Pendências (V.2612021800) ---------- */
+.op-num-pend.tem { border-left-color: #C62828; background: #FFF5F5; }
+.op-num-pend.tem strong { color: #C62828; }
+.op-num-pend.zero { border-left-color: #2E7D32; }
+.op-num-pend.zero strong { color: #2E7D32; }
+.op-pend-grupo { margin-top: 12px; }
+.op-pend-grupo h4 { font-size: 15px; margin-bottom: 2px; }
+.op-pend-grupo h4 .n { background: #C62828; color: #fff; border-radius: 10px; padding: 0 8px; font-size: 12px; margin-left: 6px; }
+.op-pend-dica { font-size: 13px; color: var(--cor-texto-claro); margin-bottom: 6px; }
+.op-resumo { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }

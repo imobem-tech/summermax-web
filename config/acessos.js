@@ -23,6 +23,9 @@ export const CATALOGO = [
     ] },
     { chave: 'cad.produtos', titulo: '📦 Produtos e Preços', paginas: ['/produtos.html'], apis: ['/api/produtos'] },
     { chave: 'cad.embarcacoes', titulo: '🚤 Embarcações (tela completa)', paginas: ['/embarcacoes.html'] },
+    { chave: 'cad.mensalidades', titulo: '📋 Mensalidades (tabela e orçamento)', paginas: ['/mensalidades.html'], apis: ['/api/mensalidades'], acoes: [
+      { chave: 'cad.mensalidades.tabela', titulo: 'Alterar a tabela de preços' },
+    ] },
     { chave: 'cad.fornecedores', titulo: '🚚 Fornecedores', paginas: ['/fornecedores.html'] },
   ] },
   { grupo: 'Operacional', itens: [
@@ -42,6 +45,10 @@ export const CATALOGO = [
       { chave: 'op.embarcacoes.trocar_dono', titulo: 'Trocar o proprietário' },
       { chave: 'op.embarcacoes.nova', titulo: '➕ Cadastrar embarcação nova' },
     ] },
+    // V.2612021700: orçamento de mensalidade no Operacional (só o orçamento; tabela de preços e comparação ficam no cad.mensalidades)
+    // V.2612021800: marcador de pendências na tela inicial do Operacional (só leitura)
+    { chave: 'op.pendencias', titulo: '⚠️ Pendências (hora motor ALLMAX)', apis: ['/api/pendencias'] },
+    { chave: 'op.mensalidades', titulo: '📋 Orçamento de mensalidade', paginas: ['/mensalidades.html'], apis: ['/api/mensalidades'] },
     { chave: 'op.os', titulo: '🛠️ Ordens de serviço', apis: ['/api/os', '/api/os/grupos'], acoes: [
       { chave: 'op.os.rotina', titulo: '🔁 Rotina: gerar OS' },
       { chave: 'op.os.fechar_lote', titulo: 'Fechar OS em lote' },
@@ -88,7 +95,8 @@ export function acessosPadrao(nivel) {
   const tudo = () => { MENUS.forEach((m) => { r[m.chave] = 'alterar'; }); ACOES.forEach((a) => { r[a.chave] = 'sim'; }); };
   if (NIVEIS_TOTAIS.includes(nivel) || nivel === 'ADMIN_EMPRESA') tudo();
   else if (nivel === 'OPERADOR') {
-    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas'].forEach((k) => { r[k] = 'alterar'; });
+    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas', 'op.mensalidades'].forEach((k) => { r[k] = 'alterar'; });
+    r['op.pendencias'] = 'ver';
     ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
