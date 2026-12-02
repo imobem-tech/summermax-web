@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comandas - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/comandas.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/saidas.html" class="menu-item">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item active">🧾 Comandas</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content">
+            <div class="page-header prod-header">
+                <div>
+                    <h2>Comandas</h2>
+                    <p class="subtitle">Consumo dos clientes na conveniência, oficina e serviços. Busque pelo cliente.</p>
+                </div>
+                <div class="prod-header-acoes">
+                    <button id="btnRecarregar" class="btn btn-sec" title="Buscar de novo os dados do banco (traz o que foi lançado no Access)">⟳ Recarregar</button>
+                </div>
+            </div>
+
+            <div class="aviso aviso-info">
+                👁️ <strong>Versão de consulta.</strong> Lançar itens, receber e fechar comandas continuam sendo feitos no Access por enquanto.
+            </div>
+
+            <!-- Busca de cliente -->
+            <div class="cmd-busca">
+                <input id="buscaCliente" class="campo cmd-busca-campo" type="search" autocomplete="off"
+                       placeholder="🔎 Buscar cliente por nome, código, CPF ou celular…">
+                <div id="resultadosCliente" class="cmd-resultados" hidden></div>
+            </div>
+
+            <!-- ===================== LISTA DE COMANDAS ABERTAS ===================== -->
+            <section id="telaLista">
+                <div class="kpis" id="kpis"></div>
+
+                <div class="barra">
+                    <input id="fBusca" class="campo campo-busca" type="search" placeholder="Filtrar a lista: cliente, nº da comanda ou embarcação">
+                    <select id="fTipo" class="campo" title="Tipo de comanda">
+                        <option value="cliente">Só clientes</option>
+                        <option value="outros">Só estoque e internos</option>
+                        <option value="">Todas</option>
+                    </select>
+                    <select id="fAlerta" class="campo" title="Alertas">
+                        <option value="">Com e sem alerta</option>
+                        <option value="*">Só com alerta</option>
+                    </select>
+                    <select id="fLocal" class="campo" title="Local (marina)">
+                        <option value="">Todos os locais</option>
+                    </select>
+                </div>
+
+                <div class="tabela-caixa">
+                    <table class="tabela" id="tabelaAbertas">
+                        <thead>
+                            <tr>
+                                <th data-ord="comanda">Nº</th>
+                                <th data-ord="cliente_nome">Cliente</th>
+                                <th>Embarcação</th>
+                                <th data-ord="local">Local</th>
+                                <th data-ord="itens" class="num">Itens</th>
+                                <th data-ord="consumo" class="num">Consumo</th>
+                                <th data-ord="pago" class="num">Pago</th>
+                                <th data-ord="saldo" class="num">Saldo</th>
+                                <th data-ord="desde">Aberta em</th>
+                                <th data-ord="ultimo">Último lançamento</th>
+                                <th>Alertas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoAbertas"><tr><td colspan="11" class="vazio">Carregando…</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="rodape-tabela" id="rodapeAbertas"></div>
+            </section>
+
+            <!-- ===================== FICHA DO CLIENTE ===================== -->
+            <section id="telaCliente" hidden>
+                <div class="barra">
+                    <button id="btnVoltar" class="btn btn-sec">← Comandas abertas</button>
+                    <span class="barra-espaco"></span>
+                    <label class="cmd-opcao" title="Junta os lançamentos do mesmo produto numa linha só, somando quantidade e total">
+                        <input type="checkbox" id="chkAgrupar"> Agrupar por item
+                    </label>
+                </div>
+                <div id="fichaCliente" class="cmd-ficha"></div>
+                <h3 class="cmd-titulo">Comandas abertas</h3>
+                <div id="abertasCliente"></div>
+                <h3 class="cmd-titulo">Últimas comandas fechadas</h3>
+                <div class="tabela-caixa cmd-caixa-baixa">
+                    <table class="tabela">
+                        <thead>
+                            <tr>
+                                <th>Nº</th>
+                                <th>Período</th>
+                                <th>Local</th>
+                                <th class="num">Itens</th>
+                                <th class="num">Consumo</th>
+                                <th class="num">Pago</th>
+                                <th>Forma</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoFechadas"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/js/modo.js?v=2612012200"></script>
+    <script src="/js/comandas.js"></script>
+</body>
+</html>

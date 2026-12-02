@@ -1,0 +1,56 @@
+/* ============================================================
+   COMANDAS (consulta) — V.2611181900
+   Usa as variáveis de dashboard.css e as classes de produtos.css
+   ============================================================ */
+
+/* ---------- Busca de cliente ---------- */
+.cmd-busca { position: relative; margin-bottom: 16px; max-width: 720px; }
+.cmd-busca-campo { width: 100%; font-size: 15px; padding: 10px 14px; }
+.cmd-resultados { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50; background: #fff; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-height: 420px; overflow: auto; }
+.cmd-resultados[hidden] { display: none; }
+.cmd-res { display: flex; justify-content: space-between; gap: 12px; padding: 9px 14px; border-bottom: 1px solid #F0F0F0; cursor: pointer; }
+.cmd-res:hover, .cmd-res.foco { background: #F2F7FD; }
+.cmd-res-nome { font-weight: 600; }
+.cmd-res-sub { font-size: 12px; color: var(--cor-texto-claro); margin-top: 2px; }
+.cmd-res-dir { text-align: right; font-size: 12px; white-space: nowrap; }
+.cmd-res-vazio { padding: 14px; color: var(--cor-texto-claro); font-size: 14px; }
+
+/* ---------- Lista ---------- */
+#tabelaAbertas tbody tr { cursor: pointer; }
+.saldo-pos { color: #0B5394; font-weight: 600; }
+.saldo-neg { color: var(--cor-erro); font-weight: 600; }
+.saldo-zero { color: #999; }
+
+/* ---------- Ficha do cliente ---------- */
+.cmd-ficha { background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 14px 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
+.cmd-ficha h3 { font-size: 20px; flex: 1 1 100%; }
+.cmd-ficha .rot { font-size: 12px; color: var(--cor-texto-claro); text-transform: uppercase; letter-spacing: .3px; margin-right: 6px; }
+.cmd-titulo { font-size: 16px; margin: 6px 0 10px; }
+
+.cmd-comanda { background: #fff; border-radius: 10px; box-shadow: var(--sombra); margin-bottom: 18px; overflow: hidden; }
+.cmd-comanda-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 12px 16px; border-bottom: 1px solid #ECECEC; background: #FAFAFA; }
+.cmd-comanda-topo strong { font-size: 16px; }
+.cmd-comanda-topo .fraco { color: var(--cor-texto-claro); font-size: 13px; }
+.cmd-comanda .tabela-caixa { box-shadow: none; border-radius: 0; max-height: none; }
+.cmd-totais { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px 28px; padding: 12px 16px; border-top: 1px solid #ECECEC; font-size: 14px; }
+.cmd-totais span { color: var(--cor-texto-claro); margin-right: 6px; }
+.cmd-totais .saldo-final { font-size: 18px; }
+
+tr.linha-pgto td { background: #F3FAF5; color: #1E6B35; }
+tr.linha-pgto .desc { font-weight: 600; }
+tr.linha-credito td { background: #FFF9EC; }
+
+.cmd-caixa-baixa { max-height: 520px; }
+#corpoFechadas tr.cmd-fechada { cursor: pointer; }
+#corpoFechadas tr.cmd-detalhe > td { background: #FBFBFB; padding: 10px 14px 16px; }
+#corpoFechadas tr.cmd-detalhe .tabela { background: #fff; border: 1px solid #ECECEC; border-radius: 6px; }
+.cmd-caixa-linhas { font-size: 12px; color: var(--cor-texto-claro); margin-top: 8px; }
+
+/* ---------- Agrupar por item (V.2611182000) ---------- */
+.cmd-opcao { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; user-select: none; background: #fff; border: 1px solid #D0D0D0; border-radius: 6px; padding: 7px 12px; }
+.cmd-opcao input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.cmd-vezes { display: inline-block; min-width: 26px; text-align: center; background: #E6EEF8; color: #2B4E78; border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 600; margin-right: 6px; }
+
+@media (max-width: 900px) {
+    .cmd-busca { max-width: none; }
+}

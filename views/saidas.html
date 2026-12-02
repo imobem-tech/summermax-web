@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saídas do dia - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/saidas.css?v=2612020530">
+</head>
+<body>
+    <script>if (/[?&]embed=1/.test(location.search)) document.body.classList.add('sd-embed');</script>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/saidas.html" class="menu-item active">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content sd-content">
+            <div class="sd-topo">
+                <div>
+                    <h2>⚓ Saídas pendentes</h2>
+                    <p class="subtitle">Hoje e amanhã até as 12h · só as que ainda não saíram</p>
+                </div>
+                <div class="sd-relogio">
+                    <div id="relogio" class="sd-hora">--:--</div>
+                    <div id="dataHoje" class="sd-data"></div>
+                </div>
+                <div class="sd-acoes">
+                    <button id="btnControle" class="btn btn-sec" title="Mandar a lista de atividades no grupo SUMMER CONTROLE">📲 Enviar CONTROLE</button>
+                    <button id="btnRetornos" class="btn btn-pri" title="Registrar o retorno das embarcações que estão na água">↩️ Retornos <span id="nRetornos" class="sd-badge" hidden></span></button>
+                    <button id="btnTelaCheia" class="btn btn-sec" title="Mostrar o painel na tela inteira (Esc para sair)">⛶ Tela cheia</button>
+                    <button id="btnAtualizar" class="btn btn-sec" title="Buscar de novo agora">⟳ Atualizar</button>
+                    <div id="atualizadoEm" class="sd-atualizado"></div>
+                </div>
+            </div>
+
+            <div class="sd-resumo" id="resumo"></div>
+
+            <!-- Abastecimentos pendentes: OS de abastecimento abertas, com ou sem saída (V.2612011930) -->
+            <section class="sd-bloco" id="blocoAbast" hidden>
+                <h3 class="sd-titulo">⛽ Abastecimentos pendentes <span class="sd-titulo-data">OS de abastecimento abertas · clique no ⛽ para concluir</span> <span id="nAbast" class="sd-n"></span>
+                    <button type="button" class="btn btn-sec sd-ocultar" id="btnOcultarAbast" title="Esconder esta seção (o selo ⛽ continua nos cartões das saídas)">🙈 Ocultar</button></h3>
+                <div id="listaAbast" class="sd-grade"></div>
+            </section>
+
+            <section class="sd-bloco">
+                <h3 class="sd-titulo">Hoje <span id="tituloHoje" class="sd-titulo-data"></span> <span id="nHoje" class="sd-n"></span></h3>
+                <div id="listaHoje" class="sd-grade"><div class="sd-vazio">Carregando…</div></div>
+            </section>
+
+            <section class="sd-bloco">
+                <h3 class="sd-titulo">Amanhã até as 12h <span id="tituloAmanha" class="sd-titulo-data"></span> <span id="nAmanha" class="sd-n"></span></h3>
+                <div id="listaAmanha" class="sd-grade"></div>
+            </section>
+
+            <p class="sd-rodape">Clique em "Em preparação" para marcar como pronta · atualiza sozinho a cada minuto · ✅ Pronta = check de saída feito (no Access: "OK")</p>
+        </main>
+    </div>
+
+    <!-- ===================== RETORNOS PENDENTES ===================== -->
+    <div id="modalRetornos" class="modal" hidden>
+        <div class="modal-caixa modal-larga">
+            <div class="modal-topo">
+                <h3>↩️ Retornos pendentes <span id="tituloNRet" class="sd-titulo-data"></span></h3>
+                <button class="modal-fechar" data-fechar title="Fechar">×</button>
+            </div>
+            <p class="modal-dica">Embarcações que saíram e ainda não voltaram. O horário vem preenchido com <strong>agora</strong>; altere se o retorno foi em outro horário e clique em <strong>Registrar</strong>.</p>
+            <div id="avisoRetornos" class="aviso" hidden></div>
+            <label class="sd-ret-avisar"><input type="checkbox" id="retAvisar" checked> 📲 Avisar o retorno no grupo da cota (mesma mensagem do robô)</label>
+            <div class="modal-corpo sd-ret-corpo" id="listaRetornos"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== ENVIAR CONTROLE (V.2612020300) ===================== -->
+    <div id="modalControle" class="modal" hidden>
+        <div class="modal-caixa modal-larga">
+            <div class="modal-topo">
+                <h3>📲 Controle de atividades → <span id="ctGrupo">SUMMER CONTROLE</span></h3>
+                <button class="modal-fechar" data-fechar-ct title="Fechar">×</button>
+            </div>
+            <p class="modal-dica">Mesma mensagem do botão "Whats CONTROLE" do Access: saídas com colaborador e ainda não prontas (as marcadas como prontas não entram). Dá para editar antes de enviar.</p>
+            <div class="sd-ct-opcoes">
+                <label><input type="checkbox" id="ctSemColab"> incluir as <b>sem colaborador</b></label>
+                <label><input type="checkbox" id="ctAbast"> incluir <b>⛽ abastecimentos pendentes</b></label>
+            </div>
+            <textarea id="ctTexto" class="campo sd-ct-texto" rows="14"></textarea>
+            <div id="ctAviso" class="sd-ab-aviso"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar-ct>Voltar</button>
+                <span class="sd-espaco"></span>
+                <button class="btn btn-sec" id="ctCopiar">📋 Copiar</button>
+                <button class="btn btn-pri" id="ctEnviar">📲 Enviar pelo robô</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== COLABORADOR (V.2612020200) ===================== -->
+    <div id="modalColab" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>👷 Colaborador responsável</h3>
+                <button class="modal-fechar" data-fechar-colab title="Fechar">×</button>
+            </div>
+            <div id="colabInfo" class="sd-ab-info"></div>
+            <div id="colabLista" class="sd-colab-lista"></div>
+            <div id="colabAviso" class="sd-ab-aviso"></div>
+            <div class="modal-rodape"><button class="btn btn-sec" data-fechar-colab>Voltar</button></div>
+        </div>
+    </div>
+
+    <!-- ===================== CANCELAR SAÍDA (V.2612012200) ===================== -->
+    <div id="modalCancela" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>✖ Cancelar saída</h3>
+                <button class="modal-fechar" data-fechar-cx title="Fechar">×</button>
+            </div>
+            <div id="cxInfo" class="sd-ab-info"></div>
+            <label class="sd-ab-campo"><span>Motivo do cancelamento (obrigatório)</span>
+                <textarea id="cxMotivo" class="campo" rows="2" maxlength="500" placeholder="ex.: cliente desistiu por causa do tempo"></textarea></label>
+            <div id="cxWppLinha" class="sd-ab-wpp"></div>
+            <div id="cxAviso" class="sd-ab-aviso"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar-cx>Voltar</button>
+                <button class="btn btn-pri sd-btn-perigo" id="cxConfirmar">✖ Cancelar a saída</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== CONFIRMAR SAÍDA (V.2612020100) ===================== -->
+    <div id="modalSaiu" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>🚤 Confirmar saída</h3>
+                <button class="modal-fechar" data-fechar-sv title="Fechar">×</button>
+            </div>
+            <div id="svInfo" class="sd-ab-info"></div>
+            <div id="svCorpo"></div>
+            <div id="svAviso" class="sd-ab-aviso"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar-sv>Voltar</button>
+                <button class="btn btn-pri" id="svConfirmar">🚤 Confirmar saída</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== CONCLUIR ABASTECIMENTO (V.2612012000) ===================== -->
+    <div id="modalAbast" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>⛽ Concluir abastecimento</h3>
+                <button class="modal-fechar" data-fechar-ab title="Fechar">×</button>
+            </div>
+            <div id="abInfo" class="sd-ab-info"></div>
+            <div id="abForm">
+                <label class="sd-ab-campo sd-ab-litros"><span>Litros abastecidos <small id="abPedidos"></small></span>
+                    <input id="abLitros" class="campo" inputmode="decimal" maxlength="9"></label>
+                <label class="sd-ab-campo"><span id="abTextoRotulo">Observação</span>
+                    <textarea id="abTexto" class="campo" rows="2" maxlength="500">Abastecimento realizado</textarea></label>
+                <div id="abWppLinha" class="sd-ab-wpp"></div>
+                <div id="abAviso" class="sd-ab-aviso"></div>
+            </div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec sd-btn-desist" id="abDesistir" title="Não abasteceu: estorna tudo (comanda e combustível)">✖ Desistência</button>
+                <span class="sd-espaco"></span>
+                <button class="btn btn-sec" data-fechar-ab>Voltar</button>
+                <button class="btn btn-pri" id="abConcluir">✔ Concluir abastecimento</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/js/modo.js?v=2612012200"></script>
+    <script src="/js/saidas.js?v=2612020530"></script>
+</body>
+</html>

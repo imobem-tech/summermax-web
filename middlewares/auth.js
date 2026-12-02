@@ -1,9 +1,13 @@
 // ============================================================
 // MIDDLEWARE DE AUTENTICAÇÃO
 // V.2611011420 - Adicionado autenticarHTML para páginas
+// V.2611291400 - OPERADOR só abre as páginas do Operacional
 // ============================================================
 
 import { verificarToken } from '../config/jwt.js';
+
+// Páginas liberadas para o nível OPERADOR (acesso Operacional)
+export const PAGINAS_OPERACIONAL = ['/operacional.html', '/clientes.html', '/comandas.html', '/saidas.html'];
 
 // ============================================================
 // MIDDLEWARE PARA PÁGINAS HTML (redireciona se não autenticado)
@@ -21,12 +25,17 @@ export const autenticarHTML = (req, res, next) => {
     // Verificar token
     const decoded = verificarToken(token);
     req.usuario = decoded;
-
-    next();
   } catch (err) {
     // Redireciona para login se token inválido
     return res.redirect('/login.html?erro=sessao_expirada');
   }
+
+  // Funcionário (OPERADOR) só abre as páginas do acesso Operacional (V.2611291400)
+  if (req.usuario.nivel_acesso === 'OPERADOR' && !PAGINAS_OPERACIONAL.includes(req.path)) {
+    return res.redirect('/operacional.html');
+  }
+
+  next();
 };
 
 // Verificar se usuário está autenticado

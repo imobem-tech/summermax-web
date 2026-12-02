@@ -182,3 +182,27 @@ body {
 }
 
 /* V.2606181517 */
+
+/* ---------- Escolha Administrativo / Operacional (V.2611291400) ---------- */
+.modo-login { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #EEF1F5; border-radius: 10px; padding: 4px; margin-bottom: 8px; }
+.modo-btn { border: none; background: transparent; border-radius: 7px; padding: 10px 8px; font-size: 14px; font-weight: 600; color: var(--cor-texto-claro); cursor: pointer; font-family: inherit; transition: background .15s, color .15s; }
+.modo-btn:hover { color: var(--cor-texto); }
+.modo-btn.ativo { background: var(--cor-branco); color: var(--cor-primaria); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+.modo-dica { text-align: center; font-size: 13px; color: var(--cor-texto-claro); margin-bottom: 22px; }
+body.operacional { background: linear-gradient(135deg, #0F7A6B 0%, #0A5248 100%); }
+body.operacional .login-header h1 { color: #0F7A6B; }
+body.operacional .modo-btn.ativo { color: #0F7A6B; }
+body.operacional .btn-login { background: #0F7A6B; }
+body.operacional .btn-login:hover { background: #0A5248; }
+body.operacional .form-group input:focus { border-color: #0F7A6B; }
+
+/* ---------- Primeiro acesso: criar senha (V.2612011700) ---------- */
+.criar-senha { display: flex; flex-direction: column; gap: 14px; border: 2px solid var(--cor-primaria); border-radius: 10px; padding: 14px; background: #F5F9FF; }
+.criar-senha[hidden], #grupoSenha[hidden] { display: none; }
+.criar-senha-titulo { font-weight: 700; color: var(--cor-primaria); font-size: 15px; }
+.criar-senha label small { font-weight: 400; color: var(--cor-texto-claro); }
+body.operacional .criar-senha { border-color: #0F7A6B; background: #F2FAF8; }
+body.operacional .criar-senha-titulo { color: #0F7A6B; }
+.link-voltar { align-self: flex-start; background: none; border: none; color: var(--cor-texto-claro); cursor: pointer; font-size: 13px; padding: 0; font-family: inherit; }
+.link-voltar:hover { text-decoration: underline; }
+#email[readonly] { background: #F3F3F3; color: #555; }

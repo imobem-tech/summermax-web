@@ -21,6 +21,11 @@ import clientesRoutes from './routes/clientes.js';
 import contasRoutes from './routes/contas.js';
 import usuariosRoutes from './routes/usuarios.js';
 import bancoRoutes from './routes/banco/index.js';
+import comandasRoutes from './routes/comandas.js';
+import saidasRoutes from './routes/saidas.js';
+import caixaRoutes from './routes/caixa.js';
+import osRoutes from './routes/os.js';
+import ideiasRoutes from './routes/ideias.js';   // 💡 só aparece onde existe o IDEIAS.md (cópia local)
 
 // Importar middlewares
 import { autenticarHTML } from './middlewares/auth.js';
@@ -78,14 +83,46 @@ app.use('/api/usuarios', usuariosRoutes);
 // API de banco/extrato
 app.use('/api/banco', bancoRoutes);
 
-// Rota raiz (login)
-app.get('/', (req, res) => {
+// ===== ACESSO OPERACIONAL (funcionários) =====
+// API de comandas (consultar, lançar, receber, vale, baixa em folha)
+app.use('/api/comandas', comandasRoutes);
+
+// API de saídas de embarcação (painel e retornos)
+app.use('/api/saidas', saidasRoutes);
+
+// API do controle de caixa
+app.use('/api/caixa', caixaRoutes);
+
+// API de ordens de serviço (consultar e fechar)
+app.use('/api/os', osRoutes);
+
+// 💡 Lista de ideias (só leitura, só administradores; sem o IDEIAS.md responde indisponível)
+app.use('/api/ideias', ideiasRoutes);
+
+// Rota raiz (login). /login.html também abre o login: é para onde o
+// autenticarHTML manda quem está sem sessão (antes dava "não encontrado").
+app.get(['/', '/login.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'login.html'));
 });
 
 // Dashboard (PROTEGIDO)
 app.get('/dashboard.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'dashboard.html'));
+});
+
+// Tela principal do acesso OPERACIONAL (funcionários) (PROTEGIDO)
+app.get('/operacional.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'operacional.html'));
+});
+
+// Painel de saídas pendentes e retornos (PROTEGIDO)
+app.get('/saidas.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'saidas.html'));
+});
+
+// Comandas - consulta completa por cliente (PROTEGIDO)
+app.get('/comandas.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'comandas.html'));
 });
 
 // Clientes (PROTEGIDO)

@@ -5,7 +5,7 @@
 
 import express from 'express';
 import bcrypt from 'bcrypt';
-import { query } from '../db/connection.js';
+import { query, getClient } from '../db/connection.js';
 import { gerarToken } from '../config/jwt.js';
 import { autenticar } from '../middlewares/auth.js';
 
@@ -18,8 +18,8 @@ router.post('/login', async (req, res) => {
   try {
     const { email, senha } = req.body;
 
-    if (!email || !senha) {
-      return res.status(400).json({ erro: 'Email e senha são obrigatórios' });
+    if (!email) {
+      return res.status(400).json({ erro: 'Informe o email' });
     }
 
     // Buscar usuário
@@ -49,6 +49,18 @@ router.post('/login', async (req, res) => {
     }
 
     const usuario = result.rows[0];
+
+    // Primeiro acesso (V.2612011700): usuário sem senha cadastrada (senha_hash vazio).
+    // Com o campo senha em branco, a tela pede para criar a senha (POST /api/auth/criar-senha).
+    if (!usuario.senha_hash) {
+      if (!senha) {
+        return res.json({ sucesso: false, criar_senha: true, nome: String(usuario.nome || '').split(' ')[0] });
+      }
+      return res.status(401).json({ erro: 'Este usuário ainda não tem senha. Deixe o campo senha em branco e clique em Entrar para criar a sua.' });
+    }
+    if (!senha) {
+      return res.status(400).json({ erro: 'Digite a senha' });
+    }
 
     // Verificar senha
     const senhaValida = await bcrypt.compare(senha, usuario.senha_hash);
@@ -111,6 +123,53 @@ router.post('/login', async (req, res) => {
   } catch (err) {
     console.error('❌ Erro no login:', err);
     res.status(500).json({ erro: 'Erro ao fazer login' });
+  }
+});
+
+// ============================================================
+// POST /api/auth/criar-senha   { email, senha, confirmacao }  — V.2612011700
+// Primeiro acesso: só grava se o usuário estiver ativo e ainda SEM senha (senha_hash vazio).
+// Depois a tela entra normalmente pelo /login com a senha nova.
+// Cópia local (banco somente leitura): SENHA_LIBERAR_GRAVACAO=sim libera só esta gravação.
+// ============================================================
+const SENHA_LIBERAR_GRAVACAO = String(process.env.SENHA_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
+
+router.post('/criar-senha', async (req, res) => {
+  const email = String(req.body?.email || '').trim();
+  const senha = String(req.body?.senha || '');
+  const confirmacao = String(req.body?.confirmacao || '');
+  if (!email) return res.status(400).json({ erro: 'Informe o email' });
+  if (senha.length < 8) return res.status(400).json({ erro: 'A senha deve ter pelo menos 8 caracteres' });
+  if (senha.length > 72) return res.status(400).json({ erro: 'Senha muito longa (máx. 72 caracteres)' });
+  if (senha !== confirmacao) return res.status(400).json({ erro: 'A confirmação não é igual à senha' });
+
+  let client;
+  try {
+    const hash = await bcrypt.hash(senha, 10);
+    client = await getClient();
+    await client.query(SENHA_LIBERAR_GRAVACAO ? 'BEGIN READ WRITE' : 'BEGIN');
+    const r = await client.query(`
+      UPDATE mae_usuario u
+         SET senha_hash = $2, primeiro_acesso = false
+        FROM mae_grupo g
+       WHERE g.id_grupo = u.id_grupo AND g.ativo = TRUE
+         AND u.email = $1 AND u.ativo = TRUE
+         AND COALESCE(u.senha_hash, '') = ''
+      RETURNING u.id_usuario`, [email, hash]);
+    if (r.rowCount !== 1) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ erro: 'Não foi possível criar a senha: este usuário já tem senha ou não está ativo.' });
+    }
+    await client.query('COMMIT');
+    console.log(`🔑 Senha criada no primeiro acesso: usuário ${r.rows[0].id_usuario} (${email})`);
+    res.json({ sucesso: true });
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '25006') return res.status(503).json({ erro: 'Banco em modo somente leitura nesta cópia local. Use SENHA_LIBERAR_GRAVACAO=sim no .env.' });
+    console.error('❌ Erro ao criar senha:', err);
+    res.status(500).json({ erro: 'Erro ao criar a senha' });
+  } finally {
+    if (client) client.release();
   }
 });
 

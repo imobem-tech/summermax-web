@@ -1,0 +1,166 @@
+/* ============================================================
+   PAINEL DE SAÍDAS PENDENTES — V.2611291100
+   Usa as variáveis de dashboard.css e as classes de produtos.css
+   ============================================================ */
+
+.sd-content { padding-bottom: 40px; }
+.sd-topo { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 14px; }
+.sd-topo h2 { font-size: 28px; }
+.sd-relogio { text-align: center; }
+.sd-hora { font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+.sd-data { font-size: 14px; color: var(--cor-texto-claro); margin-top: 4px; text-transform: capitalize; }
+.sd-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.sd-atualizado { flex: 1 1 100%; text-align: right; font-size: 12px; color: var(--cor-texto-claro); }
+
+/* ---------- Resumo ---------- */
+.sd-resumo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.sd-pilula { background: #fff; border-radius: 999px; box-shadow: var(--sombra); padding: 8px 16px; font-size: 15px; }
+.sd-pilula strong { font-size: 18px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.sd-pilula.atrasada { background: #FDECEC; color: #8A1010; }
+.sd-pilula.breve { background: #FFF4DE; color: #7A4B00; }
+.sd-pilula.pronta { background: #E8F6EC; color: #1E6B35; }
+
+/* ---------- Blocos ---------- */
+.sd-bloco { margin-bottom: 26px; }
+.sd-titulo { font-size: 20px; margin-bottom: 12px; display: flex; align-items: baseline; gap: 10px; }
+.sd-titulo-data { font-size: 15px; font-weight: 400; color: var(--cor-texto-claro); }
+.sd-n { background: #333; color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 14px; }
+.sd-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.sd-vazio { grid-column: 1 / -1; background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 22px; text-align: center; color: var(--cor-texto-claro); font-size: 16px; }
+
+/* ---------- Cartão de saída ---------- */
+.sd-card { background: #fff; border-radius: 12px; box-shadow: var(--sombra); padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; border-left: 6px solid #C9D6E5; }
+.sd-card.pronta { border-left-color: var(--cor-sucesso); }
+.sd-card.breve { border-left-color: var(--cor-alerta); background: #FFFBF2; }
+.sd-card.atrasada { border-left-color: var(--cor-erro); background: #FFF6F6; }
+.sd-card-hora { grid-row: span 4; font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; padding-top: 2px; }
+.sd-card-emb { font-size: 19px; font-weight: 700; line-height: 1.2; }
+.sd-card-emb .pb { font-size: 13px; font-weight: 600; color: #fff; background: #555; border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.sd-card-tipo { font-size: 13px; color: var(--cor-texto-claro); }
+.sd-card-quem { font-size: 15px; margin-top: 2px; }
+.sd-card-quem .tit { font-size: 12px; color: var(--cor-texto-claro); }
+.sd-card-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.sd-tag { border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; background: #EEF1F5; color: #34495E; white-space: nowrap; }
+.sd-tag.ok { background: #E3F4E8; color: #1E6B35; }
+.sd-tag.prep { background: #EAF0F7; color: #2B4E78; }
+.sd-tag.atraso { background: #FDE2E2; color: #A10000; }
+.sd-tag.breve { background: #FFEBC7; color: #8A5200; }
+
+/* ---------- Tela cheia (sem menu) ---------- */
+body.sd-cheia .header, body.sd-cheia .sidebar { display: none; }
+body.sd-cheia .main-container { margin: 0; }
+body.sd-cheia .content { margin-left: 0; max-width: none; }
+body.sd-cheia .sd-content { padding: 20px 28px; }
+body.sd-cheia .sd-hora { font-size: 56px; }
+
+/* ---------- Retornos (V.2611291200) ---------- */
+.sd-badge { display: inline-block; min-width: 22px; background: #fff; color: var(--cor-primaria); border-radius: 999px; padding: 0 7px; font-size: 12px; font-weight: 700; margin-left: 4px; }
+.sd-badge[hidden] { display: none; }
+.sd-ret-corpo { max-height: 60vh; }
+.sd-ret { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 12px 14px; border-bottom: 1px solid #EEE; }
+.sd-ret:last-child { border-bottom: none; }
+.sd-ret.antiga { background: #FFFBF2; }
+.sd-ret-emb { font-size: 16px; font-weight: 700; }
+.sd-ret-emb .pb { font-size: 12px; font-weight: 600; color: #fff; background: #555; border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.sd-ret-info { font-size: 13px; color: var(--cor-texto-claro); margin-top: 2px; }
+.sd-ret-acao { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.sd-ret-acao input[type="datetime-local"] { font-size: 14px; padding: 6px 8px; }
+.sd-ret-acao .btn-agora { padding: 6px 9px; font-size: 13px; }
+.sd-ret.ok { background: #EEF8F1; }
+.sd-ret.ok .sd-ret-acao { color: #1E6B35; font-weight: 600; }
+.sd-ret-vazio { padding: 24px; text-align: center; color: var(--cor-texto-claro); }
+@media (max-width: 700px) { .sd-ret { grid-template-columns: 1fr; } .sd-ret-acao { justify-content: flex-start; } }
+
+.sd-rodape { font-size: 12px; color: var(--cor-texto-claro); margin-top: 8px; }
+
+@media (max-width: 900px) {
+    .sd-grade { grid-template-columns: 1fr; }
+    .sd-topo { justify-content: center; text-align: center; }
+    .sd-acoes { justify-content: center; }
+    .sd-atualizado { text-align: center; }
+}
+
+/* ---------- Dentro da janela do Operacional (?embed=1) — V.2612011630 ---------- */
+body.sd-embed { background: #fff; }
+body.sd-embed .header, body.sd-embed .sidebar { display: none; }
+body.sd-embed .main-container { margin: 0; min-height: 0; }
+body.sd-embed .content { margin-left: 0; max-width: none; padding: 0; }
+body.sd-embed .sd-content { padding: 14px 18px 24px; }
+body.sd-embed .sd-topo h2 { font-size: 24px; }
+body.sd-embed.sd-cheia { background: var(--cor-fundo, #F5F5F5); }
+body.sd-embed.sd-cheia .sd-content { padding: 20px 28px; }
+body.sd-embed #btnTelaCheia { display: none; }   /* na janela, a tela cheia fica no botão da janela */
+/* Abastecimento (OS aberta) abaixo do horário — V.2612011800 */
+.sd-abast { margin-top: 8px; font-size: 13px; font-weight: 700; line-height: 1.25; color: #8A4B00; background: #FFF1D6; border: 1px solid #F0C774; border-radius: 8px; padding: 4px 6px; text-align: center; letter-spacing: 0; }
+.sd-abast span { font-weight: 600; font-size: 12px; }
+.sd-abast small { display: block; font-size: 11px; font-weight: 600; color: #A0661A; }
+/* Abastecimentos pendentes — V.2612011930 */
+.sd-card-abast { border-left-color: #E0A030; background: #FFFBF2; }
+.sd-card-abast .sd-card-hora { font-size: 30px; text-align: center; }
+.sd-card-abast.atrasada { border-left-color: var(--cor-erro); }
+/* Concluir abastecimento (selo clicável; verde quando concluído) — V.2612012000 */
+button.sd-abast { display: block; width: 100%; cursor: pointer; font-family: inherit; transition: transform .1s, box-shadow .1s; }
+button.sd-abast:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.sd-abast.ok { background: #E6F5EA; border: 2px solid #2E9E55; color: #1E6B35; }
+.sd-abast.ok span { color: #1E6B35; }
+.sd-card-abast.concluida { border-left-color: #2E9E55; background: #F4FBF6; }
+.sd-ab-info { font-size: 15px; line-height: 1.5; margin: 4px 0 10px; }
+.sd-ab-info .pb { font-size: 12px; font-weight: 600; color: #fff; background: #555; border-radius: 4px; padding: 1px 6px; }
+.sd-ab-info small { color: var(--cor-texto-claro); }
+.sd-ab-ok { margin-top: 8px; font-weight: 700; color: #1E6B35; }
+.sd-ab-campo span { display: block; font-size: 13px; color: var(--cor-texto-claro); margin-bottom: 3px; }
+.sd-ab-campo textarea { width: 100%; font-family: inherit; font-size: 15px; resize: vertical; }
+.sd-ab-wpp { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; padding: 8px 10px; background: #EAF7EE; border: 1px solid #BFE3CB; border-radius: 8px; font-size: 14px; }
+.sd-ab-wpp select { flex: 1; min-width: 200px; font-size: 14px; padding: 5px 8px; }
+.sd-ab-sem { color: var(--cor-texto-claro); }
+.sd-ab-aviso { font-size: 13px; min-height: 18px; margin-top: 4px; }
+.sd-ab-erro { color: var(--cor-erro); font-weight: 600; }
+#abForm[hidden] { display: none; }
+/* Ocultar abastecimentos — V.2612012010 */
+.sd-ocultar { margin-left: auto; padding: 3px 10px; font-size: 13px; font-weight: 500; }
+.sd-pilula-btn { border: none; cursor: pointer; font-family: inherit; }
+.sd-pilula-btn:hover { filter: brightness(.96); }
+/* Desistência / litros reais — V.2612012100 */
+.sd-abast.cancel { background: #EFEFEF; border: 2px solid #9A9A9A; color: #6B6B6B; text-decoration: line-through; }
+.sd-abast.cancel span { color: #6B6B6B; }
+.sd-abast small { font-weight: 600; font-size: 11px; }
+.sd-card-abast.cancelada { border-left-color: #9A9A9A; background: #F7F7F7; opacity: .85; }
+.sd-ab-litros input { width: 140px; font-size: 18px; font-weight: 700; text-align: center; }
+.sd-ab-litros small { font-weight: 400; color: var(--cor-texto-claro); }
+.sd-ab-campo { display: block; margin-bottom: 8px; }
+.sd-btn-desist { color: #A10000; border-color: #E3A5A5; }
+.sd-btn-desist:hover:not(:disabled) { background: #FDECEC; color: #A10000; border-color: #A10000; }
+.sd-btn-perigo { background: #C62828 !important; }
+.sd-espaco { flex: 1; }
+#abDesistir[hidden] { display: none; }
+/* Pronta / Cancelar saída — V.2612012200 */
+.sd-tag-btn { border: 1px solid transparent; cursor: pointer; font-family: inherit; }
+.sd-tag-btn:hover:not(:disabled) { border-color: currentColor; }
+.sd-tag-btn:disabled { opacity: .6; cursor: wait; }
+.sd-tag-cancela { background: #fff; color: #A10000; border-color: #F0C4C4; margin-left: auto; }
+.sd-tag-cancela:hover { background: #FDECEC; }
+#modalCancela textarea { width: 100%; font-family: inherit; font-size: 15px; resize: vertical; }
+/* Colaborador responsável — V.2612020200 */
+.sd-tag-vazio { background: #fff; color: #7A4B00; border: 1px dashed #E0B04A; }
+.sd-colab-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 6px 0; }
+.sd-colab { border: 1px solid #D8E6E3; background: #fff; border-radius: 10px; padding: 10px; cursor: pointer; font-family: inherit; font-size: 15px; font-weight: 600; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.sd-colab small { font-size: 11px; font-weight: 400; color: var(--cor-texto-claro); }
+.sd-colab:hover { background: #EAF2FB; border-color: var(--cor-primaria); }
+.sd-colab.ativo { background: #E3F4E8; border-color: #2E9E55; }
+.sd-colab-limpar { color: #A10000; border-style: dashed; }
+/* Enviar CONTROLE — V.2612020300 */
+.sd-ct-opcoes { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 8px; font-size: 14px; }
+.sd-ct-texto { width: 100%; font-family: Consolas, 'Courier New', monospace; font-size: 13px; resize: vertical; min-height: 240px; }
+
+/* 🚤 Confirmar saída — V.2612020100 */
+.sd-tag-saiu { background: #E8F4FF; color: #0B4F8A; border-color: #B8D8F5; font-weight: 600; }
+.sd-tag-saiu:hover { background: #D4EAFF; }
+#modalSaiu pre { white-space: pre-wrap; background: #F6F8FA; border: 1px solid #E2E6EA; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+/* ✖ Cancelar ao lado do número PB — V.2612020130 */
+.sd-card-emb .sd-tag-cancela { margin-left: 8px; vertical-align: middle; font-size: 12px; }
+/* 📲 Aviso do retorno no grupo — V.2612020200 */
+.sd-ret-avisar { display: block; margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #0B4F8A; cursor: pointer; }
+.sd-ret-avisar input { margin-right: 6px; vertical-align: middle; }
+/* Hora Motor 000,0 — V.2612020230 */
+.sd-hm { font-family: ui-monospace, Consolas, monospace; font-size: 18px; letter-spacing: 1px; text-align: right; max-width: 140px; }
+.sd-hm-dica { display: block; color: #666; margin: -4px 0 8px; }

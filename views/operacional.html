@@ -1,0 +1,266 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Operacional - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/operacional.css?v=2612020700">
+</head>
+<body class="op-body">
+    <!-- Header -->
+    <header class="header op-header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX <span class="op-selo">OPERACIONAL</span></h1>
+        </div>
+        <div class="header-right">
+            <button id="btnIdeias" class="op-link-adm op-btn-ideias" type="button" hidden title="Lista de ideias e melhorias (só administradores)">💡 Ideias</button>
+            <a id="lnkAdministrativo" class="op-link-adm" href="/dashboard.html" hidden title="Você é administrador: voltar ao site administrativo">🗂️ Ir para o Administrativo</a>
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <main class="op-main">
+        <div class="op-topo">
+            <div>
+                <h2 id="saudacao">Olá!</h2>
+                <p class="subtitle">O que você precisa fazer agora?</p>
+            </div>
+            <div class="op-relogio">
+                <div id="relogio" class="op-hora">--:--</div>
+                <div id="dataHoje" class="op-data"></div>
+            </div>
+        </div>
+
+        <!-- Números do momento -->
+        <div class="op-resumo">
+            <a class="op-num" href="#saidas" data-saidas="">
+                <strong id="nSaidas">–</strong>
+                <span>saídas pendentes hoje</span>
+            </a>
+            <a class="op-num" href="#retornos" data-saidas="retornos">
+                <strong id="nNaAgua">–</strong>
+                <span>embarcações na água</span>
+            </a>
+            <a class="op-num" href="#comandas" id="numComandas">
+                <strong id="nComandas">–</strong>
+                <span>comandas abertas</span>
+            </a>
+        </div>
+
+        <!-- Atalhos -->
+        <div class="op-grade">
+            <a class="op-bloco" href="#saidas" data-saidas="">
+                <span class="op-icone">⚓</span>
+                <span class="op-nome">Saídas do dia</span>
+                <span class="op-desc">Embarcações agendadas para hoje e amanhã até as 12h</span>
+            </a>
+            <a class="op-bloco" href="#retornos" data-saidas="retornos">
+                <span class="op-icone">↩️</span>
+                <span class="op-nome">Retornos</span>
+                <span class="op-desc">Registrar a volta das embarcações que estão na água</span>
+            </a>
+            <a class="op-bloco" href="#comandas" id="blocoComandas">
+                <span class="op-icone">🧾</span>
+                <span class="op-nome">Comandas</span>
+                <span class="op-desc">Buscar o cliente e ver as comandas abertas e o histórico de consumo</span>
+            </a>
+            <a class="op-bloco" href="#clientes" id="blocoClientes">
+                <span class="op-icone">👥</span>
+                <span class="op-nome">Clientes</span>
+                <span class="op-desc">Buscar pelo código, nome, CPF ou celular e ver os dados do cliente</span>
+            </a>
+            <a class="op-bloco" href="#caixa" id="blocoCaixa">
+                <span class="op-icone">💰</span>
+                <span class="op-nome">Caixa</span>
+                <span class="op-desc">Recebimentos do dia por forma de pagamento, taxas da maquininha, abertura, sangria e fechamento</span>
+            </a>
+            <a class="op-bloco" href="#embarcacoes" id="blocoEmbarcacoes">
+                <span class="op-icone">🚤</span>
+                <span class="op-nome">Embarcações</span>
+                <span class="op-desc">Buscar pelo número, nome, proprietário ou autorizado: dados, cotistas, saídas e comandas</span>
+            </a>
+            <a class="op-bloco" href="#pdv" id="blocoPDV">
+                <span class="op-icone">🛒</span>
+                <span class="op-nome">PDV · venda rápida</span>
+                <span class="op-desc">Vendas de balcão na comanda do dia, com pagamento na hora</span>
+            </a>
+            <a class="op-bloco" href="#os" id="blocoOS">
+                <span class="op-icone">🛠️</span>
+                <span class="op-nome">Ordens de serviço <span id="nOSAbertas" class="op-os-badge" hidden></span></span>
+                <span class="op-desc">OS abertas por embarcação: ver, fazer o checklist e fechar com a descrição do que foi feito</span>
+            </a>
+        </div>
+    </main>
+
+    <!-- Janela: consulta de cliente (só leitura) -->
+    <div id="modalCliente" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa">
+            <div class="modal-topo">
+                <h3>👥 Consultar cliente</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cli-busca">
+                <input type="search" id="cliBusca" class="campo" autocomplete="off"
+                       placeholder="Digite o código, o nome, o CPF ou o celular do cliente">
+                <ul id="cliResultados" class="op-cli-lista" hidden></ul>
+                <div id="cliMsg" class="op-cli-msg"></div>
+                <div id="cliNovo" class="op-cli-novo" hidden></div>
+            </div>
+            <div id="cliFicha" class="op-cli-ficha" hidden></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: comandas do cliente (só leitura) — V.2611302200 -->
+    <div id="modalComandas" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>🧾 Comandas</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cli-busca">
+                <input type="search" id="cmdBusca" class="campo" autocomplete="off"
+                       placeholder="Digite o código, o nome, o CPF ou o celular do cliente">
+                <ul id="cmdResultados" class="op-cli-lista" hidden></ul>
+                <div id="cmdMsg" class="op-cli-msg"></div>
+            </div>
+            <div id="cmdCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: controle de caixa — V.2611302330 -->
+    <div id="modalCaixa" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa op-cx-caixa">
+            <div class="modal-topo">
+                <h3>💰 Caixa <small class="op-cx-local">CTG</small></h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cx-barra">
+                <div class="op-cx-abas">
+                    <button type="button" class="op-cx-aba ativa" data-aba="dia">Dia</button>
+                    <button type="button" class="op-cx-aba" data-aba="periodo">Período</button>
+                </div>
+                <div class="op-cx-datas" id="cxDatasDia">
+                    <button type="button" class="btn btn-sec" id="cxAnt" title="Dia anterior">◀</button>
+                    <input type="date" id="cxData" class="campo">
+                    <button type="button" class="btn btn-sec" id="cxProx" title="Próximo dia">▶</button>
+                    <button type="button" class="btn btn-sec" id="cxHoje">Hoje</button>
+                </div>
+                <div class="op-cx-datas" id="cxDatasPer" hidden>
+                    <input type="date" id="cxDe" class="campo"> até <input type="date" id="cxAte" class="campo">
+                    <button type="button" class="btn btn-sec" id="cxVerPer">Ver</button>
+                </div>
+            </div>
+            <div id="cxMsg" class="op-cli-msg"></div>
+            <div id="cxCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: embarcações (só leitura) — V.2612010230 -->
+    <div id="modalEmb" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>🚤 Embarcações</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cli-busca">
+                <input type="search" id="embBusca" class="campo" autocomplete="off"
+                       placeholder="Número, nome da embarcação, marca/modelo, proprietário, apelido ou autorizado">
+                <div class="op-emb-filtros">
+                    <label><input type="checkbox" id="embNaAgua"> 🌊 só as que estão na água</label>
+                    <label><input type="checkbox" id="embVencidas"> ⚠️ só com atividade vencida</label>
+                    <label><input type="checkbox" id="embCanceladas"> incluir canceladas</label>
+                </div>
+                <div id="embMsg" class="op-cli-msg"></div>
+            </div>
+            <div id="embCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: saídas do dia e retornos (mostra o painel /saidas.html dentro) — V.2612011630 -->
+    <div id="modalSaidas" class="modal" hidden>
+        <div class="modal-caixa op-sd-caixa">
+            <div class="modal-topo">
+                <h3>⚓ Saídas do dia</h3>
+                <span class="op-sd-acoes">
+                    <button type="button" class="btn btn-sec" id="sdTelaCheia" title="Mostrar o painel na tela inteira (Esc para sair)">⛶ Tela cheia</button>
+                    <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+                </span>
+            </div>
+            <iframe id="sdQuadro" class="op-sd-quadro" title="Painel de saídas" allow="fullscreen" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <!-- Janela: PDV, venda rápida de balcão — V.2612012300 -->
+    <div id="modalPDV" class="modal" hidden>
+        <div class="modal-caixa op-pdv-caixa">
+            <div class="modal-topo">
+                <h3>🛒 PDV · venda rápida <small id="pdvInfo" class="op-pdv-info"></small></h3>
+                <button class="modal-fechar" data-fechar title="Fechar">×</button>
+            </div>
+            <div id="pdvCorpo" class="op-cli-ficha"><div class="op-cli-msg">Carregando…</div></div>
+            <div class="modal-rodape"><button class="btn btn-sec" data-fechar>Fechar</button></div>
+        </div>
+    </div>
+
+    <!-- Janela: ordens de serviço — V.2612011400 -->
+    <div id="modalOS" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>🛠️ Ordens de serviço</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cli-busca" id="osFiltros">
+                <input type="search" id="osBusca" class="campo" autocomplete="off"
+                       placeholder="Número da embarcação ou da OS, nome da embarcação, proprietário ou texto da OS">
+                <div class="op-emb-filtros op-os-filtros">
+                    <select id="osSituacao" class="campo"><option value="abertas">Abertas</option><option value="fechadas">Fechadas (recentes)</option><option value="todas">Todas</option></select>
+                    <select id="osTipo" class="campo"><option value="">Todos os tipos</option><option value="saida">⚓ De saída</option><option value="atividade">🔧 De atividade vencida</option><option value="rotina">🔁 Da rotina</option><option value="manual">📝 Manuais</option></select>
+                    <select id="osOnde" class="campo"><option value="">Todos os locais</option><option value="CTG">CTG</option><option value="GRACIOSA">Graciosa</option><option value="EVENTUAL">Eventual</option><option value="CANCELADO">Plano cancelado</option></select>
+                </div>
+                <div id="osMsg" class="op-cli-msg"></div>
+            </div>
+            <div id="osCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Janela: lista de ideias (só leitura, só administradores, só cópia local) — V.2612020300 -->
+    <div id="modalIdeias" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>💡 Lista de ideias <small id="idAtual" class="op-id-atual"></small></h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div class="op-cli-busca">
+                <input type="search" id="idBusca" class="campo" autocomplete="off" placeholder="Procurar pelo número, nome ou texto da ideia">
+                <div id="idFiltros" class="op-id-filtros"></div>
+            </div>
+            <div id="idCorpo" class="op-cli-ficha"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/operacional.js?v=2612020700"></script>
+</body>
+</html>
+
+<!-- V.2611302300 -->
