@@ -1545,6 +1545,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ligarRotinaOS();
     ligarTrocaDono();
     ligarNovaEmb();
+    if (EMBED_EMB) { iniciarEmbedEmb(); return; }
     $('cliFicha').addEventListener('change', async (ev) => {
         if (ev.target.id !== 'cliFuncionario') return;
         const caixa = ev.target, marcar = caixa.checked, cod = cli.bruto.codigo;
@@ -3687,6 +3688,20 @@ function ligarTrocaDono() {
     $('embCorpo').addEventListener('keydown', (ev) => {
         if (ev.target.id === 'trBusca' && ev.key === 'Enter' && tr.res.length) { ev.preventDefault(); escolherTrocaDono(tr.res[0]); }
     });
+}
+
+// ---------- 🚤 Tela de Embarcações do administrativo — V.2612021100
+// /embarcacoes.html mostra esta página com ?embed=emb: só a janela de embarcações, ocupando tudo.
+// Clientes, comandas e OS abertos a partir da embarcação aparecem por cima; ao fechá-los, a embarcação volta.
+const EMBED_EMB = /[?&]embed=emb\b/.test(location.search);
+function iniciarEmbedEmb() {
+    const pb = Number(new URLSearchParams(location.search).get('pb')) || null;
+    abrirEmbarcacoes(pb);
+    const modais = [...document.querySelectorAll('.modal')];
+    const obs = new MutationObserver(() => {
+        if ($('modalEmb').hidden && modais.every((m) => m.hidden)) $('modalEmb').hidden = false;
+    });
+    modais.forEach((m) => obs.observe(m, { attributes: true, attributeFilter: ['hidden'] }));
 }
 
 // ---------- ➕ Nova embarcação — V.2612021000 (mesma regra do SALVAR do PB_01_Embarcacao do Access)

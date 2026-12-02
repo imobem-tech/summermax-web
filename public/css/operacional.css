@@ -486,3 +486,14 @@ a.btn[hidden] { display: none; }
 .op-tr-res li:hover { background: #eef4ff; }
 .op-tr-res li.vazio { cursor: default; color: #888; }
 .op-btn-mini { font-size: 12px; padding: 2px 8px; margin-left: 8px; }
+
+/* ---------- Tela de Embarcações do administrativo (/embarcacoes.html -> operacional.html?embed=emb) — V.2612021100 ---------- */
+body.op-embed { background: #fff; }
+body.op-embed .op-header, body.op-embed .op-main { display: none; }
+body.op-embed #modalEmb { z-index: 100; background: #fff; padding: 0; display: block; overflow: hidden; }
+body.op-embed #modalEmb[hidden] { display: none; }
+body.op-embed #modalEmb .modal-caixa { box-sizing: border-box; width: 100%; max-width: none; height: 100vh; max-height: none; border-radius: 0; box-shadow: none; padding: 14px 20px; }
+body.op-embed #modalEmb .modal-topo, body.op-embed #modalEmb .modal-rodape { display: none; }
+body.op-embed #modalEmb #embCorpo { flex: 1; min-height: 0; max-height: none; }
+/* a lista usa a altura toda da tela (o cabeçalho da tabela continua fixo ao rolar) */
+body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }

@@ -23,6 +23,7 @@ import usuariosRoutes from './routes/usuarios.js';
 import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
 import { verificarToken } from './config/jwt.js';
 import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (código pelo WhatsApp)
+import produtosRoutes from './routes/produtos.js';
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -94,6 +95,9 @@ app.use('/api/usuarios', usuariosRoutes);
 // API de banco/extrato
 app.use('/api/banco', bancoRoutes);
 
+// API de produtos (área de trabalho de preços)
+app.use('/api/produtos', produtosRoutes);
+
 // ===== ACESSO OPERACIONAL (funcionários) =====
 // API de comandas (consultar, lançar, receber, vale, baixa em folha)
 app.use('/api/comandas', comandasRoutes);
@@ -124,6 +128,16 @@ app.get('/dashboard.html', autenticarHTML, (req, res) => {
 // Tela principal do acesso OPERACIONAL (funcionários) (PROTEGIDO)
 app.get('/operacional.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'operacional.html'));
+});
+
+// Produtos - área de trabalho de preços (PROTEGIDO)
+app.get('/produtos.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'produtos.html'));
+});
+
+// Embarcações do administrativo (PROTEGIDO) — V.2612021100: mostra a janela do Operacional (operacional.html?embed=emb)
+app.get('/embarcacoes.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'embarcacoes.html'));
 });
 
 // Painel de saídas pendentes e retornos (PROTEGIDO)

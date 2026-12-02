@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produtos e Preços - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item active">📦 Produtos e Preços</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/saidas.html" class="menu-item">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content">
+            <div class="page-header prod-header">
+                <div>
+                    <h2>Produtos e Preços</h2>
+                    <p class="subtitle">Área de trabalho da tabela de produtos: custo, preço de venda, margem, grupos e funcionários.</p>
+                </div>
+                <div class="prod-header-acoes">
+                    <button id="btnNovo" class="btn btn-pri" title="Cadastrar produto, funcionário ou item interno">➕ Novo item</button>
+                    <button id="btnLegenda" class="btn btn-sec" title="Mostrar/ocultar a legenda de grupos">📘 Legenda de grupos</button>
+                    <button id="btnRecarregar" class="btn btn-sec" title="Buscar de novo os dados do banco (traz o que foi mudado no Access)">⟳ Recarregar</button>
+                </div>
+            </div>
+
+            <div id="avisoSomenteLeitura" class="aviso aviso-info" hidden>
+                👁️ Você pode só <strong>visualizar</strong>. Fazer alterações é permitido só para administradores.
+            </div>
+            <div id="avisoGravacao" class="aviso" hidden></div>
+
+            <!-- Legenda de grupos -->
+            <section id="legenda" class="legenda" hidden>
+                <div class="legenda-topo">
+                    <h3>📘 Legenda de grupos e subgrupos</h3>
+                    <span class="legenda-dica">No banco, Grupo e Subgrupo são só números; esta é a tradução. Para mudar o grupo de um item, use a coluna <strong>Grupo</strong> da tabela. Clique num subgrupo de venda para filtrar.</span>
+                </div>
+                <div id="legendaGrade" class="legenda-grade"></div>
+            </section>
+
+            <!-- Abas -->
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="venda" role="tab">🛒 Produtos de venda <span class="aba-n" id="nVenda">-</span></button>
+                <button class="aba" data-aba="func" role="tab">👷 Funcionários <span class="aba-n" id="nFunc">-</span></button>
+                <button class="aba" data-aba="internos" role="tab">⚙️ Itens internos <span class="aba-n" id="nInternos">-</span></button>
+            </div>
+
+            <!-- ===================== ABA: PRODUTOS DE VENDA ===================== -->
+            <section id="abaVenda" class="aba-painel">
+                <div class="kpis" id="kpis"></div>
+
+                <div class="barra">
+                    <input id="fBusca" type="search" class="campo campo-busca" placeholder="🔍 Buscar por nome, código ou código de barras">
+                    <select id="fSub" class="campo" title="Subgrupo">
+                        <option value="">Todos os subgrupos</option>
+                    </select>
+                    <select id="fStatus" class="campo" title="Situação">
+                        <option value="ativos">Só ativos</option>
+                        <option value="inativos">Só inativos</option>
+                        <option value="todos">Ativos e inativos</option>
+                    </select>
+                    <select id="fEtiqueta" class="campo" title="Onde fica a etiqueta (coluna Família)">
+                        <option value="">Todas as etiquetas</option>
+                        <option value="1">🧊 Só geladeira</option>
+                        <option value="2">🛒 Só balcão</option>
+                        <option value="3">❄️ Só freezer</option>
+                        <option value="0">— Sem etiqueta</option>
+                    </select>
+                    <select id="fAlerta" class="campo" title="Alertas">
+                        <option value="">Todos (com e sem alerta)</option>
+                        <option value="*">Só com alerta</option>
+                    </select>
+                    <label class="campo-margem" title="Margem abaixo deste valor gera alerta">
+                        Margem mín.
+                        <input id="fMargemMin" type="number" min="0" max="99" step="1" class="campo campo-num"> %
+                    </label>
+                    <span class="barra-espaco"></span>
+                    <button id="btnEtiquetas" class="btn btn-sec" title="Imprimir etiquetas de preço da geladeira e do balcão">🏷️ Imprimir etiquetas</button>
+                    <button id="btnEtiquetasDiv" class="btn btn-sec" title="Imprimir as etiquetas dos produtos cujo preço gravado é diferente do preço da última venda">🏷️ Preço mudou</button>
+                    <button class="btn btn-sec btn-novo" data-tipo="venda">➕ Novo produto</button>
+                    <button id="btnLote" class="btn btn-sec" title="Reajustar vários preços de uma vez">🧮 Reajuste em lote</button>
+                    <button id="btnExportar" class="btn btn-sec" title="Baixar a lista filtrada para abrir no Excel">⬇️ Exportar Excel</button>
+                </div>
+
+                <div class="tabela-caixa">
+                    <table class="tabela" id="tabelaVenda">
+                        <thead>
+                            <tr>
+                                <th class="col-sel"><input type="checkbox" id="selTodos" title="Selecionar todos os filtrados"></th>
+                                <th data-ord="codigo" class="num">Cód.</th>
+                                <th data-ord="descricao">Produto</th>
+                                <th data-ord="sub" class="col-edit" title="Clique na caixa da linha para mudar o grupo">Grupo</th>
+                                <th data-ord="custo" class="num col-edit">Custo</th>
+                                <th data-ord="preco_venda" class="num col-edit">Preço venda</th>
+                                <th data-ord="margem" class="num" title="(preço − custo) ÷ preço">Margem</th>
+                                <th data-ord="lucro" class="num" title="preço − custo">Lucro/un</th>
+                                <th data-ord="markup" class="num" title="(preço ÷ custo) − 1">Markup</th>
+                                <th data-ord="qtd_12m" class="num" title="Quantidade vendida a clientes nos últimos 12 meses (já descontadas as devoluções; não conta as comandas de ESTOQUE)">Vend. 12m</th>
+                                <th data-ord="entradas_12m" class="num" title="Unidades que entraram no estoque nos últimos 12 meses (comandas de ESTOQUE)">Entrad. 12m</th>
+                                <th data-ord="fat_12m" class="num" title="Faturamento nas comandas nos últimos 12 meses">Fatur. 12m</th>
+                                <th data-ord="ult_venda" class="num">Últ. venda</th>
+                                <th data-ord="estoque_minimo" class="num col-edit" title="Estoque mínimo">Est. mín.</th>
+                                <th data-ord="estoque_atual" class="num" title="Estoque atual (mantido pelo Access)">Est. atual</th>
+                                <th data-ord="codigo_barras" class="col-edit">Cód. barras</th>
+                                <th data-ord="ativo" class="col-edit">Ativo</th>
+                                <th data-ord="alertas">Alertas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoVenda">
+                            <tr><td colspan="18" class="vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="rodape-tabela" id="rodapeVenda"></p>
+            </section>
+
+            <!-- ===================== ABA: FUNCIONÁRIOS ===================== -->
+            <section id="abaFunc" class="aba-painel" hidden>
+                <div class="aviso aviso-info">
+                    Os funcionários ficam na tabela de produtos com o nome <strong>"REC/ATIVIDADE PART. &lt;nome&gt;"</strong>.
+                    O <strong>grupo 2.9</strong> é o de funcionários ativos, e o <strong>grupo 0</strong> é o de desligados.<br>
+                    <strong>Desligar</strong> marca como inativo e move para o 0.9. <strong>Só inativar</strong> marca como inativo e não mexe no grupo.
+                    <strong>Reativar</strong> marca como ativo e move para o 2.9.
+                    As saídas vêm das saídas de embarcação (campo "Colaborador responsável").
+                </div>
+                <div class="kpis" id="kpisFunc"></div>
+                <div class="barra">
+                    <input id="fBuscaFunc" type="search" class="campo campo-busca" placeholder="🔍 Buscar funcionário">
+                    <select id="fStatusFunc" class="campo">
+                        <option value="todos">Todos</option>
+                        <option value="ativos">Só ativos</option>
+                        <option value="inativos">Só inativos</option>
+                        <option value="alerta">Só com alerta</option>
+                    </select>
+                    <span class="barra-espaco"></span>
+                    <button class="btn btn-sec btn-novo" data-tipo="func">➕ Novo funcionário</button>
+                    <button id="btnExportarFunc" class="btn btn-sec">⬇️ Exportar Excel</button>
+                </div>
+                <div class="tabela-caixa">
+                    <table class="tabela">
+                        <thead>
+                            <tr>
+                                <th class="num">Cód.</th>
+                                <th>Funcionário</th>
+                                <th class="col-edit">Grupo</th>
+                                <th class="col-edit">Ativo</th>
+                                <th class="num" title="Saídas de embarcação em que foi o responsável">Saídas (total)</th>
+                                <th class="num">Saídas 90 dias</th>
+                                <th class="num">Última saída</th>
+                                <th>Alertas</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoFunc"></tbody>
+                    </table>
+                </div>
+                <section class="caixa-extra" id="caixaSemCadastro"></section>
+            </section>
+
+            <!-- ===================== ABA: ITENS INTERNOS ===================== -->
+            <section id="abaInternos" class="aba-painel" hidden>
+                <div class="aviso aviso-alerta">
+                    🔒 Estes itens <strong>não são produtos</strong>: são lançamentos de caixa, descontos, RH, serviços, peças e encargos.
+                    O preço deles funciona como <strong>marcador</strong> (+1 = entrada, −1 = saída), e o valor real é digitado na quantidade.
+                    Por isso o preço fica <strong>bloqueado</strong>. Aqui só dá para mudar o <strong>grupo</strong>.
+                </div>
+                <div class="barra">
+                    <span class="barra-espaco"></span>
+                    <button class="btn btn-sec btn-novo" data-tipo="interno">➕ Novo item interno</button>
+                </div>
+                <div class="tabela-caixa">
+                    <table class="tabela">
+                        <thead>
+                            <tr>
+                                <th class="num">Cód.</th>
+                                <th>Item</th>
+                                <th class="col-edit">Grupo</th>
+                                <th class="num">Marcador</th>
+                                <th>Cadastro</th>
+                                <th class="num">Lançamentos 12m (R$)</th>
+                                <th class="num">Últ. uso</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoInternos"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Barra de alterações pendentes -->
+    <div id="barraPendente" class="barra-pendente" hidden>
+        <span id="textoPendente"></span>
+        <span class="barra-espaco"></span>
+        <button id="btnDescartar" class="btn btn-sec">Descartar</button>
+        <button id="btnRevisar" class="btn btn-pri">Revisar e salvar</button>
+    </div>
+
+    <!-- Modal: revisar alterações -->
+    <div id="modalRevisar" class="modal" hidden>
+        <div class="modal-caixa modal-larga">
+            <div class="modal-topo">
+                <h3>Revisar alterações</h3>
+                <button class="modal-fechar" data-fechar>&times;</button>
+            </div>
+            <p class="modal-dica" id="dicaRevisao">Confira antes de gravar. Se algum item tiver sido alterado no Access depois que esta tela abriu, <strong>nada</strong> é gravado e a tela avisa.</p>
+            <div class="modal-corpo"><table class="tabela tabela-revisao"><thead><tr><th>Item</th><th>Campo</th><th class="num">Antes</th><th class="num">Depois</th><th class="num">Variação</th></tr></thead><tbody id="corpoRevisao"></tbody></table></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Voltar</button>
+                <button id="btnConfirmarSalvar" class="btn btn-pri">Gravar no banco</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: reajuste em lote -->
+    <div id="modalLote" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>🧮 Reajuste em lote</h3>
+                <button class="modal-fechar" data-fechar>&times;</button>
+            </div>
+            <p class="modal-dica" id="loteAlvo"></p>
+            <div class="form-grade">
+                <label>Alterar
+                    <select id="loteCampo" class="campo">
+                        <option value="preco_venda">Preço de venda</option>
+                        <option value="custo">Custo</option>
+                    </select>
+                </label>
+                <label>Como
+                    <select id="loteOp" class="campo">
+                        <option value="pct">Aumentar / diminuir em %</option>
+                        <option value="soma">Somar / subtrair R$</option>
+                        <option value="fixo">Definir valor fixo R$</option>
+                        <option value="margem">Calcular pela margem desejada %</option>
+                    </select>
+                </label>
+                <label>Valor
+                    <input id="loteValor" type="text" inputmode="decimal" class="campo" placeholder="ex.: 8 ou -5 ou 4,50">
+                </label>
+                <label>Arredondar preço
+                    <select id="loteArred" class="campo">
+                        <option value="">Não arredondar</option>
+                        <option value="0.10">Para cima, múltiplo de 0,10</option>
+                        <option value="0.00">Para cima, inteiro (,00)</option>
+                        <option value="0.50">Para cima, múltiplo de 0,50</option>
+                        <option value="0.90">Para cima, terminando em ,90</option>
+                        <option value="0.99">Para cima, terminando em ,99</option>
+                    </select>
+                </label>
+            </div>
+            <p class="modal-dica" id="loteExplica"></p>
+            <div class="modal-corpo"><table class="tabela tabela-revisao"><thead><tr><th>Produto</th><th class="num">Atual</th><th class="num">Novo</th><th class="num" title="Variação real, já com o arredondamento">Variação</th><th class="num">Margem nova</th></tr></thead><tbody id="corpoLote"></tbody></table></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Cancelar</button>
+                <button id="btnAplicarLote" class="btn btn-pri">Aplicar na tela</button>
+            </div>
+            <p class="modal-dica">“Aplicar na tela” só marca as alterações. Para gravar no banco, use depois o botão <strong>Revisar e salvar</strong>.</p>
+        </div>
+    </div>
+
+    <!-- Modal: imprimir etiquetas -->
+    <div id="modalEtiquetas" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>🏷️ Imprimir etiquetas de preço</h3>
+                <button class="modal-fechar" data-fechar>&times;</button>
+            </div>
+            <div class="form-grade">
+                <fieldset class="grupo-radio">
+                    <legend>Quais etiquetas</legend>
+                    <label><input type="radio" name="etqQuais" value="ambas" checked> Todas (geladeira, balcão e freezer)</label>
+                    <label><input type="radio" name="etqQuais" value="1"> 🧊 Só geladeira</label>
+                    <label><input type="radio" name="etqQuais" value="2"> 🛒 Só balcão</label>
+                    <label><input type="radio" name="etqQuais" value="3"> ❄️ Só freezer</label>
+                </fieldset>
+                <fieldset class="grupo-radio">
+                    <legend>De quais produtos</legend>
+                    <label><input type="radio" name="etqFonte" value="todos" checked> Todos os ativos</label>
+                    <label><input type="radio" name="etqFonte" value="filtrados"> Só os da lista filtrada (<span id="nEtqFiltro">0</span>)</label>
+                    <label><input type="radio" name="etqFonte" value="selecionados"> Só os marcados na tabela (<span id="nEtqSel">0</span>)</label>
+                    <label title="Produtos cujo preço gravado é diferente do preço da última venda (nos últimos 12 meses): a etiqueta na loja provavelmente está desatualizada"><input type="radio" name="etqFonte" value="divergentes"> Só com preço diferente da última venda (<span id="nEtqDiv">0</span>)</label>
+                </fieldset>
+            </div>
+            <div class="previa-novo" id="previaEtiquetas"></div>
+            <p class="modal-dica">As etiquetas usam o <strong>preço gravado no sistema</strong> (o que o caixa cobra), com o logo da Summer Náutica. Abre uma janela com as folhas prontas para imprimir.</p>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Cancelar</button>
+                <button id="btnImprimirEtiquetas" class="btn btn-pri">🖨️ Imprimir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: cadastrar item novo -->
+    <div id="modalNovo" class="modal" hidden>
+        <div class="modal-caixa">
+            <div class="modal-topo">
+                <h3>➕ Cadastrar item novo</h3>
+                <button class="modal-fechar" data-fechar>&times;</button>
+            </div>
+            <div class="tipo-novo" role="radiogroup">
+                <label><input type="radio" name="novoTipo" value="venda" checked> 🛒 Produto de venda</label>
+                <label><input type="radio" name="novoTipo" value="func"> 👷 Funcionário</label>
+                <label><input type="radio" name="novoTipo" value="interno"> ⚙️ Item interno</label>
+            </div>
+            <div class="form-grade">
+                <label class="span2"><span id="rotNovoNome">Nome do produto</span>
+                    <div class="campo-prefixo">
+                        <span id="novoPrefixo" hidden>REC/ATIVIDADE PART.</span>
+                        <input id="novoNome" type="text" class="campo" maxlength="70" placeholder="ex.: CERVEJA AMSTEL 269ml" autocomplete="off">
+                    </div>
+                </label>
+                <label class="span2">Grupo
+                    <select id="novoGrupo" class="campo"></select>
+                </label>
+                <label data-so="venda">Preço de venda *
+                    <input id="novoPreco" type="text" inputmode="decimal" class="campo" placeholder="ex.: 6,50">
+                </label>
+                <label data-so="venda">Custo
+                    <input id="novoCusto" type="text" inputmode="decimal" class="campo" placeholder="opcional">
+                </label>
+                <label data-so="venda">Estoque mínimo
+                    <input id="novoEstMin" type="text" inputmode="decimal" class="campo" placeholder="opcional">
+                </label>
+                <label data-so="venda">Código de barras
+                    <input id="novoBarras" type="text" class="campo" placeholder="opcional" autocomplete="off">
+                </label>
+                <label data-so="venda">Etiqueta de preço
+                    <select id="novoFamilia" class="campo">
+                        <option value="1">🧊 Geladeira</option>
+                        <option value="2">🛒 Balcão</option>
+                        <option value="3">❄️ Freezer</option>
+                    </select>
+                </label>
+                <label class="span2" data-so="interno">Marcador (o valor real vai na quantidade do lançamento)
+                    <select id="novoMarcador" class="campo">
+                        <option value="1">+1 · Entrada (soma)</option>
+                        <option value="-1">−1 · Saída (subtrai)</option>
+                    </select>
+                </label>
+            </div>
+            <div class="previa-novo" id="previaNovo"></div>
+            <p class="modal-dica" id="dicaNovo"></p>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Cancelar</button>
+                <button id="btnCadastrar" class="btn btn-pri">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="/js/produtos.js"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+</html>
+
+<!-- V.2611172000 -->
