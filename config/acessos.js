@@ -40,6 +40,7 @@ export const CATALOGO = [
     ] },
     { chave: 'op.embarcacoes', titulo: '🚤 Embarcações (janela)', apis: ['/api/embarcacoes'], acoes: [
       { chave: 'op.embarcacoes.trocar_dono', titulo: 'Trocar o proprietário' },
+      { chave: 'op.embarcacoes.nova', titulo: '➕ Cadastrar embarcação nova' },
     ] },
     { chave: 'op.os', titulo: '🛠️ Ordens de serviço', apis: ['/api/os', '/api/os/grupos'], acoes: [
       { chave: 'op.os.rotina', titulo: '🔁 Rotina: gerar OS' },
@@ -88,7 +89,7 @@ export function acessosPadrao(nivel) {
   if (NIVEIS_TOTAIS.includes(nivel) || nivel === 'ADMIN_EMPRESA') tudo();
   else if (nivel === 'OPERADOR') {
     ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas'].forEach((k) => { r[k] = 'alterar'; });
-    ['op.embarcacoes.trocar_dono', 'op.os.rotina', 'op.saidas.agendar'].forEach((k) => { r[k] = 'sim'; });
+    ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
     ['fin.contas_receber', 'fin.extrato', 'fin.gestao'].forEach((k) => { r[k] = 'alterar'; });

@@ -435,6 +435,130 @@ router.post('/:pb/trocar-dono', podeVerEmb, async (req, res) => {
 
 
 // ============================================================
+// ➕ NOVA EMBARCAÇÃO — V.2612021000 (mesma regra do botão SALVAR do formulário PB_01_Embarcacao do Access)
+// GET  /api/embarcacoes/nova/opcoes  -> próximo número (PB) e lista de Hora Motor
+// POST /api/embarcacoes/nova  { dono, nome, tipo, inscricao, marca, modelo, cor, motor, plano,
+//                               pes, ano, carreta, valor_estimado, hora_motor, historico,
+//                               simular?: true, confirmar_duplicada?: true }
+//   - Num_PB = maior Num_PB + 1 (DMax + 1 do Access); repete se outro cadastro pegou o mesmo número ao mesmo tempo
+//   - obrigatórios com pelo menos 3 caracteres, como o ValidarCamposObrigatorios do Access:
+//     proprietário, plano, inscrição (Nº embarcação), tipo, nome, cor, marca, modelo e motor  ("S/N" vale)
+//   - Dt_cadastro = data de hoje (Date do Access: meia-noite local gravada como se fosse UTC)
+//   - Vinculo_Hora_Motor = 0 (Sem Hora Motor) se não escolher; id_grupo = 1
+//   - inscrição já usada numa embarcação não cancelada: pede confirmação (409, duplicada)
+//   - simular: confere tudo e devolve o número que seria gerado, SEM gravar nada
+//   - registra no Histórico: [data · quem] Embarcação cadastrada pelo site
+//   - NÃO inclui autorizados/cotas (no Access também é um passo separado)
+// Acesso: menu Embarcações (Alterar) + ação especial "op.embarcacoes.nova". Mesma liberação local do cadastro.
+// ============================================================
+const OBRIG_NOVA_EMB = ['nome', 'tipo', 'inscricao', 'marca', 'modelo', 'cor', 'motor', 'plano'];
+const CAMPOS_NOVA_EMB = [...OBRIG_NOVA_EMB, 'pes', 'ano', 'carreta', 'valor_estimado', 'historico'];
+const podeNovaEmb = (req, res, next) => {
+  if (pode(req.usuario, 'op.embarcacoes', 'alterar') && pode(req.usuario, 'op.embarcacoes.nova', 'sim')) return next();
+  return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode cadastrar embarcações.' });
+};
+const proximoPB = async (db) => Number((await db.query(`SELECT COALESCE(max("Num_PB"), 0) + 1 AS n FROM public."P_BOAT_1_Embarcacao"`)).rows[0].n);
+
+router.get('/nova/opcoes', podeVerEmb, podeNovaEmb, async (req, res) => {
+  try {
+    const [pb, hm] = await Promise.all([
+      proximoPB(pool),
+      pool.query(`SELECT "Cod_Hora_Motor" AS cod, "Desc_Hora_Moror" AS nome FROM public."Hora_Motor_Valor_Atual" ORDER BY "Cod_Hora_Motor"`),
+    ]);
+    res.json({ sucesso: true, proximo_pb: pb, hora_motor: hm.rows.map((h) => ({ cod: Number(h.cod), nome: h.nome })), tipos: TIPOS_EMB, planos: PLANOS_EMB });
+  } catch (err) {
+    console.error('❌ Erro ao preparar nova embarcação:', err);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao preparar o cadastro' });
+  }
+});
+
+router.post('/nova', podeVerEmb, podeNovaEmb, async (req, res) => {
+  const b = req.body || {};
+  const simular = b.simular === true;
+  // 1) conferir os campos (mesma normalização da edição: maiúsculas, espaços, listas)
+  const valores = {};
+  for (const k of CAMPOS_NOVA_EMB) {
+    let v = b[k];
+    if (CAMPOS_EMB[k].tipo === 'bool') v = v === true;
+    const n = normalizarEmb(k, v, null);
+    if (n.erro) return res.status(400).json({ sucesso: false, mensagem: n.erro, campo: k });
+    valores[k] = n.valor;
+  }
+  const faltam = OBRIG_NOVA_EMB.filter((k) => String(valores[k] ?? '').trim().length < 3);
+  const dono = Number(b.dono);
+  if (!Number.isInteger(dono) || dono <= 0) faltam.unshift('dono');
+  if (faltam.length) {
+    const rot = (k) => (k === 'dono' ? 'Proprietário' : CAMPOS_EMB[k].rot);
+    return res.status(400).json({ sucesso: false, mensagem: `Preencha com pelo menos 3 caracteres: ${faltam.map(rot).join(', ')}.`, campo: faltam[0] });
+  }
+  const horaMotor = b.hora_motor === undefined || b.hora_motor === null || b.hora_motor === '' ? 0 : Number(b.hora_motor);
+  if (!Number.isInteger(horaMotor)) return res.status(400).json({ sucesso: false, mensagem: 'Hora Motor inválida.', campo: 'hora_motor' });
+
+  let client;
+  try {
+    // 2) conferências no banco (só leitura)
+    const [cli, hm, dup] = await Promise.all([
+      pool.query(`SELECT "Codigo" AS cod, "Cliente_Nome" AS nome FROM public."Cliente" WHERE "Codigo" = $1`, [dono]),
+      pool.query(`SELECT 1 FROM public."Hora_Motor_Valor_Atual" WHERE "Cod_Hora_Motor" = $1`, [horaMotor]),
+      valores.inscricao && valores.inscricao !== 'S/N'
+        ? pool.query(`SELECT "Num_PB" AS pb, "Nome_Embar" AS nome, "Plano_Contrato" AS plano FROM public."P_BOAT_1_Embarcacao"
+                      WHERE upper(trim("Num_Embarc")) = $1 AND "Plano_Contrato" IS DISTINCT FROM 'Cancelado' ORDER BY "Num_PB"`, [valores.inscricao])
+        : Promise.resolve({ rows: [] }),
+    ]);
+    if (!cli.rows.length) return res.status(400).json({ sucesso: false, mensagem: `Cliente ${dono} não encontrado.`, campo: 'dono' });
+    if (!hm.rows.length) return res.status(400).json({ sucesso: false, mensagem: 'Hora Motor inválida.', campo: 'hora_motor' });
+    if (dup.rows.length && b.confirmar_duplicada !== true) {
+      return res.status(409).json({
+        sucesso: false, duplicada: dup.rows.map((x) => ({ pb: Number(x.pb), nome: x.nome, plano: x.plano })),
+        mensagem: `A inscrição ${valores.inscricao} já está na embarcação ${dup.rows.map((x) => `${Number(x.pb)} (${x.nome || 'sem nome'})`).join(', ')}.`,
+      });
+    }
+    if (simular) {
+      return res.json({ sucesso: true, simulado: true, pb: await proximoPB(pool), dono: { cod: dono, nome: cli.rows[0].nome }, valores, hora_motor: horaMotor });
+    }
+
+    // 3) gravar (número = maior + 1; se outro cadastro pegou o mesmo número, tenta de novo)
+    const quem = String(req.usuario.nome || req.usuario.email || 'site').trim();
+    const registro = `[${new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' })} · ${quem}] Embarcação cadastrada pelo site`;
+    const historico = (valores.historico ? valores.historico + '\n' : '') + registro;
+    client = await getClient();
+    let pb = null, codigo = null;
+    for (let tentativa = 1; tentativa <= 3 && pb === null; tentativa++) {
+      await client.query(EMBARCACOES_LIBERAR_GRAVACAO ? 'BEGIN READ WRITE' : 'BEGIN');
+      try {
+        const n = await proximoPB(client);
+        const r = await client.query(`
+          INSERT INTO public."P_BOAT_1_Embarcacao"
+            ("Num_PB", "Cod_Cliente", "Num_Embarc", "Tipo_Embar", "Nome_Embar", "Cor", "Ano", "Marca", "Modelo", "Pés", "Motor_nome",
+             "Carreta", "Valor_estimado", "Plano_Contrato", "Vinculo_Hora_Motor", "Historico", "Dt_cadastro", id_grupo)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16,
+                  (((now() AT TIME ZONE 'America/Sao_Paulo')::date)::timestamp AT TIME ZONE 'UTC'), $17)
+          RETURNING "Código"`,
+          [n, dono, valores.inscricao, valores.tipo, valores.nome, valores.cor, valores.ano, valores.marca, valores.modelo, valores.pes, valores.motor,
+           valores.carreta === true, valores.valor_estimado, valores.plano, horaMotor, historico, GRUPO_DONO_EMB]);
+        await client.query('COMMIT');
+        pb = n; codigo = r.rows[0]['Código'];
+      } catch (e) {
+        await client.query('ROLLBACK').catch(() => {});
+        if (e.code === '23505' && tentativa < 3) continue;   // número repetido: outro cadastro ao mesmo tempo
+        throw e;
+      }
+    }
+    console.log(`🚤 Nova embarcação ${pb} (código ${codigo}) cadastrada por ${req.usuario.email}`);
+    res.json({ sucesso: true, pb, codigo });
+  } catch (erro) {
+    if (erro.code === '25006') {
+      return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Para liberar, use EMBARCACOES_LIBERAR_GRAVACAO=sim no .env.' });
+    }
+    console.error('❌ Erro ao cadastrar embarcação:', erro);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao cadastrar a embarcação. Nada foi gravado.' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+
+// ============================================================
 // EQUIPAMENTOS DA EMBARCAÇÃO — V.2612010500 (igual às consultas do Access 10-06-Chek_List_Inc / 10-07-Chek_List_Excl)
 //   incluir:    INSERT (Cod_Embarcacao, Equipamento, Quant_Equip, Dt_inclusao = agora) — o "Código" vem da sequência do banco
 //   retirar:    UPDATE Dt_exclusao = agora (nada é apagado)

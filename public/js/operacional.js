@@ -1544,6 +1544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ligarIdeias();
     ligarRotinaOS();
     ligarTrocaDono();
+    ligarNovaEmb();
     $('cliFicha').addEventListener('change', async (ev) => {
         if (ev.target.id !== 'cliFuncionario') return;
         const caixa = ev.target, marcar = caixa.checked, cod = cli.bruto.codigo;
@@ -1924,7 +1925,7 @@ function voltarEmb() {
         return;
     }
     emb.voltando = true;
-    if (t.tipo === 'lista') { $('embBusca').value = t.q || ''; listarEmb(); } else carregarFichaEmb(t.pb);
+    if (t.tipo === 'lista') { $('embBusca').value = t.q || ''; listarEmb(); } else if (t.tipo === 'nova') abrirNovaEmb(); else carregarFichaEmb(t.pb);
 }
 
 async function listarEmb() {
@@ -1951,7 +1952,7 @@ function desenharListaEmb() {
     const q = $('embBusca').value.trim();
     $('embCorpo').innerHTML = `
         <div class="op-cmd-sec-linha"><div class="op-cli-sec">${q ? 'Resultado da busca' : 'Embarcações'} <span class="op-cli-so-ver">${lista.length}${emb.lista.length >= 400 ? '+' : ''} · 🌊 ${nAgua} na água · ⚠️ ${nVenc} com atividade vencida</span></div>
-            <span class="op-cmd-acoes">${btnVoltarEmb()}</span></div>
+            <span class="op-cmd-acoes">${podeNovaEmb() ? '<button type="button" class="btn btn-pri" id="embNova">➕ Nova embarcação</button>' : ''}${btnVoltarEmb()}</span></div>
         <div class="op-cc-tabela op-emb-lista"><table>
             <thead><tr><th class="num">Nº</th><th>Embarcação</th><th>Tipo</th><th>Proprietários</th><th>Plano</th><th>Atividades</th><th>Última saída</th></tr></thead>
             <tbody>${lista.map((e) => `
@@ -2307,7 +2308,8 @@ function ligarJanelaEmb() {
     });
     document.addEventListener('keydown', (ev) => {
         if (ev.key !== 'Escape' || $('modalEmb').hidden) return;
-        if ($('embTroca') && !$('embTroca').hidden) fecharTrocaDono();
+        if (emb.atual?.tipo === 'nova') { if (emb.pilha.length || emb.origem) voltarEmb(); else fecharEmbarcacoes(); }
+        else if ($('embTroca') && !$('embTroca').hidden) fecharTrocaDono();
         else if ($('embAgenda') && !$('embAgenda').hidden) fecharAgendaEmb();
         else if ($('embEdicao') && !$('embEdicao').hidden) fecharEdicaoEmb(); else fecharEmbarcacoes();
     });
@@ -3684,6 +3686,170 @@ function ligarTrocaDono() {
     $('embCorpo').addEventListener('change', (ev) => { if (ev.target.closest('[data-tr-aut]')) validarTrocaDono(); });
     $('embCorpo').addEventListener('keydown', (ev) => {
         if (ev.target.id === 'trBusca' && ev.key === 'Enter' && tr.res.length) { ev.preventDefault(); escolherTrocaDono(tr.res[0]); }
+    });
+}
+
+// ---------- ➕ Nova embarcação — V.2612021000 (mesma regra do SALVAR do PB_01_Embarcacao do Access)
+// Revisar = o servidor confere tudo e mostra o número (PB) que será gerado, sem gravar. Cadastrar = grava.
+const nv = { dono: null, res: [], seq: 0, timer: null, opcoes: null, revisado: null, dup: false };
+const podeNovaEmb = () => pd('op.embarcacoes', 'alterar') && pd('op.embarcacoes.nova', 'sim');
+// [campo, rótulo, tipo, obrigatório]
+const CAMPOS_NOVA_EMB = [
+    ['nome', 'Nome da embarcação', 'texto', 1], ['tipo', 'Tipo', 'tipo', 1],
+    ['inscricao', 'Inscrição (Nº embarcação)', 'texto', 1], ['plano', 'Plano', 'plano', 1],
+    ['marca', 'Marca', 'texto', 1], ['modelo', 'Modelo', 'texto', 1],
+    ['cor', 'Cor', 'texto', 1], ['motor', 'Motor', 'texto', 1],
+    ['pes', 'Pés', 'num', 0], ['ano', 'Ano', 'num', 0],
+    ['hora_motor', 'Hora Motor', 'hm', 0], ['valor_estimado', 'Valor estimado', 'texto', 0],
+    ['carreta', 'Carreta', 'bool', 0],
+    ['historico', 'Observações (vão para o Histórico)', 'area', 0],
+];
+async function abrirNovaEmb() {
+    msgEmb('');
+    telaEmb({ tipo: 'nova' });
+    emb.pb = null;
+    nv.dono = null; nv.res = []; nv.revisado = null; nv.dup = false;
+    const seq = ++emb.seq;
+    $('embCorpo').innerHTML = '<div class="op-cli-msg">Carregando…</div>';
+    try { nv.opcoes = await buscar('/api/embarcacoes/nova/opcoes'); }
+    catch (e) { if (seq === emb.seq) $('embCorpo').innerHTML = `<div class="op-cli-msg erro">Erro: ${esc(e.message)}</div>`; return; }
+    if (seq !== emb.seq) return;
+    const o = nv.opcoes;
+    const opc = (lista, nomeDe = (x) => x) => `<option value="">— escolha —</option>${lista.map((v) => `<option value="${esc(v)}">${esc(nomeDe(v))}</option>`).join('')}`;
+    const campo = ([k, rot, tipo, obrig]) => {
+        const r = `${rot}${obrig ? ' *' : ''}`;
+        if (tipo === 'bool') return `<label class="op-ed-check op-emb-ed-bool"><input type="checkbox" data-nv="${k}"> ${rot}</label>`;
+        if (tipo === 'tipo') return `<label class="op-ed-campo"><small>${r}</small><select class="campo" data-nv="${k}">${opc(o.tipos)}</select></label>`;
+        if (tipo === 'plano') return `<label class="op-ed-campo"><small>${r}</small><select class="campo" data-nv="${k}">${opc(o.planos.filter((p) => p !== 'Cancelado'), nomePlano)}</select></label>`;
+        if (tipo === 'hm') return `<label class="op-ed-campo"><small>${r}</small><select class="campo" data-nv="${k}">${o.hora_motor.map((h) => `<option value="${h.cod}">${esc(h.nome)}</option>`).join('')}</select></label>`;
+        if (tipo === 'area') return `<label class="op-ed-campo span2"><small>${r}</small><textarea class="campo" data-nv="${k}" rows="2"></textarea></label>`;
+        return `<label class="op-ed-campo"><small>${r}</small><input class="campo" data-nv="${k}" ${tipo === 'num' ? 'inputmode="decimal"' : ''} autocomplete="off"></label>`;
+    };
+    $('embCorpo').innerHTML = `
+        <div class="op-cmd-sec-linha"><div class="op-cli-sec">➕ Nova embarcação <span class="op-cli-so-ver">próximo número: ${o.proximo_pb}</span></div>
+            <span class="op-cmd-acoes">${btnVoltarEmb()}</span></div>
+        <div class="op-ed-aviso">Campos com * são obrigatórios (pelo menos 3 letras; quando não tiver, use <b>S/N</b>). O número (PB) é gerado na hora de gravar.
+            Os autorizados e as cotas continuam sendo incluídos no Access.</div>
+        <label class="op-ed-campo"><small>Proprietário * (nome ou código do cliente)</small>
+            <input class="campo" id="nvBusca" autocomplete="off" placeholder="Digite para buscar…"></label>
+        <ul class="op-tr-res" id="nvRes" hidden></ul>
+        <div id="nvDono" class="op-cli-msg"></div>
+        <div class="op-cli-grade op-ed-grade">${CAMPOS_NOVA_EMB.map(campo).join('')}</div>
+        <div id="nvRevisao"></div>
+        <div class="op-ed-botoes"><span id="nvMsg" class="op-cmd-resumo"></span>
+            <button type="button" class="btn btn-sec" id="nvCancelar">Cancelar</button>
+            <button type="button" class="btn btn-sec" id="nvRevisar">Revisar</button>
+            <button type="button" class="btn btn-pri" id="nvGravar" hidden>➕ Cadastrar embarcação</button></div>`;
+    $('nvBusca').focus();
+}
+function buscarDonoNova() {
+    clearTimeout(nv.timer);
+    const q = $('nvBusca').value.trim(), meu = ++nv.seq;
+    if (q.length < 2 && !/^\d+$/.test(q)) { $('nvRes').hidden = true; return; }
+    nv.timer = setTimeout(async () => {
+        try {
+            const d = await buscar(`/api/comandas/clientes?q=${encodeURIComponent(q)}`);
+            if (meu !== nv.seq) return;
+            const cod = /^\d+$/.test(q) ? Number(q) : null;
+            nv.res = d.clientes.slice().sort((a, b) => (b.codigo === cod) - (a.codigo === cod));
+            $('nvRes').innerHTML = nv.res.map((c, i) => `<li data-nv-i="${i}"><span class="r-cod">${c.codigo}</span>${esc(c.nome)}</li>`).join('') || '<li class="vazio">Nenhum cliente encontrado.</li>';
+            $('nvRes').hidden = false;
+        } catch (e) { if (meu === nv.seq) $('nvMsg').innerHTML = `<span class="erro">❌ ${esc(e.message)}</span>`; }
+    }, 250);
+}
+function escolherDonoNova(c) {
+    $('nvRes').hidden = true;
+    nv.dono = { codigo: c.codigo, nome: c.nome };
+    $('nvBusca').value = '';
+    $('nvDono').innerHTML = `Proprietário: <span class="r-cod">${c.codigo}</span><b>${esc(c.nome)}</b>`;
+    mudouNova();
+}
+function corpoNova() {
+    const c = { dono: nv.dono?.codigo ?? null };
+    document.querySelectorAll('#embCorpo [data-nv]').forEach((el) => {
+        const k = el.dataset.nv;
+        c[k] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    c.hora_motor = c.hora_motor === '' ? 0 : Number(c.hora_motor);
+    if (nv.dup) c.confirmar_duplicada = true;
+    return c;
+}
+// qualquer mudança apaga a revisão: precisa revisar de novo antes de gravar
+function mudouNova() {
+    nv.revisado = null;
+    if ($('nvGravar')) { $('nvGravar').hidden = true; $('nvRevisar').hidden = false; }
+    if ($('nvRevisao')) $('nvRevisao').innerHTML = '';
+}
+async function enviarNova(simular) {
+    const corpo = { ...corpoNova(), simular };
+    const r = await fetch('/api/embarcacoes/nova', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    if (r.status === 401) { window.location.href = '/'; throw new Error('sessão expirada'); }
+    const d = await r.json().catch(() => ({}));
+    return { ok: r.ok && d.sucesso !== false, d };
+}
+function erroNova(d) {
+    if (d.duplicada) {
+        $('nvRevisao').innerHTML = `<div class="op-cli-msg erro">⚠️ ${esc(d.mensagem)}
+            <label class="op-ed-check"><input type="checkbox" id="nvDupOk" ${nv.dup ? 'checked' : ''}> É outra embarcação mesmo: cadastrar assim</label></div>`;
+        $('nvMsg').innerHTML = '';
+        return;
+    }
+    $('nvMsg').innerHTML = `<span class="erro">❌ ${esc(d.mensagem || 'erro')}</span>`;
+    const el = d.campo === 'dono' ? $('nvBusca') : document.querySelector(`#embCorpo [data-nv="${d.campo}"]`);
+    el?.focus();
+}
+async function revisarNova() {
+    const b = $('nvRevisar'); b.disabled = true; $('nvMsg').innerHTML = 'Conferindo…';
+    try {
+        const { ok, d } = await enviarNova(true);
+        if (!ok) { erroNova(d); return; }
+        $('nvMsg').innerHTML = '';
+        nv.revisado = d;
+        const v = d.valores, hm = nv.opcoes.hora_motor.find((h) => h.cod === d.hora_motor);
+        const linha = (rot, val) => (val === null || val === undefined || val === '' ? '' : `<tr><td>${rot}</td><td><b>${esc(String(val))}</b></td></tr>`);
+        $('nvRevisao').innerHTML = `<div class="op-ed-aviso">Confira antes de gravar. Será a embarcação <b>${d.pb}</b> (se ninguém cadastrar outra antes).</div>
+            <div class="op-cc-tabela"><table><tbody>
+            ${linha('Proprietário', `${d.dono.cod} · ${d.dono.nome}`)}${linha('Nome', v.nome)}${linha('Tipo', v.tipo)}${linha('Inscrição', v.inscricao)}
+            ${linha('Plano', nomePlano(v.plano))}${linha('Marca', v.marca)}${linha('Modelo', v.modelo)}${linha('Cor', v.cor)}${linha('Motor', v.motor)}
+            ${linha('Pés', v.pes)}${linha('Ano', v.ano)}${linha('Hora Motor', hm?.nome)}${linha('Valor estimado', v.valor_estimado)}
+            ${linha('Carreta', v.carreta ? 'Sim' : 'Não')}${linha('Observações', v.historico)}${nv.dup ? linha('Inscrição repetida', 'confirmada') : ''}
+            </tbody></table></div>`;
+        $('nvRevisar').hidden = true;
+        $('nvGravar').hidden = false; $('nvGravar').textContent = `➕ Cadastrar embarcação ${d.pb}`;
+    } catch (e) { $('nvMsg').innerHTML = `<span class="erro">❌ ${esc(e.message)}</span>`; }
+    finally { b.disabled = false; }
+}
+async function gravarNova() {
+    if (!nv.revisado) return;
+    const d0 = nv.revisado;
+    if (!window.confirm(`Cadastrar a embarcação ${d0.valores.nome} (${d0.valores.tipo}) de ${d0.dono.nome}?\n\nNúmero previsto: ${d0.pb}\n\nGrava no banco.`)) return;
+    const b = $('nvGravar'); b.disabled = true; b.textContent = 'Gravando…';
+    try {
+        const { ok, d } = await enviarNova(false);
+        if (!ok) { b.disabled = false; b.textContent = `➕ Cadastrar embarcação ${d0.pb}`; erroNova(d); return; }
+        emb.atual = null;   // o Voltar da ficha nova leva para a lista, não de volta ao formulário
+        await carregarFichaEmb(d.pb);
+        msgEmb(`✅ Embarcação ${d.pb} cadastrada. Inclua os autorizados e a cota no Access.`);
+    } catch (e) { b.disabled = false; b.textContent = `➕ Cadastrar embarcação ${d0.pb}`; $('nvMsg').innerHTML = `<span class="erro">❌ ${esc(e.message)}</span>`; }
+}
+function ligarNovaEmb() {
+    $('embCorpo').addEventListener('click', (ev) => {
+        if (ev.target.closest('#embNova')) { abrirNovaEmb(); return; }
+        if (ev.target.closest('#nvCancelar')) { voltarEmb(); return; }
+        if (ev.target.closest('#nvRevisar')) { revisarNova(); return; }
+        if (ev.target.closest('#nvGravar')) { gravarNova(); return; }
+        const li = ev.target.closest('[data-nv-i]'); if (li) escolherDonoNova(nv.res[Number(li.dataset.nvI)]);
+    });
+    $('embCorpo').addEventListener('input', (ev) => {
+        if (ev.target.id === 'nvBusca') buscarDonoNova();
+        else if (ev.target.closest('[data-nv]')) { nv.dup = false; mudouNova(); }
+    });
+    $('embCorpo').addEventListener('change', (ev) => {
+        if (ev.target.id === 'nvDupOk') { nv.dup = ev.target.checked; if (nv.dup) revisarNova(); return; }
+        else if (ev.target.closest('[data-nv]')) mudouNova();
+    });
+    $('embCorpo').addEventListener('keydown', (ev) => {
+        if (ev.target.id === 'nvBusca' && ev.key === 'Enter' && nv.res.length) { ev.preventDefault(); escolherDonoNova(nv.res[0]); }
     });
 }
 
