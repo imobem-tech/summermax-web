@@ -737,6 +737,24 @@ router.get('/:codigo', podeVer, async (req, res) => {
 // POST /api/os/:codigo/fechar
 //   { texto: "o que foi feito", itens: [{ id, resultado, p1, p2 }], outras: [codigo, ...] }
 // ------------------------------------------------------------
+// Medidas do checklist — V.2612021230: aceita até 2 casas com vírgula (ex.: 12,65).
+// A coluna da medida é inteira (não se mexe na tabela): grava o valor arredondado e, se tiver decimal,
+// acrescenta o valor exato no texto do Resultado (como já se fazia à mão no Access: "12,77v 100%").
+const medidaOuNulo = (v, max) => {
+  const s = String(v ?? '').trim();
+  if (s === '') return { ok: true, v: null, txt: '' };
+  if (!/^\d{1,4}([.,]\d{1,2})?$/.test(s)) return { ok: false };
+  const x = Number(s.replace(',', '.'));
+  if (!(x >= 0 && x <= max)) return { ok: false };
+  return { ok: true, v: Math.round(x), dec: !Number.isInteger(x), txt: String(x).replace('.', ',') };
+};
+function medidasChecklist(p1in, p2in, resultado) {
+  const p1 = medidaOuNulo(p1in, 9999), p2 = medidaOuNulo(p2in, 9999);
+  if (!p1.ok || !p2.ok) return { ok: false };
+  let res = resultado;
+  if (p1.dec || p2.dec) res = `${resultado ? resultado + ' · ' : ''}med. ${p1.txt || '-'} / ${p2.txt || '-'}`;
+  return { ok: true, p1: p1.v, p2: p2.v, resultado: res, dec: !!(p1.dec || p2.dec) };
+}
 const intOuNulo = (v, max) => {
   if (v === null || v === undefined || String(v).trim() === '') return { ok: true, v: null };
   const x = Number(String(v).trim().replace(',', '.'));
@@ -762,9 +780,9 @@ router.post('/:codigo/fechar', podeVer, async (req, res) => {
     vistos.add(id);
     const resultado = String(it?.resultado ?? '').replace(/\s+/g, ' ').trim();
     if (resultado.length > 60) return res.status(400).json({ sucesso: false, mensagem: 'Resultado muito longo (máx. 60 caracteres).' });
-    const p1 = intOuNulo(it?.p1, 9999), p2 = intOuNulo(it?.p2, 9999);
-    if (!p1.ok || !p2.ok) return res.status(400).json({ sucesso: false, mensagem: 'Medidas: use números inteiros de 0 a 9999 (ou deixe em branco).' });
-    itens.push({ id, resultado: resultado || 'ok', p1: p1.v, p2: p2.v });
+    const m = medidasChecklist(it?.p1, it?.p2, resultado || 'ok');
+    if (!m.ok) return res.status(400).json({ sucesso: false, mensagem: 'Medidas: use números de 0 a 9999, com até 2 casas depois da vírgula (ou deixe em branco).' });
+    itens.push({ id, resultado: m.resultado, p1: m.p1, p2: m.p2, dec: m.dec });
   }
 
   const outrasIn = Array.isArray(req.body?.outras) ? req.body.outras.map(Number) : [];
@@ -827,7 +845,7 @@ router.post('/:codigo/fechar', podeVer, async (req, res) => {
         [itens.map((i) => i.id)])).rows : [];
       const linhasCheck = itens.map((i) => {
         const a = nomes.find((x) => n(x.id) === i.id) || {};
-        const med = [i.p1, i.p2].filter((v) => v !== null).join(' / ');
+        const med = i.dec ? '' : [i.p1, i.p2].filter((v) => v !== null).join(' / ');   // com decimal, o valor exato já está no resultado
         return `• ${[a.nome, a.compl].filter(Boolean).join(' ')}: ${i.resultado}${med ? ' (' + med + ')' : ''}`;
       });
       const msg = [`✅ *ORDEM DE SERVIÇO Nº ${codigo}${codigos.length > 1 ? ` (+${codigos.length - 1})` : ''} CONCLUÍDA*`, '',

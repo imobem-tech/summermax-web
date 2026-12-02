@@ -2088,13 +2088,13 @@ function abrirChecklist() {
     box.innerHTML = `
         <div class="op-cmd-pt">✔ Registrar checklist · ${emb.ficha.embarcacao.pb} ${esc(emb.ficha.embarcacao.nome || '')} — marque o que foi feito agora</div>
         <div class="op-cc-tabela op-emb-check"><table>
-            <thead><tr><th><input type="checkbox" id="atvTodas" title="Marcar todas"></th><th>Atividade</th><th>Resultado</th><th>Medida 1 <small>(ex.: volts)</small></th><th>Medida 2 <small>(ex.: %)</small></th></tr></thead>
+            <thead><tr><th><input type="checkbox" id="atvTodas" title="Marcar todas" tabindex="-1"></th><th>Atividade</th><th>Resultado</th><th>Medida 1 <small>(ex.: volts)</small></th><th>Medida 2 <small>(ex.: %)</small></th></tr></thead>
             <tbody>${a.map((x) => `<tr data-atv-linha="${x.id}" class="${x.vencida ? 'op-emb-ativ-venc' : ''}">
-                <td><input type="checkbox" data-atv-ok="${x.id}"></td>
+                <td><input type="checkbox" data-atv-ok="${x.id}" tabindex="-1"></td>
                 <td>${x.vencida ? '⚠️ ' : ''}${esc(nomeAtv(x))}</td>
                 <td><input class="campo" data-atv-res="${x.id}" maxlength="60" placeholder="ok"></td>
-                <td><input class="campo op-emb-med" data-atv-p1="${x.id}" inputmode="numeric" maxlength="4"></td>
-                <td><input class="campo op-emb-med" data-atv-p2="${x.id}" inputmode="numeric" maxlength="4"></td></tr>`).join('')}</tbody></table></div>
+                <td><input class="campo op-emb-med" data-atv-p1="${x.id}" inputmode="decimal" maxlength="7"></td>
+                <td><input class="campo op-emb-med" data-atv-p2="${x.id}" inputmode="decimal" maxlength="7"></td></tr>`).join('')}</tbody></table></div>
         <div id="atvResumo" class="op-cmd-resumo">Nenhuma marcada.</div>
         <div class="op-ed-botoes"><button type="button" class="btn btn-sec" data-atv-fechar>Cancelar</button>
             <button type="button" class="btn btn-pri" id="atvGravar" disabled>✔ Registrar</button></div>`;
@@ -2150,7 +2150,7 @@ async function gravarChecklist() {
         };
     });
     if (!itens.length) return;
-    if (itens.some((i) => (i.p1 && !/^\d{1,4}$/.test(i.p1)) || (i.p2 && !/^\d{1,4}$/.test(i.p2)))) { $('atvResumo').innerHTML = '<span class="erro">Medidas: só números inteiros (ou em branco).</span>'; return; }
+    if (itens.some((i) => (i.p1 && !/^\d{1,4}([.,]\d{1,2})?$/.test(i.p1)) || (i.p2 && !/^\d{1,4}([.,]\d{1,2})?$/.test(i.p2)))) { $('atvResumo').innerHTML = '<span class="erro">Medidas: números com até 2 casas depois da vírgula, ex.: 12,65 (ou em branco).</span>'; return; }
     const btn = $('atvGravar'); btn.disabled = true; btn.textContent = 'Registrando…';
     try { await postarAtv(`/api/embarcacoes/${emb.ficha.embarcacao.pb}/atividades/registrar`, { itens }, `✅ ${itens.length} atividade(s) registrada(s).`); }
     catch (e) { resumoChecklist(); $('atvResumo').innerHTML = `<span class="erro">❌ ${esc(e.message)}</span>`; }
@@ -2798,14 +2798,14 @@ function secaoFecharOS(a, outras, edita) {
     const check = a.length ? `
         <div class="op-cli-sec">✔ Checklist da embarcação <span class="op-cli-so-ver">${a.length} atividade(s)${venc ? ` · ⚠️ ${venc} vencida(s)` : ''} · marque o que foi feito</span></div>
         <div class="op-cc-tabela op-emb-check"><table>
-            <thead><tr><th><input type="checkbox" id="osTodas" title="Marcar todas" ${dis}></th><th>Atividade</th><th>Última vez</th><th>Resultado</th><th>Medida 1 <small>(ex.: volts)</small></th><th>Medida 2 <small>(ex.: %)</small></th></tr></thead>
+            <thead><tr><th><input type="checkbox" id="osTodas" title="Marcar todas" tabindex="-1" ${dis}></th><th>Atividade</th><th>Última vez</th><th>Resultado</th><th>Medida 1 <small>(ex.: volts)</small></th><th>Medida 2 <small>(ex.: %)</small></th></tr></thead>
             <tbody>${a.map((x) => `<tr class="${x.vencida ? 'op-emb-ativ-venc' : ''}">
-                <td><input type="checkbox" data-os-ok="${x.id}" ${dis}></td>
+                <td><input type="checkbox" data-os-ok="${x.id}" tabindex="-1" ${dis}></td>
                 <td>${x.vencida ? '⚠️ ' : ''}${esc(nomeAtv(x))}<small>a cada ${x.periodicidade ?? '?'} dias</small></td>
                 <td>${x.ultima ? fmtData(x.ultima) + `<small>há ${diasTxt(x.dias)}${x.resultado ? ' · ' + esc(x.resultado) : ''}</small>` : '<span class="vazio">nunca</span>'}</td>
                 <td><input class="campo" data-os-res="${x.id}" maxlength="60" placeholder="ok" ${dis}></td>
-                <td><input class="campo op-emb-med" data-os-p1="${x.id}" inputmode="numeric" maxlength="4" ${dis}></td>
-                <td><input class="campo op-emb-med" data-os-p2="${x.id}" inputmode="numeric" maxlength="4" ${dis}></td></tr>`).join('')}</tbody></table></div>`
+                <td><input class="campo op-emb-med" data-os-p1="${x.id}" inputmode="decimal" maxlength="7" ${dis}></td>
+                <td><input class="campo op-emb-med" data-os-p2="${x.id}" inputmode="decimal" maxlength="7" ${dis}></td></tr>`).join('')}</tbody></table></div>`
         : '<div class="op-cli-msg">Esta embarcação não tem atividades cadastradas: o fechamento grava só a descrição.</div>';
     const juntas = outras.length ? `
         <label class="op-ed-check op-os-juntas"><input type="checkbox" id="osJuntas" ${dis}>
@@ -2841,7 +2841,7 @@ async function gravarFechamentoOS() {
         return { id: Number(id), resultado: document.querySelector(`[data-os-res="${id}"]`).value.trim() || 'ok',
                  p1: document.querySelector(`[data-os-p1="${id}"]`).value.trim(), p2: document.querySelector(`[data-os-p2="${id}"]`).value.trim() };
     });
-    if (itens.some((i) => (i.p1 && !/^\d{1,4}$/.test(i.p1)) || (i.p2 && !/^\d{1,4}$/.test(i.p2)))) { $('osResumo').innerHTML = '<span class="erro">Medidas: só números inteiros (ou em branco).</span>'; return; }
+    if (itens.some((i) => (i.p1 && !/^\d{1,4}([.,]\d{1,2})?$/.test(i.p1)) || (i.p2 && !/^\d{1,4}([.,]\d{1,2})?$/.test(i.p2)))) { $('osResumo').innerHTML = '<span class="erro">Medidas: números com até 2 casas depois da vírgula, ex.: 12,65 (ou em branco).</span>'; return; }
     const outras = $('osJuntas')?.checked ? osEst.det.outras_abertas.map((x) => x.codigo) : [];
     const w = pedidoWpp('os');
     if (w.falta) { $('osResumo').innerHTML = '<span class="erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>'; return; }

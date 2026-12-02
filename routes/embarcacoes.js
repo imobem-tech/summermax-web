@@ -697,6 +697,24 @@ router.post('/:pb/equipamentos/:id/quantidade', podeVerEmb, podeEditarEmb, async
 // ============================================================
 const ATIVIDADES_LIBERAR_GRAVACAO = String(process.env.ATIVIDADES_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
 const OBS_SITE = 'Site';
+// Medidas do checklist — V.2612021230: aceita até 2 casas com vírgula (ex.: 12,65).
+// A coluna da medida é inteira (não se mexe na tabela): grava o valor arredondado e, se tiver decimal,
+// acrescenta o valor exato no texto do Resultado (como já se fazia à mão no Access: "12,77v 100%").
+const medidaOuNulo = (v, max) => {
+  const s = String(v ?? '').trim();
+  if (s === '') return { ok: true, v: null, txt: '' };
+  if (!/^\d{1,4}([.,]\d{1,2})?$/.test(s)) return { ok: false };
+  const x = Number(s.replace(',', '.'));
+  if (!(x >= 0 && x <= max)) return { ok: false };
+  return { ok: true, v: Math.round(x), dec: !Number.isInteger(x), txt: String(x).replace('.', ',') };
+};
+function medidasChecklist(p1in, p2in, resultado) {
+  const p1 = medidaOuNulo(p1in, 9999), p2 = medidaOuNulo(p2in, 9999);
+  if (!p1.ok || !p2.ok) return { ok: false };
+  let res = resultado;
+  if (p1.dec || p2.dec) res = `${resultado ? resultado + ' · ' : ''}med. ${p1.txt || '-'} / ${p2.txt || '-'}`;
+  return { ok: true, p1: p1.v, p2: p2.v, resultado: res };
+}
 const intOuNulo = (v, max) => {
   if (v === null || v === undefined || String(v).trim() === '') return { ok: true, v: null };
   const n = Number(String(v).trim().replace(',', '.'));
@@ -741,9 +759,9 @@ router.post('/:pb/atividades/registrar', podeVerEmb, podeEditarEmb, async (req, 
     vistos.add(id);
     const resultado = String(it?.resultado ?? '').replace(/\s+/g, ' ').trim();
     if (resultado.length > 60) return res.status(400).json({ sucesso: false, mensagem: 'Resultado muito longo (máx. 60 caracteres).' });
-    const p1 = intOuNulo(it?.p1, 9999), p2 = intOuNulo(it?.p2, 9999);
-    if (!p1.ok || !p2.ok) return res.status(400).json({ sucesso: false, mensagem: 'Medidas: use números inteiros de 0 a 9999 (ou deixe em branco).' });
-    linhas.push({ id, resultado: resultado || null, p1: p1.v, p2: p2.v });
+    const m = medidasChecklist(it?.p1, it?.p2, resultado);
+    if (!m.ok) return res.status(400).json({ sucesso: false, mensagem: 'Medidas: use números de 0 a 9999, com até 2 casas depois da vírgula (ou deixe em branco).' });
+    linhas.push({ id, resultado: m.resultado || null, p1: m.p1, p2: m.p2 });
   }
   let client;
   try {
