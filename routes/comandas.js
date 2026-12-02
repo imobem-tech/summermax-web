@@ -18,6 +18,7 @@
 
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { sangriaDoVale, caixaHojeFechado } from './caixa.js';
@@ -87,7 +88,8 @@ router.get('/abertas', autenticar, podeVer, async (req, res) => {
                    count(c."DT_Encerramento") > 0 AS tem_encerramento,
                    bool_or(COALESCE(c."Fechada_Comanda", false)) AS marcada_fechada,
                    count(*) FILTER (WHERE c."Preco_Total" IS NULL OR c."Produto_Cod" IS NULL) AS linhas_incompletas,
-                   array_agg(DISTINCT c."Emb_Cod") FILTER (WHERE COALESCE(c."Emb_Cod", 0) <> 0) AS embs
+                   array_agg(DISTINCT c."Emb_Cod") FILTER (WHERE COALESCE(c."Emb_Cod", 0) <> 0) AS embs,
+                   bool_or(COALESCE(cl."Alerta_Ativo", false)) AS funcionario   -- cliente marcado como funcionário
             FROM public."P_BOAT_z_12_Comandas" c
             LEFT JOIN public."Cliente" cl ON cl."Codigo" = c."Cliente_Cod"
             GROUP BY c."Cliente_Cod", cl."Cliente_Nome", cl."Codigo", c."Cod_Comanda"
@@ -164,7 +166,7 @@ router.get('/cliente/:codigo', autenticar, podeVer, async (req, res) => {
                                "Cliente_CPF" AS cpf, ${TIPO_CLIENTE.replaceAll('cl.', '')} AS tipo,
                                COALESCE("Alerta_Ativo", false) AS funcionario
                         FROM public."Cliente" WHERE "Codigo" = $1`, [codigo]),
-            pool.query(`SELECT e."Num_PB" AS numero, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo,
+            pool.query(`SELECT e."Num_PB" AS numero, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo,
                                CASE WHEN e."Cod_Cliente"::bigint = $1 THEN 'dono' ELSE 'autorizado' END AS vinculo
                         FROM public."P_BOAT_1_Embarcacao" e
                         WHERE (e."Cod_Cliente"::bigint = $1

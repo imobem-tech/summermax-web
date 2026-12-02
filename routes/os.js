@@ -26,6 +26,7 @@
 
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { numeroNovaComanda } from './comandas.js';
@@ -126,7 +127,7 @@ router.get('/', podeVer, async (req, res) => {
     const r = await pool.query(`
       SELECT o."Código" AS codigo, COALESCE(o."OS_Numero", o."Código") AS numero, ${CLASSE} AS classe, o."Tipo" AS tipo,
              ${LOC('o."OS_Dt"')} AS aberta_em, ${LOC('o."OS_Dt_Fechamento"')} AS fechada_em, ${DIAS_ABERTA} AS dias,
-             o."Num_Emb_PB" AS pb, e."Nome_Embar" AS embarcacao, e."Tipo_Embar" AS tipo_emb, ${ONDE} AS onde,
+             o."Num_Emb_PB" AS pb, ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo_emb, ${ONDE} AS onde,
              c."Cliente_Nome" AS dono, left(o."OS_obs", 400) AS obs, right(o."OS_obs_Fechamento", 200) AS obs_fech,
              ${LOC('o."data_Agenda"')} AS agenda, o."ID_Saida" AS id_saida
       FROM public."P_BOAT_9_OS" o
@@ -229,7 +230,7 @@ router.post('/abastecimento', podeVer, async (req, res) => {
 
     // embarcação + pessoa (proprietário ou autorizado ativo desta embarcação)
     const e = (await client.query(`
-      SELECT e."Num_PB" AS pb, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Modelo" AS modelo, e."Pés" AS pes, e."Cor" AS cor,
+      SELECT e."Num_PB" AS pb, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo, e."Modelo" AS modelo, e."Pés" AS pes, e."Cor" AS cor,
              e."Cod_Cliente" AS dono
       FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = $1 ORDER BY e."Código" LIMIT 1`, [pb])).rows[0];
     if (!e) { await client.query('ROLLBACK'); return res.status(404).json({ sucesso: false, mensagem: 'Embarcação não encontrada.' }); }
@@ -399,7 +400,7 @@ router.post('/:codigo/concluir-abastecimento', podeVer, async (req, res) => {
       [codigo, `${texto}\r\n(${desistiu ? 'desistência registrada' : 'concluída'} pelo site por ${quem}${extras ? ' · ' + extras : ''})`]);
 
     if (wpp.grupo) {
-      const e = (await client.query(`SELECT "Nome_Embar" AS nome, "Tipo_Embar" AS tipo FROM public."P_BOAT_1_Embarcacao" WHERE "Num_PB" = $1 ORDER BY "Código" LIMIT 1`, [pb])).rows[0] || {};
+      const e = (await client.query(`SELECT ${NOME_EMB()} AS nome, "Tipo_Embar" AS tipo FROM public."P_BOAT_1_Embarcacao" WHERE "Num_PB" = $1 ORDER BY "Código" LIMIT 1`, [pb])).rows[0] || {};
       const emb = `🛥 ${pb}) ${[String(e.tipo || '').toUpperCase(), String(e.nome || '').toUpperCase()].filter(Boolean).join(' - ')}`;
       const msg = desistiu
         ? [`❌ *ABASTECIMENTO CANCELADO* (OS ${codigo})`, '', emb, `⛽ ${fmtNum(pedidos)} L de ${mov.tipo} — não abastecido`, `_Motivo: ${motivo}_`].join('\n')
@@ -444,7 +445,7 @@ router.post('/nova', podeVer, async (req, res) => {
     client = await getClient();
     await client.query(OS_LIBERAR_GRAVACAO ? 'BEGIN READ WRITE' : 'BEGIN');
     const e = (await client.query(`
-      SELECT e."Num_PB" AS pb, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Modelo" AS modelo, e."Pés" AS pes, e."Cor" AS cor, e."Cod_Cliente" AS dono
+      SELECT e."Num_PB" AS pb, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo, e."Modelo" AS modelo, e."Pés" AS pes, e."Cor" AS cor, e."Cod_Cliente" AS dono
       FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = $1 ORDER BY e."Código" LIMIT 1`, [pb])).rows[0];
     if (!e) { await client.query('ROLLBACK'); return res.status(404).json({ sucesso: false, mensagem: 'Embarcação não encontrada.' }); }
     const pessoa = (await client.query(`
@@ -525,7 +526,7 @@ async function candidatasRotina(db) {
   const ult = await ultimaVerificacao(db);
   const r = await db.query(`
     WITH emb AS (
-      SELECT DISTINCT ON (e."Num_PB") e."Num_PB" AS pb, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Plano_Contrato" AS plano
+      SELECT DISTINCT ON (e."Num_PB") e."Num_PB" AS pb, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo, e."Plano_Contrato" AS plano
         FROM public."P_BOAT_1_Embarcacao" e WHERE e."Plano_Contrato" = ANY($2) ORDER BY e."Num_PB", e."Código"),
     sai AS (
       SELECT s."Cod_Emb_PB" AS pb, json_agg(json_build_object('id', s."ID", 'quando', to_char(s."Dt_Saída" AT TIME ZONE 'UTC', 'DD/MM HH24:MI'), 'cota', s."Grupo_Comp_letra")
@@ -622,7 +623,7 @@ router.get('/folhas', podeVer, async (req, res) => {
   try {
     const embs = (await pool.query(`
       WITH emb AS (
-        SELECT DISTINCT ON (e."Num_PB") e."Num_PB" AS pb, e."Num_Embarc" AS inscricao, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo,
+        SELECT DISTINCT ON (e."Num_PB") e."Num_PB" AS pb, e."Num_Embarc" AS inscricao, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo,
                e."Marca" AS marca, e."Modelo" AS modelo, e."Cor" AS cor, e."Motor_nome" AS motor, e."Plano_Contrato" AS plano, c."Cliente_Nome" AS cliente
           FROM public."P_BOAT_1_Embarcacao" e LEFT JOIN public."Cliente" c ON c."Codigo"::double precision = e."Cod_Cliente"
          WHERE e."Plano_Contrato" = ANY($1) ORDER BY e."Num_PB", e."Código"),
@@ -674,7 +675,7 @@ router.get('/:codigo', podeVer, async (req, res) => {
       SELECT o."Código" AS codigo, COALESCE(o."OS_Numero", o."Código") AS numero, ${CLASSE} AS classe, o."Tipo" AS tipo,
              ${LOC('o."OS_Dt"')} AS aberta_em, ${LOC('o."OS_Dt_Fechamento"')} AS fechada_em, ${DIAS_ABERTA} AS dias,
              o."OS_obs" AS obs, o."OS_obs_Fechamento" AS obs_fech, ${LOC('o."data_Agenda"')} AS agenda, o."ID_Saida" AS id_saida,
-             o."Num_Emb_PB" AS pb, e."Nome_Embar" AS embarcacao, e."Tipo_Embar" AS tipo_emb, e."Marca" AS marca, e."Modelo" AS modelo,
+             o."Num_Emb_PB" AS pb, ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo_emb, e."Marca" AS marca, e."Modelo" AS modelo,
              e."Cor" AS cor, e."Plano_Contrato" AS plano, ${ONDE} AS onde,
              e."Cod_Cliente" AS dono_cod, c."Cliente_Nome" AS dono, c."Conjuge_Nome" AS apelido, c."Cliente_Telefone_Celular" AS dono_celular
       FROM public."P_BOAT_9_OS" o
@@ -839,7 +840,7 @@ router.post('/:codigo/fechar', podeVer, async (req, res) => {
     if (fechou.rowCount !== codigos.length) { await client.query('ROLLBACK'); return res.status(409).json({ sucesso: false, mensagem: 'Nada foi gravado: alguma OS mudou durante o fechamento. Atualize a tela.' }); }
     if (wpp.grupo) {
       // mensagem de conclusão para o grupo da embarcação
-      const e = (await client.query(`SELECT "Nome_Embar" AS nome, "Tipo_Embar" AS tipo FROM public."P_BOAT_1_Embarcacao" WHERE "Num_PB" = $1 ORDER BY "Código" LIMIT 1`, [pb])).rows[0] || {};
+      const e = (await client.query(`SELECT ${NOME_EMB()} AS nome, "Tipo_Embar" AS tipo FROM public."P_BOAT_1_Embarcacao" WHERE "Num_PB" = $1 ORDER BY "Código" LIMIT 1`, [pb])).rows[0] || {};
       const nomes = itens.length ? (await client.query(`
         SELECT "Código" AS id, "Nome_Atividade" AS nome, "Nome_Complemento" AS compl FROM public."SM_25_Emb_Ativ_Cadastradas" WHERE "Código" = ANY($1::int[])`,
         [itens.map((i) => i.id)])).rows : [];

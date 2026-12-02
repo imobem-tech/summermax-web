@@ -299,7 +299,7 @@ function renderFicha() {
                     ${local ? `<span class="chip">${esc(local)}</span>` : ''}
                     <span class="fraco">aberta em ${fmtData(datas[0])} · último lançamento ${fmtDataHora(datas[datas.length - 1])}</span>
                 </div>
-                <div class="tabela-caixa"><table class="tabela">${cabecalhoItens()}<tbody>${linhasItens(cmd.linhas)}</tbody></table></div>
+                <div class="tabela-caixa"><table class="tabela tab-itens">${cabecalhoItens()}<tbody>${linhasItens(cmd.linhas)}</tbody></table></div>
                 <div class="cmd-totais">
                     <div><span>Consumo</span>${fmtBRL(t.consumo)}</div>
                     <div><span>Pago</span>${fmtBRL(t.pago)}</div>
@@ -336,7 +336,7 @@ async function alternarFechada(tr) {
         const det = document.createElement('tr');
         det.className = 'cmd-detalhe';
         det.innerHTML = `<td colspan="8">
-            <table class="tabela">${cabecalhoItens()}<tbody>${linhasItens(d.itens)}</tbody></table>
+            <table class="tabela tab-itens">${cabecalhoItens()}<tbody>${linhasItens(d.itens)}</tbody></table>
             <div class="cmd-caixa-linhas">${caixa.length ? '🧾 Caixa: ' + caixa.join(' · ') : 'Sem lançamento no caixa para esta comanda.'}</div>
         </td>`;
         tr.after(det);

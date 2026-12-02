@@ -54,3 +54,6 @@ tr.linha-credito td { background: #FFF9EC; }
 @media (max-width: 900px) {
     .cmd-busca { max-width: none; }
 }
+
+/* Comandas: coluna Data/Lançamentos só com a largura do conteúdo (pedido do Ricardo, 02/12/2026) */
+.tab-itens th:first-child, .tab-itens td:first-child { width: 1%; white-space: nowrap; }

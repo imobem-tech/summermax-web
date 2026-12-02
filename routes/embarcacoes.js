@@ -5,6 +5,7 @@
 
 import express from 'express';
 import pool, { query, getClient } from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
@@ -95,7 +96,7 @@ router.get('/busca', podeVerEmb, async (req, res) => {
     }
     const r = await pool.query(`
       WITH ${CTE_VENCIDAS}
-      SELECT e."Num_PB" AS pb, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Modelo" AS modelo,
+      SELECT e."Num_PB" AS pb, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Modelo" AS modelo,
              e."Pés" AS pes, e."Cor" AS cor, e."Plano_Contrato" AS plano,
              COALESCE(v.n, 0) AS ativ_vencidas, COALESCE(v.tot, 0) AS ativ_total,
              e."Cod_Cliente" AS dono_cod, cl."Cliente_Nome" AS dono, cl."Conjuge_Nome" AS apelido,
@@ -124,7 +125,7 @@ router.get('/ficha/:pb', podeVerEmb, async (req, res) => {
   try {
     const [emb, auts, saidas, cmds, equip, ativs] = await Promise.all([
       pool.query(`
-        SELECT e."Num_PB" AS pb, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Modelo" AS modelo,
+        SELECT e."Num_PB" AS pb, e."Nome_Embar" AS nome, ${NOME_EMB('e')} AS nome_exib, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Modelo" AS modelo,
                e."Pés" AS pes, e."Cor" AS cor, e."Ano" AS ano, e."Motor_nome" AS motor, e."Carreta" AS carreta,
                e."Num_Embarc" AS inscricao, e."Valor_estimado" AS valor_estimado, e."Plano_Contrato" AS plano,
                e."Serv_Compartilhado" AS compartilhado, e."Historico" AS historico, e."Vlr_mensal" AS vlr_mensal,

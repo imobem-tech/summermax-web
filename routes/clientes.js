@@ -5,6 +5,7 @@
 
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 
@@ -363,7 +364,7 @@ router.get('/:codigo/ficha', autenticar, async (req, res) => {
                        to_char("Cliente_Data_Cadastro", 'YYYY-MM-DD') AS cadastro
                 FROM public."Cliente" WHERE "Codigo" = $1`, [codigo]),
             pool.query(`
-                SELECT e."Num_PB" AS numero, e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo,
+                SELECT e."Num_PB" AS numero, ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo,
                        CASE WHEN e."Cod_Cliente"::bigint = $1 THEN 'dono' ELSE 'autorizado' END AS vinculo
                 FROM public."P_BOAT_1_Embarcacao" e
                 WHERE (e."Cod_Cliente"::bigint = $1

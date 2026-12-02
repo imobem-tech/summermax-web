@@ -42,14 +42,32 @@ async function carregarNumeros() {
         $('nSaidas').textContent = d.saidas.filter((s) => s.hoje).length;
         relogio();
     } else $('nSaidas').textContent = '?';
-    $('nNaAgua').textContent = retornos.status === 'fulfilled' ? retornos.value.retornos.length : '?';
+    // Na água: o número grande conta só as que saíram hoje; embaixo, as que estão na água há mais dias (pedido do Ricardo, 02/12/2026)
+    if (retornos.status === 'fulfilled') {
+        const hoje = new Date(Date.now() + difRelogio).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+        const lista = retornos.value.retornos;
+        const nHoje = lista.filter((x) => String(x.saida || '').slice(0, 10) === hoje).length;
+        const nAntigas = lista.length - nHoje;
+        $('nNaAgua').textContent = nHoje;
+        $('nNaAguaTxt').textContent = nHoje === 1 ? 'embarcação na água hoje' : 'embarcações na água hoje';
+        $('nNaAguaAntigas').textContent = nAntigas ? `${nAntigas} há mais dias` : '';
+        $('nNaAguaAntigas').hidden = !nAntigas;
+    } else $('nNaAgua').textContent = '?';
     // Conta só comandas de clientes (sem estoque e internos), igual ao filtro padrão da tela de Comandas
     if (comandas.status === 'fulfilled') {
         cmd.abertas = comandas.value.comandas;
         if (!$('modalComandas').hidden && !cmd.codigo && !cmd.vendoFolha) desenharAbertas();
     }
-    $('nComandas').textContent = comandas.status === 'fulfilled'
-        ? comandas.value.comandas.filter((c) => c.tipo === 'cliente').length : '?';
+    // Comandas: o número grande conta só clientes; embaixo, as de funcionários (pedido do Ricardo, 03/12/2026)
+    if (comandas.status === 'fulfilled') {
+        const deClientes = comandas.value.comandas.filter((c) => c.tipo === 'cliente');
+        const nFunc = deClientes.filter((c) => c.funcionario).length;
+        const nCli = deClientes.length - nFunc;
+        $('nComandas').textContent = nCli;
+        $('nComandasTxt').textContent = nCli === 1 ? 'comanda aberta' : 'comandas abertas';
+        $('nComandasFunc').textContent = nFunc ? `${nFunc} de funcionário${nFunc === 1 ? '' : 's'}` : '';
+        $('nComandasFunc').hidden = !nFunc;
+    } else $('nComandas').textContent = '?';
     carregarPendencias();
 }
 
@@ -250,7 +268,7 @@ async function carregarFicha(codigo) {
         const endereco = [c.endereco, c.bairro, [c.cidade, c.uf].filter((x) => x && x.trim()).join('/'), c.cep ? 'CEP ' + c.cep : '']
             .filter((x) => x && String(x).trim()).map(esc).join(' · ');
         const embs = d.embarcacoes.length
-            ? `<div class="op-cli-embs">${d.embarcacoes.map((e) => `<span class="op-cli-emb ${e.vinculo}" data-emb-pb="${e.numero}" title="Abrir a embarcação ${e.numero}">🚤 <b class="e-num">${e.numero}</b> ${esc(e.nome || 'sem nome')}<em>${nomeVinculo(e.vinculo)}${e.tipo ? ' · ' + esc(e.tipo) : ''}</em></span>`).join('')}</div>`
+            ? `<div class="op-cli-embs">${d.embarcacoes.map((e) => `<span class="op-cli-emb ${e.vinculo}" data-emb-pb="${e.numero}" title="Abrir a embarcação ${e.numero}">🚤 <b class="e-num">${e.numero}</b> ${esc(e.nome_exib || e.nome || 'sem nome')}<em>${nomeVinculo(e.vinculo)}${e.tipo ? ' · ' + esc(e.tipo) : ''}</em></span>`).join('')}</div>`
             : '<p class="op-cli-msg">Nenhuma embarcação vinculada.</p>';
         const k = d.comandas;
         const btnCmd = (txt) => `<button type="button" class="btn btn-sec" data-ver-comandas="${c.codigo}">${txt}</button>`;
@@ -969,7 +987,7 @@ function totaisComanda(linhas) {
 function desenharComandasCliente() {
     const d = cmd.ficha, c = d.cliente;
     const embs = d.embarcacoes.length
-        ? `<div class="op-cli-embs">${d.embarcacoes.map((e) => `<span class="op-cli-emb ${e.vinculo}" data-emb-pb="${e.numero}" title="Abrir a embarcação ${e.numero}">🚤 <b class="e-num">${e.numero}</b> ${esc(e.nome || 'sem nome')}<em>${nomeVinculo(e.vinculo)}</em></span>`).join('')}</div>` : '';
+        ? `<div class="op-cli-embs">${d.embarcacoes.map((e) => `<span class="op-cli-emb ${e.vinculo}" data-emb-pb="${e.numero}" title="Abrir a embarcação ${e.numero}">🚤 <b class="e-num">${e.numero}</b> ${esc(e.nome_exib || e.nome || 'sem nome')}<em>${nomeVinculo(e.vinculo)}</em></span>`).join('')}</div>` : '';
     const abertas = d.abertas.length ? d.abertas.map((k) => {
         const t = totaisComanda(k.linhas);
         const datas = k.linhas.map((l) => l.data).filter(Boolean).sort();
@@ -989,7 +1007,7 @@ function desenharComandasCliente() {
                 </div>` : ''}
             </div>
             ${pd('op.comandas', 'alterar') ? `<div class="op-cmd-painel" id="painel-${k.comanda}" hidden></div>` : ''}
-            <div class="op-cc-tabela op-cmd-itens"><table>${cabecalhoComanda()}<tbody>${linhasComanda(k.linhas)}</tbody></table></div>
+            <div class="op-cc-tabela op-cmd-itens"><table class="tab-itens">${cabecalhoComanda()}<tbody>${linhasComanda(k.linhas)}</tbody></table></div>
         </div>`;
     }).join('') : `<div class="op-cli-com"><span>🧾 Nenhuma comanda aberta.</span>
         ${pd('op.comandas', 'alterar') ? '<button type="button" class="btn btn-pri" data-painel="lancar" data-comanda="">➕ Abrir comanda e lançar</button>' : ''}
@@ -1113,7 +1131,7 @@ async function abrirPainel(tipo, comanda, manterMsg = false) {
     box.innerHTML = `${msg}
         <div class="op-cmd-pt">➕ ${nova ? 'Abrir comanda nova e lançar' : `Lançar produto · comanda ${esc(comanda)}`}</div>
         ${nova && embs.length ? `<label class="op-ed-campo op-cmd-emb"><small>Embarcação da comanda</small>
-            <select class="campo" id="lpEmb"><option value="0">— nenhuma —</option>${embs.map((e) => `<option value="${e.numero}" ${embs.length === 1 ? 'selected' : ''}>${e.numero} · ${esc(e.nome || 'sem nome')} (${nomeVinculo(e.vinculo)})</option>`).join('')}</select></label>` : ''}
+            <select class="campo" id="lpEmb"><option value="0">— nenhuma —</option>${embs.map((e) => `<option value="${e.numero}" ${embs.length === 1 ? 'selected' : ''}>${e.numero} · ${esc(e.nome_exib || e.nome || 'sem nome')} (${nomeVinculo(e.vinculo)})</option>`).join('')}</select></label>` : ''}
         <div class="op-cmd-form op-cmd-form-prod">
             <label class="op-ed-campo"><small>Grupo</small><select class="campo" id="lpGrupo"></select></label>
             <label class="op-ed-campo op-cmd-busca-prod"><small>Produto</small>
@@ -1425,7 +1443,7 @@ async function alternarFechadaCmd(tr) {
         });
         const det = document.createElement('tr');
         det.className = 'op-cmd-detalhe';
-        det.innerHTML = `<td colspan="7"><table>${cabecalhoComanda()}<tbody>${linhasComanda(d.itens)}</tbody></table>
+        det.innerHTML = `<td colspan="7"><table class="tab-itens">${cabecalhoComanda()}<tbody>${linhasComanda(d.itens)}</tbody></table>
             <div class="op-cli-msg">${caixa.length ? '🧾 Caixa: ' + caixa.join(' · ') : 'Sem lançamento no caixa para esta comanda.'}</div></td>`;
         tr.after(det);
         ver.textContent = 'fechar ▾';
@@ -2014,7 +2032,7 @@ function desenharListaEmb() {
             <tbody>${lista.map((e) => `
                 <tr data-emb-pb="${e.pb}" class="${e.plano === 'Cancelado' ? 'op-emb-cancelada' : ''}" title="Abrir a embarcação ${e.pb}">
                     <td class="num"><b>${e.pb}</b></td>
-                    <td>${esc(e.nome || 'sem nome')}${e.na_agua ? ' <span class="op-emb-agua">🌊 na água</span>' : ''}<small>${esc([e.marca, e.modelo, e.pes ? e.pes + ' pés' : '', e.cor].filter(Boolean).join(' · '))}</small></td>
+                    <td>${esc(e.nome_exib || e.nome || 'sem nome')}${e.na_agua ? ' <span class="op-emb-agua">🌊 na água</span>' : ''}<small>${esc([e.marca, e.modelo, e.pes ? e.pes + ' pés' : '', e.cor].filter(Boolean).join(' · '))}</small></td>
                     <td>${esc(e.tipo || '')}</td>
                     <td>${e.dono_cod ? `<span class="r-cod">${e.dono_cod}</span>` : ''}${esc(e.dono || '')}${e.apelido && /[\p{L}]/u.test(e.apelido) ? `<small>${esc(e.apelido)}</small>` : ''}</td>
                     <td><span class="op-emb-plano p-${esc(String(e.plano || 'sem').toLowerCase())}">${esc(nomePlano(e.plano))}</span></td>
@@ -2062,7 +2080,7 @@ function desenharFichaEmb() {
             <thead><tr><th>Data</th><th>Quem</th><th>Cota</th><th>Retorno</th><th>Tempo</th><th>Colab.</th></tr></thead>
             <tbody>${lista.map(linhaSaida).join('')}</tbody></table></div>`;
     $('embCorpo').innerHTML = `
-        <div class="op-cli-cab"><span class="c-cod">${e.pb}</span><span class="c-nome">${esc(e.nome || 'sem nome')}</span>
+        <div class="op-cli-cab"><span class="c-cod">${e.pb}</span><span class="c-nome">${esc(e.nome_exib || e.nome || 'sem nome')}</span>
             <span class="op-emb-plano p-${esc(String(e.plano || 'sem').toLowerCase())}">${esc(nomePlano(e.plano))}</span>
             ${d.na_agua.length ? '<span class="op-emb-agua">🌊 na água</span>' : ''}
             <span class="op-cmd-acoes">${pd('op.saidas', 'alterar') && pd('op.saidas.agendar', 'sim') ? '<button type="button" class="btn btn-pri" id="embAgendar">⚓ Agendar saída</button>' : ''}${pd('op.os', 'alterar') ? '<button type="button" class="btn btn-sec" id="embNovaOS">📝 Nova OS</button>' : ''}${pd('op.abastecimento', 'alterar') ? '<button type="button" class="btn btn-pri" id="embAbastecer">⛽ Abastecer</button>' : ''}${pd('op.embarcacoes', 'alterar') ? '<button type="button" class="btn btn-sec" id="embEditar">✏️ Atualizar cadastro</button>' : ''}${btnVoltarEmb()}<button type="button" class="btn btn-sec" id="embLista">☰ Lista</button></span></div>
@@ -2106,7 +2124,7 @@ function desenharFichaEmb() {
             <thead><tr><th class="num">Comanda</th><th>Cliente</th><th>Último lanç.</th><th class="num">Saldo</th></tr></thead>
             <tbody>${d.comandas.map((k) => `<tr data-emb-cmd="${k.cod}" title="Abrir as comandas do cliente"><td class="num">${k.comanda}</td><td>${esc(k.nome || '#' + k.cod)}</td><td>${fmtData(k.ultimo)}</td><td class="num ${classeSaldo(k.saldo)}">${fmtBRL(k.saldo)}</td></tr>`).join('')}</tbody></table></div>`
             : '<div class="op-cli-msg">Nenhuma comanda aberta lançada para esta embarcação.</div>'}`;
-    $('embBusca').value = `${e.pb} · ${e.nome || 'sem nome'}`;
+    $('embBusca').value = `${e.pb} · ${e.nome_exib || e.nome || 'sem nome'}`;
     $('embBusca').select();
 }
 
@@ -2413,7 +2431,7 @@ function abrirEdicaoEmb() {
         return `<label class="op-ed-campo ${cls}"><small>${rot}</small><input class="campo" data-emb-ed="${k}" value="${esc(v ?? '')}" ${tipo === 'num' ? 'inputmode="decimal"' : ''}></label>`;
     };
     $('embEdicao').innerHTML = `
-        <div class="op-ed-aviso">✏️ Atualizando o cadastro da embarcação <strong>${e.pb} · ${esc(e.nome || 'sem nome')}</strong>. O número e o proprietário não mudam por aqui.</div>
+        <div class="op-ed-aviso">✏️ Atualizando o cadastro da embarcação <strong>${e.pb} · ${esc(e.nome_exib || e.nome || 'sem nome')}</strong>. O número e o proprietário não mudam por aqui.</div>
         <div class="op-cli-grade op-ed-grade">${CAMPOS_EMB_ED.map(campoEd).join('')}</div>
         <div id="embEdRevisao"></div>
         <div class="op-ed-botoes">
@@ -2433,7 +2451,7 @@ function abrirAgendaEmb() {
     const hoje = String(d.agora || '').slice(0, 10);
     const auts = d.autorizados || [];
     $('embAgenda').innerHTML = `
-        <div class="op-ed-aviso">⚓ Agendar saída da embarcação <strong>${e.pb} · ${esc(e.nome || 'sem nome')}</strong>, com as mesmas regras e mensagens do calendário.</div>
+        <div class="op-ed-aviso">⚓ Agendar saída da embarcação <strong>${e.pb} · ${esc(e.nome_exib || e.nome || 'sem nome')}</strong>, com as mesmas regras e mensagens do calendário.</div>
         <div class="op-cmd-form">
             <label class="op-ed-campo op-ab-largo"><small>Quem vai sair (autorizado)</small>
                 <select class="campo" id="agAut"><option value="">— escolha —</option>
@@ -3122,7 +3140,7 @@ async function carregarEmbAbast() {
         $('abPessoa').disabled = !pessoas.length;
         try { ab.grupos = (await buscar('/api/os/grupos/' + pb)).grupos; } catch { ab.grupos = []; }
         $('abWppLinha').innerHTML = linhaWpp('ab', ab.grupos, grupoPorCota(ab.grupos, $('abPessoa').selectedOptions[0]?.dataset.cota));
-        $('abEmb').innerHTML = `🚤 <b>${e.pb} ${esc(e.nome || 'sem nome')}</b> · ${esc([e.tipo, e.marca, e.modelo].filter(Boolean).join(' · '))}${e.plano === 'Cancelado' ? ' · <b class="op-os-canc">plano cancelado</b>' : ''}${saidaHoje ? ` · ⚓ ${saidaHoje.saida ? 'na água' : 'saída hoje às ' + String(saidaHoje.agendamento).slice(11, 16)}` : ''}`;
+        $('abEmb').innerHTML = `🚤 <b>${e.pb} ${esc(e.nome_exib || e.nome || 'sem nome')}</b> · ${esc([e.tipo, e.marca, e.modelo].filter(Boolean).join(' · '))}${e.plano === 'Cancelado' ? ' · <b class="op-os-canc">plano cancelado</b>' : ''}${saidaHoje ? ` · ⚓ ${saidaHoje.saida ? 'na água' : 'saída hoje às ' + String(saidaHoje.agendamento).slice(11, 16)}` : ''}`;
     } catch (err) { $('abEmb').innerHTML = `<span class="erro">❌ ${esc(err.message)}</span>`; }
     resumoAbast();
 }

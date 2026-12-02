@@ -26,6 +26,7 @@
 .op-num:hover { background: var(--op-cor-clara); }
 .op-num strong { font-size: 32px; font-variant-numeric: tabular-nums; color: var(--op-cor-escura); }
 .op-num span { font-size: 15px; color: var(--cor-texto-claro); }
+.op-num .op-num-sub { display: block; font-size: 12px; text-transform: lowercase; color: var(--cor-texto-claro); margin-top: 2px; }
 
 /* ---------- Atalhos ---------- */
 .op-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
@@ -182,7 +183,7 @@ a.btn[hidden] { display: none; }
 .op-cmd-fechadas tr.op-cmd-fechada { cursor: pointer; }
 .op-cmd-fechadas tr.op-cmd-fechada:hover td { background: var(--op-cor-clara); }
 .op-cmd-ver { color: var(--op-cor-escura); white-space: nowrap; font-size: 12px; }
-.op-cmd-fechadas tr.op-cmd-detalhe > td { background: #FBFBFB; padding: 8px 10px 12px; }
+.op-cmd-fechadas tr.op-cmd-detalhe > td { background: #FBFBFB; padding: 8px 10px 12px; white-space: normal; }   /* a célula do detalhe é a 1ª da linha: sem isto herdava o nowrap da 1ª coluna e esticava a tabela inteira */
 .op-cmd-detalhe table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #ECECEC; border-radius: 6px; }
 .op-cmd-detalhe th { position: static; }
 @media (max-width: 700px) { .op-cmd-acoes { margin-left: 0; } }
@@ -508,3 +509,6 @@ body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }
 .op-pend-grupo h4 .n { background: #C62828; color: #fff; border-radius: 10px; padding: 0 8px; font-size: 12px; margin-left: 6px; }
 .op-pend-dica { font-size: 13px; color: var(--cor-texto-claro); margin-bottom: 6px; }
 .op-resumo { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+/* Comandas: coluna Data/Lançamentos só com a largura do conteúdo (pedido do Ricardo, 02/12/2026) */
+.tab-itens th:first-child, .tab-itens td:first-child { width: 1%; white-space: nowrap; }

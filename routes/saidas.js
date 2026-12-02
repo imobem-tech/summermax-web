@@ -17,6 +17,7 @@
 
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { grupoDoPedido, enfileirarWpp } from './os.js';
@@ -57,7 +58,7 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
                    ${TXT(LOCAL('s."Dt_Agendamento"'))} AS agendamento,
                    ${TXT(LOCAL('s."Dt_Solicitacao"'))} AS solicitacao,
                    s."Cod_Emb_PB" AS pb,
-                   e."Nome_Embar" AS embarcacao, e."Tipo_Embar" AS tipo, e."Pés" AS pes,
+                   ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo, e."Pés" AS pes,
                    e."Marca" AS marca, e."Modelo" AS modelo,
                    s."Cod_Proprietário" AS titular_cod, c1."Cliente_Nome" AS titular,
                    s."Cod_Autorizado" AS autorizado_cod, c2."Cliente_Nome" AS autorizado,
@@ -96,7 +97,7 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
         const agora = await pool.query(`SELECT ${TXT(`now() AT TIME ZONE 'America/Sao_Paulo'`)} AS agora`);
         // Abastecimentos (V.2612012000): OS de abastecimento ABERTAS (com ou sem saída) + as CONCLUÍDAS HOJE que foram abertas hoje ou ontem (selo verde; não traz OS antigas fechadas em lote)
         const ab = await pool.query(`
-            SELECT o."Código" AS os, o."Num_Emb_PB" AS pb, e."Nome_Embar" AS embarcacao, e."Tipo_Embar" AS tipo_emb,
+            SELECT o."Código" AS os, o."Num_Emb_PB" AS pb, ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo_emb,
                    ${TXT(LOCAL('o."OS_Dt"'))} AS aberta_em, ${TXT(LOCAL('o."OS_Dt_Fechamento"'))} AS concluida_em,
                    COALESCE(o."OS_obs_Fechamento" LIKE '%DESISTÊNCIA DO ABASTECIMENTO%', false) AS cancelado,
                    substring(o."OS_obs_Fechamento" from 'Abastecidos ([0-9.,]+) L de') AS litros_reais,
@@ -140,7 +141,7 @@ router.get('/retornos', autenticar, podeVer, async (req, res) => {
             SELECT s."ID" AS id,
                    ${TXT(LOCAL('s."Dt_Saída"'))} AS saida,
                    ${TXT(LOCAL('s."Dt_Agendamento"'))} AS agendamento,
-                   s."Cod_Emb_PB" AS pb, e."Nome_Embar" AS embarcacao, e."Tipo_Embar" AS tipo,
+                   s."Cod_Emb_PB" AS pb, ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo,
                    s."Cod_Proprietário" AS titular_cod, c1."Cliente_Nome" AS titular,
                    s."Cod_Autorizado" AS autorizado_cod, c2."Cliente_Nome" AS autorizado,
                    c2."Cliente_Telefone_Celular" AS celular,
@@ -283,7 +284,7 @@ router.get('/controle', autenticar, podeVer, async (req, res) => {
         const r = await pool.query(`
             WITH agora AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo') AS t)
             SELECT s."ID" AS id, s."Cod_Emb_PB" AS pb, ${TXT(LOCAL('s."Dt_Agendamento"'))} AS agendamento,
-                   e."Nome_Embar" AS nome, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Plano_Contrato" AS plano,
+                   ${NOME_EMB('e')} AS nome, e."Tipo_Embar" AS tipo, e."Marca" AS marca, e."Plano_Contrato" AS plano,
                    COALESCE(c2."Cliente_Nome", c1."Cliente_Nome") AS autorizado, s."Colab_Responsavel" AS colab, COALESCE(s."Check", false) AS pronta
             FROM public."P_BOAT_z_10_Saida_Emb" s
             LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = s."Cod_Emb_PB"
@@ -305,7 +306,7 @@ router.get('/controle', autenticar, podeVer, async (req, res) => {
         let ab = [];
         if (abast) {
             ab = (await pool.query(`
-                SELECT o."Num_Emb_PB" AS pb, e."Nome_Embar" AS nome,
+                SELECT o."Num_Emb_PB" AS pb, ${NOME_EMB('e')} AS nome,
                        substring(o."OS_obs" from '⛽ - [*]([0-9.,]+) litros') AS litros, substring(o."OS_obs" from 'Abastecer [*]([^*]+)[*]') AS tipo
                 FROM public."P_BOAT_9_OS" o LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = o."Num_Emb_PB"
                 WHERE o."OS_Dt_Fechamento" IS NULL AND o."Tipo" = 'OS' AND o."OS_obs" LIKE '%⛽%' ORDER BY o."OS_Dt"`)).rows;
@@ -699,7 +700,7 @@ async function infoConfirmarSaida(db, id, travar = false) {
                to_char(${LOCAL('s."Dt_Agendamento"')}, 'DD/MM/YYYY HH24:MI') AS ag_br,
                (${LOCAL('s."Dt_Agendamento"')})::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date AS hoje,
                s."Dt_Saída" IS NOT NULL AS saiu, s."Dt_Desistencia" IS NOT NULL AS desistiu, s."Dt_Cancela_saida" IS NOT NULL AS cancelada,
-               (SELECT e."Nome_Embar" FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = s."Cod_Emb_PB" ORDER BY e."Código" LIMIT 1) AS embarcacao
+               (SELECT ${NOME_EMB('e')} FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = s."Cod_Emb_PB" ORDER BY e."Código" LIMIT 1) AS embarcacao
           FROM public."P_BOAT_z_10_Saida_Emb" s WHERE s."ID" = $1 ${travar ? 'FOR UPDATE OF s' : ''}`, [id])).rows[0];
     if (!s) return null;
     const cota = String(s.cota || '').trim().toUpperCase();

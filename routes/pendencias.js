@@ -13,6 +13,7 @@
 
 import express from 'express';
 import pool from '../db/connection.js';
+import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
 import { autenticar } from '../middlewares/auth.js';
 
 const router = express.Router();
@@ -36,7 +37,7 @@ async function pendenciasHoraMotor() {
          AND s."Dt_Desistencia" IS NULL AND s."Dt_Cancela_saida" IS NULL
          AND (s."Dt_Saída" AT TIME ZONE 'UTC') >= $2::date)
     SELECT s.*, to_char(s.saida, 'YYYY-MM-DD"T"HH24:MI') AS saida_txt, to_char(s.retorno, 'YYYY-MM-DD"T"HH24:MI') AS retorno_txt,
-           (SELECT e."Nome_Embar" FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = s.pb ORDER BY e."Código" LIMIT 1) AS embarcacao,
+           (SELECT ${NOME_EMB('e')} FROM public."P_BOAT_1_Embarcacao" e WHERE e."Num_PB" = s.pb ORDER BY e."Código" LIMIT 1) AS embarcacao,
            (SELECT c."Cliente_Nome" FROM public."Cliente" c WHERE c."Codigo" = s.aut) AS autorizado,
            EXISTS (SELECT 1 FROM public."Contas_Receber" cr
                     WHERE cr."Descrição" LIKE 'Hora_MOTOR ' || s.pb::int || '-' || coalesce(s.cota, '') || ' ' || to_char(s.saida, 'DD/MM/YYYY') || ' %') AS cobrado

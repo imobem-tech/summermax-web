@@ -6,7 +6,7 @@
     <title>Operacional - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/produtos.css">
-    <link rel="stylesheet" href="/css/operacional.css?v=2612021800">
+    <link rel="stylesheet" href="/css/operacional.css?v=2612030910">
 </head>
 <body class="op-body">
     <script>if (/[?&]embed=emb(&|$)/.test(location.search)) document.body.classList.add('op-embed');</script>
@@ -43,11 +43,11 @@
             </a>
             <a class="op-num" href="#retornos" data-saidas="retornos">
                 <strong id="nNaAgua">–</strong>
-                <span>embarcações na água</span>
+                <span><span id="nNaAguaTxt">embarcações na água hoje</span><small id="nNaAguaAntigas" class="op-num-sub" hidden></small></span>
             </a>
             <a class="op-num" href="#comandas" id="numComandas">
                 <strong id="nComandas">–</strong>
-                <span>comandas abertas</span>
+                <span><span id="nComandasTxt">comandas abertas</span><small id="nComandasFunc" class="op-num-sub" hidden></small></span>
             </a>
             <!-- ⚠️ Pendências (V.2612021800): por enquanto, Hora Motor das embarcações ALLMAX -->
             <a class="op-num op-num-pend" href="#pendencias" id="numPendencias">
@@ -296,7 +296,7 @@
         </div>
     </div>
 
-    <script src="/js/operacional.js?v=2612021800"></script>
+    <script src="/js/operacional.js?v=2612030910"></script>
 </body>
 </html>
 
