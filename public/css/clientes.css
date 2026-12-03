@@ -1940,6 +1940,14 @@
 .gc-vazio { color: #999; font-size: 13px; font-style: italic; }
 .gc-erro { color: #c0392b; font-size: 13px; font-weight: 600; }
 
+/* V.2612031629: o que ainda falta preencher para a prévia rodar */
+.gc-falta { color: #7a5b16; font-size: 13px; margin: 0 0 6px; }
+.gc-falta-lista { margin: 0; padding-left: 20px; color: #7a5b16; font-size: 13px; line-height: 1.6; }
+
+/* V.2612031629: o campo de valor que o sistema calcula, em vez de o operador digitar */
+#gcModal input.gc-calculado { background: #f2f4f7; color: #555; border-style: dashed; }
+#gcModal input.gc-calculado:focus { background: #fff; color: #333; border-style: solid; }
+
 .gc-aviso {
     background: #fff8e1; border-left: 3px solid #f0ad4e; color: #7a5b16;
     padding: 7px 10px; border-radius: 3px; font-size: 12.5px; margin-bottom: 7px;

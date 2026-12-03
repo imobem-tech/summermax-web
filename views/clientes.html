@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clientes - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
-    <link rel="stylesheet" href="/css/clientes.css?v=2612031500">
+    <link rel="stylesheet" href="/css/clientes.css?v=2612031629">
 </head>
 <body>
     <div class="main-container">
@@ -783,7 +783,7 @@
     </div>
 
     <!-- ============================================================
-         MODAL GERAR CONTAS (parcelas em Contas_Receber) — V.2612031616
+         MODAL GERAR CONTAS (parcelas em Contas_Receber) — V.2612031629
          Substitui o formulário Access "02-15-Gera_Conta_Dados".
          ============================================================ -->
     <div id="gcModal" class="modal">
@@ -808,12 +808,12 @@
 
                         <div class="gc-linha">
                             <div class="gc-campo">
-                                <label for="gcValorBase">Valor base da parcela</label>
+                                <label for="gcValorBase" id="gcLabelBase">Valor base da parcela</label>
                                 <input type="text" id="gcValorBase" inputmode="decimal" placeholder="0,00">
                             </div>
                             <div class="gc-campo">
-                                <label for="gcValorTotal">Valor total do contrato</label>
-                                <input type="text" id="gcValorTotal" inputmode="decimal" placeholder="0,00">
+                                <label for="gcValorTotal" id="gcLabelTotal">Valor total do contrato (calculado)</label>
+                                <input type="text" id="gcValorTotal" inputmode="decimal" placeholder="calculado" class="gc-calculado">
                             </div>
                         </div>
                         <small class="gc-dica">Digite um dos dois: o outro é calculado. Com reajuste, o total não é parcela × quantidade.</small>
@@ -931,10 +931,10 @@
 
     <script src="/js/modo.js?v=2612021200"></script>
     <script src="/js/clientes.js?v=2610300018"></script>
-    <script src="/js/contas_gerar.js?v=2612031616"></script>
+    <script src="/js/contas_gerar.js?v=2612031629"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>
 
-<!-- V.2612031616 -->
+<!-- V.2612031629 -->
 

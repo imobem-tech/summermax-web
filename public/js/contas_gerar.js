@@ -1,5 +1,5 @@
 // ============================================================
-// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031616
+// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031629
 // Modal aberto pela aba "Contas a Receber" da ficha do cliente.
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
@@ -84,6 +84,7 @@
         $('gcEmpresa').value = '';
         $('gcDuplicado').style.display = 'none';
         modoValor = 'parcela';
+        marcarModo();
         atualizarProximoReajuste();
         aoMudarEmpresa();
         aplicarEstadoReajuste();
@@ -104,6 +105,33 @@
     // ---------- campos
 
     let modoValor = 'parcela';   // qual dos dois valores o usuário digitou por último
+
+    // Só um dos dois valores manda: o que o operador digitou por último.
+    // O outro fica cinza, com o rótulo "(calculado)", e é preenchido pela prévia.
+    function marcarModo() {
+        const pelaParcela = modoValor === 'parcela';
+        const digitado = pelaParcela ? $('gcValorBase') : $('gcValorTotal');
+        const calculado = pelaParcela ? $('gcValorTotal') : $('gcValorBase');
+
+        digitado.classList.remove('gc-calculado');
+        calculado.classList.add('gc-calculado');
+        calculado.placeholder = 'calculado';
+        digitado.placeholder = '0,00';
+
+        $('gcLabelBase').textContent = pelaParcela ? 'Valor base da parcela' : 'Valor base da parcela (calculado)';
+        $('gcLabelTotal').textContent = pelaParcela ? 'Valor total do contrato (calculado)' : 'Valor total do contrato';
+    }
+
+    // Trocar de campo: o outro é zerado na hora, para nunca haver dois valores
+    // brigando na tela. A prévia devolve o calculado em seguida.
+    function digitouValor(modo) {
+        if (modoValor !== modo) {
+            modoValor = modo;
+            (modo === 'parcela' ? $('gcValorTotal') : $('gcValorBase')).value = '';
+        }
+        marcarModo();
+        agendarPrevia();
+    }
 
     function corpo() {
         const emp = $('gcEmpresa');
@@ -178,11 +206,38 @@
         tempo = setTimeout(calcularPrevia, 450);
     }
 
+    // O que ainda falta para a prévia poder rodar — em vez de desistir calado.
+    function faltando(c) {
+        const falta = [];
+        if (!String(c.descricao || '').trim()) falta.push(['gcDescricao', 'a descrição da conta']);
+        if (!(Number(c.qtdParcelas) > 0)) falta.push(['gcQtd', 'a quantidade de parcelas']);
+        if (!c.dataPrimeira) falta.push(['gcDataPrimeira', 'a data da 1ª parcela']);
+        if (modoValor === 'total') {
+            if (!String(c.valorTotal || '').trim()) falta.push(['gcValorTotal', 'o valor total do contrato']);
+        } else if (!String(c.valorBase || '').trim()) {
+            falta.push(['gcValorBase', 'o valor base da parcela']);
+        }
+        if (c.empresa === null || c.empresa === undefined || c.empresa === '') {
+            falta.push(['gcEmpresa', 'a empresa que vai contabilizar (lá embaixo, role o formulário)']);
+        }
+        return falta;
+    }
+
     async function calcularPrevia(silencioso = true) {
         const c = corpo();
-        const assinatura = JSON.stringify(c);
-        if (!c.descricao || !c.dataPrimeira || !c.empresa || !c.qtdParcelas) {
-            if (!silencioso) alert('Preencha descrição, valor, quantidade, data da 1ª parcela e empresa.');
+
+        const falta = faltando(c);
+        if (falta.length) {
+            previa = null;
+            assinaturaPrevia = '';
+            $('gcBtnGravar').disabled = true;
+            $('gcPreviaCorpo').innerHTML =
+                `<p class="gc-falta"><b>Para ver a prévia, falta preencher:</b></p>` +
+                `<ul class="gc-falta-lista">${falta.map(([, t]) => `<li>${t}</li>`).join('')}</ul>`;
+            $('gcResumo').textContent = '';
+            $('gcAvisos').innerHTML = '';
+            $('gcLinhaTempo').innerHTML = '';
+            if (!silencioso) $(falta[0][0]).focus();
             return;
         }
         try {
@@ -199,8 +254,11 @@
                 return;
             }
             previa = d;
-            assinaturaPrevia = assinatura;
             desenharPrevia(d);
+            // a assinatura vem DEPOIS de desenhar: desenharPrevia preenche o campo
+            // calculado, e com a assinatura tirada antes a gravação acusava
+            // "os campos mudaram depois da prévia" sem nada ter mudado
+            assinaturaPrevia = JSON.stringify(corpo());
             $('gcBtnGravar').disabled = d.gravacao === false;
         } catch (e) {
             console.error(e);
@@ -332,8 +390,8 @@
         $('gcBtnGravar').onclick = () => gravar(false);
         $('gcDuplicadoGravar').onclick = () => { $('gcDuplicado').style.display = 'none'; gravar(true); };
 
-        $('gcValorBase').addEventListener('input', () => { modoValor = 'parcela'; agendarPrevia(); });
-        $('gcValorTotal').addEventListener('input', () => { modoValor = 'total'; agendarPrevia(); });
+        $('gcValorBase').addEventListener('input', () => digitouValor('parcela'));
+        $('gcValorTotal').addEventListener('input', () => digitouValor('total'));
 
         ['gcDescricao', 'gcQtd', 'gcDataPrimeira', 'gcPasso', 'gcUnidade', 'gcFimDeSemana',
          'gcPercentual', 'gcReajusteMeses', 'gcProximoReajuste', 'gcObservacao'].forEach((id) => {
@@ -364,4 +422,4 @@
     });
 })();
 
-// V.2612031616
+// V.2612031629
