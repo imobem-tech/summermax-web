@@ -1,6 +1,7 @@
 // ============================================================
-// ROTAS DE CLIENTES - V.2610292058
+// ROTAS DE CLIENTES - V.2612031623
 // API de gerenciamento de clientes
+// V.2612031623: aba Contas a Receber em ordem crescente de vencimento
 // ============================================================
 
 import express from 'express';
@@ -647,7 +648,7 @@ router.get('/:codigo/contas', autenticar, async (req, res) => {
                 "Total" as pago
             FROM public."Contas_Receber"
             WHERE ${whereConditions.join(' AND ')}
-            ORDER BY "Data_Vencimento" DESC
+            ORDER BY "Data_Vencimento", "Codigo"
         `, params);
 
         res.json({
