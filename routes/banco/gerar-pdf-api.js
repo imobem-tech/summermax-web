@@ -1,6 +1,10 @@
 // ============================================================
-// wpp/routes/banco/gerar-pdf-api.js — V.2612030740
+// wpp/routes/banco/gerar-pdf-api.js — V.2612030756
 // API PARA GERAR PDF DO EXTRATO BANCÁRIO
+//
+// ✅ SÓ O RELATÓRIO NO PDF (V.2612030756)
+//    - O menu lateral e o header do site saíam na 1ª página
+//    - CSS de impressão injetado antes do page.pdf() esconde os dois
 //
 // ✅ CORREÇÃO DO "Waiting for selector `#corpoTabela`" (V.2612030740)
 //    - A página do extrato exige localStorage.token (header de 12/11/2026)
@@ -538,6 +542,34 @@ router.get('/gerar-pdf-url', async (req, res) => {
 
     const totalLinhas = await page.$$eval('#corpoTabela > tr', (trs) => trs.length).catch(() => 0);
     console.log(`✅ Página carregada (${totalLinhas} linha(s)), gerando PDF...`);
+
+    // 🖨️ SÓ O RELATÓRIO NO PDF (V.2612030756)
+    // Na impressão a largura da folha dispara o @media responsivo do
+    // dashboard.css: .main-container vira coluna e a .sidebar ocupa a
+    // largura inteira, tomando sozinha a primeira página. O @media print
+    // da view esconde filtros e botões, mas não o header nem o menu.
+    await page.addStyleTag({
+      content: `
+        @media print {
+          header.header,
+          aside.sidebar,
+          .sidebar,
+          nav.menu { display: none !important; }
+
+          .main-container { display: block !important; min-height: 0 !important; }
+
+          .content,
+          main.content {
+            flex: none !important;
+            max-width: none !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+          }
+        }
+      `
+    });
 
     // Gerar PDF
     const pdfBuffer = await page.pdf({
