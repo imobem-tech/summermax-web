@@ -1,6 +1,15 @@
 // ============================================================
-// wpp/routes/banco/gerar-pdf-api.js — V.2611011514
+// wpp/routes/banco/gerar-pdf-api.js — V.2612030740
 // API PARA GERAR PDF DO EXTRATO BANCÁRIO
+//
+// ✅ CORREÇÃO DO "Waiting for selector `#corpoTabela`" (V.2612030740)
+//    - A página do extrato exige localStorage.token (header de 12/11/2026)
+//      e o Puppeteer só recebia o COOKIE → caía no /login.html
+//    - Agora injeta o localStorage antes de a página rodar qualquer script
+//    - Repassa o filtro de categoria (antes era ignorado no PDF)
+//    - Espera o fim da busca pelo botão, não pela 1ª linha (extrato vazio)
+//    - Descarta alert()/confirm() da página (travavam o Puppeteer)
+//    - Erro claro quando a sessão não é aceita, em vez de timeout
 //
 // ✅ PDF CONTÍNUO - ALTURA GIGANTE (V.2611011514)
 //    - @page com altura 10000mm (10 metros!) = sem paginação
@@ -406,10 +415,12 @@ function gerarHTMLPDF(dados, empresa, descricao, mes, data_inicio, data_fim) {
  * - banco: string (opcional, default: Asaas)
  */
 router.get('/gerar-pdf-url', async (req, res) => {
-  try {
-    const { empresa, data_inicio, data_fim, banco = 'Asaas' } = req.query;
+  let browser = null;   // V.2612030740 - fechado sempre no finally (não deixa Chrome órfão no Railway)
 
-    console.log('📄 Gerando PDF da página real:', { empresa, data_inicio, data_fim });
+  try {
+    const { empresa, data_inicio, data_fim, banco = 'Asaas', categoria } = req.query;
+
+    console.log('📄 Gerando PDF da página real:', { empresa, data_inicio, data_fim, categoria });
 
     // Validações
     if (!empresa || !data_inicio || !data_fim) {
@@ -418,14 +429,27 @@ router.get('/gerar-pdf-url', async (req, res) => {
       });
     }
 
+    // 🔑 Token da sessão (o mesmo que já autenticou esta rota no middleware)
+    const token = req.cookies?.token || req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+      return res.status(401).json({
+        erro: 'Sessão não encontrada. Faça login novamente para gerar o PDF.'
+      });
+    }
+
     // Montar URL da página real
     const baseURL = process.env.FRONTEND_URL || 'https://summermax-web-production.up.railway.app';
-    const pageURL = `${baseURL}/extrato-bancario.html?empresa=${encodeURIComponent(empresa)}&data_inicio=${data_inicio}&data_fim=${data_fim}&banco=${encodeURIComponent(banco)}`;
+    let pageURL = `${baseURL}/extrato-bancario.html?empresa=${encodeURIComponent(empresa)}&data_inicio=${data_inicio}&data_fim=${data_fim}&banco=${encodeURIComponent(banco)}`;
+
+    // Categoria: o front envia o filtro, a página sabe aplicá-lo (V.2612030740)
+    if (categoria && categoria !== 'TODAS') {
+      pageURL += `&categoria=${encodeURIComponent(categoria)}`;
+    }
 
     console.log('🌐 URL da página:', pageURL);
 
     // Abrir página com Puppeteer
-    const browser = await puppeteer.launch({
+    browser = await puppeteer.launch({
       headless: true,
       executablePath: getChromiumPath(),
       args: [
@@ -441,19 +465,34 @@ router.get('/gerar-pdf-url', async (req, res) => {
     // Viewport maior para capturar tudo
     await page.setViewport({ width: 1200, height: 800 });
 
-    // 🔒 INJETAR COOKIE DE AUTENTICAÇÃO DO USUÁRIO
-    const token = req.cookies?.token;
-    if (token) {
-      await page.setCookie({
-        name: 'token',
-        value: token,
-        domain: new URL(baseURL).hostname,
-        path: '/',
-        httpOnly: true,
-        secure: baseURL.startsWith('https')
-      });
-      console.log('🔑 Token de autenticação injetado no Puppeteer');
-    }
+    // ⛔ Nenhum alert()/confirm() da página pode travar o Puppeteer (V.2612030740)
+    page.on('dialog', async (dialog) => {
+      console.log('⚠️ Diálogo da página descartado:', dialog.message());
+      try { await dialog.dismiss(); } catch { /* já fechado */ }
+    });
+
+    // 🔒 INJETAR COOKIE DE AUTENTICAÇÃO DO USUÁRIO (middleware autenticarHTML)
+    await page.setCookie({
+      name: 'token',
+      value: token,
+      domain: new URL(baseURL).hostname,
+      path: '/',
+      httpOnly: true,
+      secure: baseURL.startsWith('https')
+    });
+    console.log('🔑 Token de autenticação injetado no Puppeteer (cookie)');
+
+    // 🔑 INJETAR localStorage ANTES DE QUALQUER SCRIPT DA PÁGINA (V.2612030740)
+    // A página do extrato tem um guard client-side herdado do header padrão:
+    // if (!localStorage.getItem('token')) window.location.href = '/login.html';
+    // Sem isto o Puppeteer era mandado para o login e #corpoTabela nunca existia.
+    await page.evaluateOnNewDocument((tokenUsuario, nomeUsuario) => {
+      try {
+        localStorage.setItem('token', tokenUsuario);
+        if (nomeUsuario) localStorage.setItem('nomeUsuario', nomeUsuario);
+      } catch { /* armazenamento indisponível: segue mesmo assim */ }
+    }, token, req.usuario?.nome || '');
+    console.log('🔑 localStorage injetado no Puppeteer (token + nomeUsuario)');
 
     // Navegar para a página
     await page.goto(pageURL, {
@@ -461,18 +500,44 @@ router.get('/gerar-pdf-url', async (req, res) => {
       timeout: 30000
     });
 
-    // Aguardar tabela EXISTIR
-    await page.waitForSelector('#corpoTabela', { timeout: 10000 });
-    console.log('⏳ Tabela existe, aguardando dados...');
+    // Aguardar tabela EXISTIR — se não existir, a página não é o extrato
+    try {
+      await page.waitForSelector('#corpoTabela', { timeout: 15000 });
+    } catch {
+      const urlFinal = page.url();
+      console.error('❌ A página do extrato não abriu. URL final:', urlFinal);
 
-    // Aguardar DADOS aparecerem (primeira linha da tabela)
-    await page.waitForSelector('#corpoTabela > tr', { timeout: 15000 });
-    console.log('⏳ Primeira linha carregada, aguardando estabilização...');
+      if (urlFinal.includes('/login.html')) {
+        return res.status(401).json({
+          erro: 'Sua sessão não foi aceita ao abrir o extrato. Saia e entre novamente.',
+          detalhes: `A geração do PDF parou na tela de login (${urlFinal})`
+        });
+      }
+      return res.status(500).json({
+        erro: 'A página do extrato não carregou para a geração do PDF.',
+        detalhes: `URL final: ${urlFinal}`
+      });
+    }
+    console.log('⏳ Tabela existe, aguardando a busca terminar...');
+
+    // Aguardar o FIM da busca automática (V.2612030740)
+    // buscarExtrato() libera o botão "Gerar PDF" ao terminar, com ou sem
+    // lançamentos — esperar por uma <tr> derrubava períodos vazios.
+    try {
+      await page.waitForFunction(() => {
+        const btn = document.getElementById('btnGerarPDF');
+        return !!btn && btn.disabled === false;
+      }, { timeout: 25000 });
+      console.log('⏳ Busca concluída, aguardando estabilização...');
+    } catch {
+      console.warn('⚠️ A busca não sinalizou o fim em 25s — gerando o PDF com o que está na tela');
+    }
 
     // Aguardar um pouco mais para garantir que CSS e tudo estabilizou
     await new Promise(resolve => setTimeout(resolve, 1000));
 
-    console.log('✅ Página carregada com dados, gerando PDF...');
+    const totalLinhas = await page.$$eval('#corpoTabela > tr', (trs) => trs.length).catch(() => 0);
+    console.log(`✅ Página carregada (${totalLinhas} linha(s)), gerando PDF...`);
 
     // Gerar PDF
     const pdfBuffer = await page.pdf({
@@ -486,8 +551,6 @@ router.get('/gerar-pdf-url', async (req, res) => {
       }
     });
 
-    await browser.close();
-
     // Retornar PDF
     const nomeArquivo = `extrato_${empresa}_${data_inicio}_${data_fim}.pdf`;
 
@@ -499,10 +562,17 @@ router.get('/gerar-pdf-url', async (req, res) => {
 
   } catch (err) {
     console.error('❌ Erro ao gerar PDF:', err);
-    res.status(500).json({
-      erro: err.message,
-      detalhes: 'Erro ao capturar página ou gerar PDF'
-    });
+    if (!res.headersSent) {
+      res.status(500).json({
+        erro: err.message,
+        detalhes: 'Erro ao capturar página ou gerar PDF'
+      });
+    }
+  } finally {
+    // V.2612030740 - garante o fechamento do Chrome em qualquer saída
+    if (browser) {
+      try { await browser.close(); } catch { /* já fechado */ }
+    }
   }
 });
 
