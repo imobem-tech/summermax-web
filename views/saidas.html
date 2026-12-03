@@ -6,7 +6,7 @@
     <title>Saídas do dia - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/produtos.css">
-    <link rel="stylesheet" href="/css/saidas.css?v=2612020530">
+    <link rel="stylesheet" href="/css/saidas.css?v=2612031300">
 </head>
 <body>
     <script>if (/[?&]embed=1/.test(location.search)) document.body.classList.add('sd-embed');</script>
@@ -67,6 +67,28 @@
                 </div>
             </div>
 
+            <!-- Abas: pendentes (hoje e amanhã até 12h) e futuras (todas as agendadas) — V.2612031300 -->
+            <div class="sd-abas" role="tablist">
+                <button type="button" class="sd-aba ativa" data-sd-aba="pend" role="tab">⚓ Pendentes</button>
+                <button type="button" class="sd-aba" data-sd-aba="fut" role="tab">📅 Futuras <span id="nFuturas" class="sd-n"></span></button>
+            </div>
+
+            <div id="telaFut" hidden>
+                <div class="sd-fut-filtros">
+                    <input type="search" id="futBusca" class="campo" placeholder="Filtrar por PB, embarcação, cliente, cota ou colaborador" autocomplete="off">
+                    <select id="futDias" class="campo" title="Até quando mostrar">
+                        <option value="7">Próximos 7 dias</option>
+                        <option value="30">Próximos 30 dias</option>
+                        <option value="60" selected>Próximos 60 dias</option>
+                        <option value="180">Próximos 6 meses</option>
+                        <option value="366">Próximos 12 meses</option>
+                    </select>
+                    <span id="futInfo" class="sd-titulo-data"></span>
+                </div>
+                <div id="listaFut"><div class="sd-vazio">Carregando…</div></div>
+            </div>
+
+            <div id="telaPend">
             <div class="sd-resumo" id="resumo"></div>
 
             <!-- Abastecimentos pendentes: OS de abastecimento abertas, com ou sem saída (V.2612011930) -->
@@ -87,6 +109,7 @@
             </section>
 
             <p class="sd-rodape">Clique em "Em preparação" para marcar como pronta · atualiza sozinho a cada minuto · ✅ Pronta = check de saída feito (no Access: "OK")</p>
+            </div>
         </main>
     </div>
 
@@ -208,7 +231,7 @@
     <div id="toast" class="toast" hidden></div>
 
     <script src="/js/modo.js?v=2612021200"></script>
-    <script src="/js/saidas.js?v=2612020530"></script>
+    <script src="/js/saidas.js?v=2612031330"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>

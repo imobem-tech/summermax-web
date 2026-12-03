@@ -7,6 +7,9 @@ const ATUALIZAR_MS = 60 * 1000;
 const MIN_EM_BREVE = 30; // faltando até isso para o horário = "em breve"
 
 const st = { saidas: [], difRelogio: 0 }; // difRelogio = hora do servidor - hora deste computador
+// V.2612031330: a saída pode estar na aba Pendentes (st.saidas) ou só na aba Futuras (fut.lista)
+const acharSaida = (id) => st.saidas.find((x) => x.id === id) || fut.lista.find((x) => x.id === id);
+const mudarSaida = (id, campos) => [st.saidas, fut.lista].forEach((l) => l.filter((x) => x.id === id).forEach((x) => Object.assign(x, campos)));
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,13 +113,14 @@ async function postarSaida(url, corpo) {
 }
 async function marcarPronta(btn) {
     const id = Number(btn.dataset.pronta), pronta = btn.dataset.valor === '1';
-    const s = st.saidas.find((x) => x.id === id);
+    const s = acharSaida(id);
     if (!pronta && !window.confirm(`Voltar "${s?.embarcacao || 'esta saída'}" para EM PREPARAÇÃO?`)) return;
     btn.disabled = true;
     try {
         await postarSaida(`/api/saidas/${id}/pronta`, { pronta });
-        if (s) s.check_ok = pronta;
+        mudarSaida(id, { check_ok: pronta });
         render();
+        if (fut.carregado) renderFuturas();
         mostrarToast(pronta ? `✅ ${s?.embarcacao || 'Saída'} marcada como PRONTA` : `🔧 ${s?.embarcacao || 'Saída'} voltou para Em preparação`, 4000);
     } catch (e) { btn.disabled = false; mostrarToast('❌ ' + e.message, 8000); }
 }
@@ -159,7 +163,7 @@ async function enviarControle() {
 
 const colab = { id: null, lista: null };
 async function abrirColab(id) {
-    const s = st.saidas.find((x) => x.id === id);
+    const s = acharSaida(id);
     if (!s) return;
     colab.id = id;
     $('modalColab').hidden = false;
@@ -179,19 +183,20 @@ async function abrirColab(id) {
     } catch (e) { $('colabLista').innerHTML = `<span class="sd-ab-erro">❌ ${esc(e.message)}</span>`; }
 }
 async function gravarColab(nome) {
-    const s = st.saidas.find((x) => x.id === colab.id);
+    const s = acharSaida(colab.id);
     $('colabAviso').textContent = 'Gravando…';
     try {
         await postarSaida(`/api/saidas/${colab.id}/colaborador`, { nome });
-        if (s) s.colaborador = nome || null;
+        mudarSaida(colab.id, { colaborador: nome || null });
         $('modalColab').hidden = true;
         render();
+        if (fut.carregado) renderFuturas();
         mostrarToast(nome ? `👷 ${nome} responsável por ${s?.embarcacao || 'a saída'}` : 'Colaborador retirado', 4000);
     } catch (e) { $('colabAviso').innerHTML = `<span class="sd-ab-erro">❌ ${esc(e.message)}</span>`; }
 }
 const cx = { id: null };
 async function abrirCancelar(id) {
-    const s = st.saidas.find((x) => x.id === id);
+    const s = acharSaida(id);
     if (!s) return;
     cx.id = id;
     $('modalCancela').hidden = false;
@@ -217,7 +222,7 @@ async function confirmarCancelar() {
     const enviar = !!$('cxWpp')?.checked;
     const grupo = enviar ? ($('cxGrupo')?.value || '') : '';
     if (enviar && !grupo) { $('cxAviso').innerHTML = '<span class="sd-ab-erro">Escolha o grupo do WhatsApp ou desmarque o aviso.</span>'; return; }
-    const s = st.saidas.find((x) => x.id === cx.id);
+    const s = acharSaida(cx.id);
     if (!window.confirm(`CANCELAR a saída de ${s?.embarcacao || ''} às ${hhmm(paraData(s?.agendamento))}?\n\nMotivo: ${motivo}\nWhatsApp: ${enviar ? 'avisar no grupo' : 'NÃO avisar'}`)) return;
     const btn = $('cxConfirmar'); btn.disabled = true; btn.textContent = 'Cancelando…';
     try {
@@ -232,7 +237,7 @@ async function confirmarCancelar() {
 // ---------- 🚤 Confirmar saída — V.2612020100 (igual ao comando "saída" do robô) ----------
 const sv = { id: null, info: null, msg: '' };
 async function abrirConfirmarSaida(id) {
-    const s = st.saidas.find((x) => x.id === id);
+    const s = acharSaida(id);
     if (!s) return;
     sv.id = id; sv.info = null; sv.msg = '';
     $('modalSaiu').hidden = false;
@@ -425,6 +430,52 @@ function render() {
 }
 
 // ============================================================
+// 📅 SAÍDAS FUTURAS — V.2612031300 (pedido do Ricardo, 03/12/2026)
+// Todas as agendadas que ainda não saíram, agrupadas por dia, com os mesmos botões do cartão
+// (cancelar, colaborador, pronta; "Confirmar saída" só nas de hoje).
+// ============================================================
+const fut = { lista: [], carregado: false };
+const abaAtual = () => document.querySelector('.sd-aba.ativa')?.dataset.sdAba || 'pend';
+function abrirAbaSd(a) {
+    document.querySelectorAll('.sd-aba').forEach((b) => b.classList.toggle('ativa', b.dataset.sdAba === a));
+    $('telaPend').hidden = a !== 'pend';
+    $('telaFut').hidden = a !== 'fut';
+    if (a === 'fut') carregarFuturas();
+}
+async function carregarFuturas() {
+    try {
+        const r = await fetch('/api/saidas/futuras?dias=' + encodeURIComponent($('futDias').value), { credentials: 'include' });
+        if (r.status === 401) { window.location.href = '/'; return; }
+        const d = await r.json();
+        if (!r.ok || !d.sucesso) throw new Error(d.mensagem || 'Erro ao consultar');
+        fut.lista = d.saidas;
+        fut.carregado = true;
+        renderFuturas();
+    } catch (e) {
+        $('listaFut').innerHTML = `<div class="sd-vazio">⚠️ ${esc(e.message)}</div>`;
+    }
+}
+function renderFuturas() {
+    const q = $('futBusca').value.trim();
+    const sem = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const t = sem(q);
+    const lista = fut.lista.filter((s) => !t || String(s.pb) === q
+        || [s.embarcacao, s.autorizado, s.titular, s.cota, s.colaborador, s.modelo].some((v) => sem(v).includes(t)));
+    $('nFuturas').textContent = fut.lista.length;
+    $('futInfo').textContent = `${lista.length} saída${lista.length === 1 ? '' : 's'}${t ? ' (filtradas)' : ''} · ${new Set(lista.map((s) => String(s.agendamento).slice(0, 10))).size} dia(s)`;
+    if (!lista.length) { $('listaFut').innerHTML = `<div class="sd-vazio">${t ? 'Nenhuma saída encontrada com esse filtro.' : 'Nenhuma saída agendada neste período.'}</div>`; return; }
+    const dias = new Map();
+    for (const s of lista) { const k = String(s.agendamento).slice(0, 10); if (!dias.has(k)) dias.set(k, []); dias.get(k).push(s); }
+    const a = agora(), hojeK = `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}`;
+    $('listaFut').innerHTML = [...dias.entries()].map(([k, ss]) => {
+        const rotulo = k === hojeK ? 'Hoje' : tituloCase(new Date(k + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' }));
+        return `<section class="sd-bloco">
+            <h3 class="sd-titulo">${rotulo} <span class="sd-titulo-data">${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)}</span> <span class="sd-n">${ss.length}</span></h3>
+            <div class="sd-grade">${ss.map(cartao).join('')}</div></section>`;
+    }).join('');
+}
+
+// ============================================================
 // RETORNOS PENDENTES (V.2611291200)
 // ============================================================
 const ret = { lista: [], gravacao: false, podeEditar: false };
@@ -564,6 +615,7 @@ async function carregar() {
         render();
         relogio();
         $('atualizadoEm').textContent = 'Atualizado às ' + hhmm(agora());
+        if (abaAtual() === 'fut') carregarFuturas();   // cancelar, colaborador e pronta chamam carregar(): a aba Futuras acompanha
     } catch (e) {
         $('atualizadoEm').textContent = '⚠️ Falha ao atualizar: ' + e.message + ' (nova tentativa em 1 min)';
     }
@@ -647,6 +699,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.closest('.btn-agora')) linha.querySelector('.ret-hora').value = paraInput(agora());
         else if (e.target.closest('.btn-registrar')) registrarRetorno(linha);
     });
+
+    // Abas Pendentes / Futuras (V.2612031300)
+    document.querySelectorAll('.sd-aba').forEach((b) => b.addEventListener('click', () => abrirAbaSd(b.dataset.sdAba)));
+    $('futBusca').addEventListener('input', () => { if (fut.carregado) renderFuturas(); });
+    $('futDias').addEventListener('change', carregarFuturas);
+    // sempre abre em Pendentes (os quadros do Operacional levam para cá); a contagem da aba Futuras carrega em segundo plano
+    carregarFuturas();
 
     carregar();
     // Vindo do atalho "Retornos" da tela Operacional: já abre a janela de retornos

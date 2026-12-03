@@ -132,6 +132,53 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
 });
 
 // ============================================================
+// 📅 SAÍDAS FUTURAS — V.2612031300 (pedido do Ricardo, 03/12/2026)
+// Todas as agendadas que ainda não saíram (nem foram canceladas), de hoje até ?dias (padrão 60, máx. 366)
+// GET /api/saidas/futuras?dias=60
+// ============================================================
+router.get('/futuras', autenticar, podeVer, async (req, res) => {
+    const dias = Math.min(366, Math.max(1, parseInt(req.query.dias, 10) || 60));
+    try {
+        const r = await pool.query(`
+            WITH agora AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo') AS t)
+            SELECT s."ID" AS id,
+                   ${TXT(LOCAL('s."Dt_Agendamento"'))} AS agendamento,
+                   ${TXT(LOCAL('s."Dt_Solicitacao"'))} AS solicitacao,
+                   s."Cod_Emb_PB" AS pb,
+                   ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo, e."Pés" AS pes,
+                   e."Marca" AS marca, e."Modelo" AS modelo,
+                   s."Cod_Proprietário" AS titular_cod, c1."Cliente_Nome" AS titular,
+                   s."Cod_Autorizado" AS autorizado_cod, c2."Cliente_Nome" AS autorizado,
+                   c2."Cliente_Telefone_Celular" AS celular,
+                   s."Grupo_Comp_letra" AS cota,
+                   s."Colab_Responsavel" AS colaborador,
+                   COALESCE(s."Check", false) AS check_ok,
+                   (${LOCAL('s."Dt_Agendamento"')})::date = (SELECT t FROM agora)::date AS hoje
+            FROM public."P_BOAT_z_10_Saida_Emb" s
+            LEFT JOIN LATERAL (SELECT * FROM public."P_BOAT_1_Embarcacao" e1 WHERE e1."Num_PB" = s."Cod_Emb_PB" ORDER BY e1."Código" LIMIT 1) e ON true
+            LEFT JOIN public."Cliente" c1 ON c1."Codigo"::double precision = s."Cod_Proprietário"
+            LEFT JOIN public."Cliente" c2 ON c2."Codigo"::double precision = s."Cod_Autorizado"
+            WHERE s."Dt_Saída" IS NULL
+              AND s."Dt_Retorno" IS NULL
+              AND s."Dt_Desistencia" IS NULL
+              AND s."Dt_Cancela_saida" IS NULL
+              AND ${LOCAL('s."Dt_Agendamento"')} >= date_trunc('day', (SELECT t FROM agora))
+              AND ${LOCAL('s."Dt_Agendamento"')} <  date_trunc('day', (SELECT t FROM agora)) + make_interval(days => $1::int)
+            ORDER BY s."Dt_Agendamento", s."Cod_Emb_PB"
+            LIMIT 1000`, [dias]);
+        const agora = await pool.query(`SELECT ${TXT(`now() AT TIME ZONE 'America/Sao_Paulo'`)} AS agora`);
+        const n = (v) => (v === null || v === undefined ? null : Number(v));
+        res.json({
+            sucesso: true, dias, agora: agora.rows[0].agora,
+            saidas: r.rows.map((x) => ({ ...x, id: n(x.id), pb: n(x.pb), pes: n(x.pes), titular_cod: n(x.titular_cod), autorizado_cod: n(x.autorizado_cod) })),
+        });
+    } catch (erro) {
+        console.error('❌ Erro ao listar saídas futuras:', erro);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao listar as saídas futuras' });
+    }
+});
+
+// ============================================================
 // RETORNOS PENDENTES: saiu e ainda não voltou (embarcações na água)
 // GET /api/saidas/retornos
 // ============================================================
