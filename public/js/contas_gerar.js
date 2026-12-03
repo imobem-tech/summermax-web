@@ -1,5 +1,5 @@
 // ============================================================
-// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031500
+// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031616
 // Modal aberto pela aba "Contas a Receber" da ficha do cliente.
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
@@ -35,7 +35,20 @@
         $('gcDescricao').focus();
     }
 
-    function fechar() {
+    // Há algo digitado que se perderia ao fechar?
+    function temDados() {
+        if ($('gcDescricao').value.trim()) return true;
+        if ($('gcValorBase').value.trim() || $('gcValorTotal').value.trim()) return true;
+        if ($('gcDataPrimeira').value) return true;
+        if ($('gcObservacao').value.trim()) return true;
+        return false;
+    }
+
+    // Janela restrita: só sai pelo X, pelo Cancelar ou pelo Esc — nunca por clique no fundo.
+    // E, com o formulário preenchido, ainda pergunta antes de descartar.
+    function fechar(forcar = false) {
+        if (gravando) return;
+        if (!forcar && temDados() && !confirm('Fechar sem gerar as parcelas? O que você preencheu será perdido.')) return;
         $('gcModal').classList.remove('show');
     }
 
@@ -269,7 +282,8 @@
             if (!d.sucesso) { alert(d.mensagem || 'Não foi possível gerar as parcelas.'); return; }
 
             alert(`✅ ${d.qtdParcelas} parcela(s) gerada(s).\n\nLote ${d.lote} (códigos ${d.codigoInicial} a ${d.codigoFinal})\nTotal R$ ${moeda(d.total)}`);
-            fechar();
+            gravando = false;     // libera o fechamento (o finally refaz isso logo adiante)
+            fechar(true);         // já gravou: fecha direto, sem perguntar
 
             // recarrega a lista da aba sem sair da ficha
             if (typeof window.filtrarContas === 'function') {
@@ -343,8 +357,11 @@
             b.onclick = () => { $('gcReajusteMeses').value = Number(b.dataset.atalhoReaj); atualizarProximoReajuste(); agendarPrevia(); };
         });
 
-        $('gcModal').addEventListener('click', (ev) => { if (ev.target.id === 'gcModal') fechar(); });
+        // Clicar no fundo NÃO fecha (pedido do Diniz, 03/12/2026): a janela é restrita.
+        document.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Escape' && $('gcModal').classList.contains('show')) fechar();
+        });
     });
 })();
 
-// V.2612031500
+// V.2612031616

@@ -1,4 +1,4 @@
-# Gerar parcelas em Contas a Receber — V.2612031700
+# Gerar parcelas em Contas a Receber — V.2612031616
 
 Substitui o formulário do Access **`02-15-Gera_Conta_Dados`**, que será aposentado.
 Decidido com o Diniz em 03/12/2026 e implementado no mesmo dia.
@@ -160,6 +160,8 @@ conferiu um a um (inclusive o C, do reajuste silencioso, e o H, do cálculo pelo
 - `Centro_Custo` amarrado, sem cadeado.
 - Código parcela a parcela pela `vw_proximo_codigo` (pedido expresso do Diniz).
 - Prévia obrigatória antes de gravar.
+- **O modal é janela restrita**: clicar no fundo não fecha (pedido do Diniz, 03/12/2026).
+  Sai pelo X, pelo Cancelar ou pelo Esc, e com o formulário preenchido ainda pergunta antes de descartar.
 - O Access `02-15-Gera_Conta_Dados` será aposentado — a web é o caminho único daqui em diante.
 
-<!-- V.2612031700 -->
+<!-- V.2612031616 -->
