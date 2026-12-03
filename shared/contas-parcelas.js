@@ -1,5 +1,5 @@
 // ============================================================
-// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612031500
+// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612031640
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
 // Só contas: sem banco, sem Express. A prévia da tela e o que é gravado
@@ -120,6 +120,31 @@ export function normalizarEntrada(corpo = {}) {
     };
 }
 
+// ---------- espelho dos valores (parcela ↔ total)
+
+/**
+ * O par "valor da parcela ↔ valor total" sem precisar de data nem de empresa.
+ * Serve para a tela responder na hora, enquanto o formulário ainda está pela metade.
+ *
+ * Só vale quando NÃO há reajuste: com reajuste o valor de cada parcela depende das
+ * datas (quantos ciclos já passaram), e aí quem calcula é calcularParcelas.
+ * Devolve null quando não dá para dizer nada.
+ */
+export function espelhoValores(bruto) {
+    const e = normalizarEntrada(bruto);
+    if (e.percentual > 0) return null;
+    if (!Number.isInteger(e.qtdParcelas) || e.qtdParcelas < 1 || e.qtdParcelas > LIMITES.parcelas) return null;
+
+    const v = e.modoValor === 'total' ? e.valorTotal : e.valorBase;
+    if (v === null || v <= 0 || v > LIMITES.valor) return null;
+
+    // sem reajuste, todas as parcelas são iguais; pelo total, a sobra de
+    // centavos fica na última (mesma regra de calcularParcelas)
+    const base = e.modoValor === 'total' ? arredondar(v / e.qtdParcelas) : v;
+    const total = e.modoValor === 'total' ? v : arredondar(v * e.qtdParcelas);
+    return { base, total, qtdParcelas: e.qtdParcelas, modoValor: e.modoValor };
+}
+
 // ---------- cálculo
 
 /**
@@ -135,7 +160,8 @@ export function calcularParcelas(bruto) {
     else if (e.descricao.length > LIMITES.descricao) erros.push(`A descrição passa de ${LIMITES.descricao} caracteres.`);
     if (e.observacao.length > LIMITES.observacao) erros.push(`A observação passa de ${LIMITES.observacao} caracteres.`);
     if (!Number.isInteger(e.codigoCliente) || e.codigoCliente <= 0) erros.push('Selecione um cliente.');
-    if (!Number.isInteger(e.empresa) || e.empresa < 0) erros.push('Escolha a empresa que vai contabilizar.');
+    // A empresa não entra em conta nenhuma: ela só diz onde contabilizar.
+    // Quem exige é a gravação (dadosDoLote), para a prévia não ficar travada por ela.
     if (!Number.isInteger(e.qtdParcelas) || e.qtdParcelas < 1 || e.qtdParcelas > LIMITES.parcelas) {
         erros.push(`A quantidade de parcelas deve ficar entre 1 e ${LIMITES.parcelas}.`);
     }

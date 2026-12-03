@@ -1,5 +1,5 @@
 // ============================================================
-// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031629
+// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031640
 // Modal aberto pela aba "Contas a Receber" da ficha do cliente.
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
@@ -206,38 +206,64 @@
         tempo = setTimeout(calcularPrevia, 450);
     }
 
+    const valorDigitado = (c) => String((modoValor === 'total' ? c.valorTotal : c.valorBase) || '').trim();
+    const semEmpresa = (c) => c.empresa === null || c.empresa === undefined || c.empresa === '';
+
     // O que ainda falta para a prévia poder rodar — em vez de desistir calado.
+    // A empresa não entra aqui: ela não muda nenhum número, só trava a gravação.
     function faltando(c) {
         const falta = [];
         if (!String(c.descricao || '').trim()) falta.push(['gcDescricao', 'a descrição da conta']);
         if (!(Number(c.qtdParcelas) > 0)) falta.push(['gcQtd', 'a quantidade de parcelas']);
         if (!c.dataPrimeira) falta.push(['gcDataPrimeira', 'a data da 1ª parcela']);
-        if (modoValor === 'total') {
-            if (!String(c.valorTotal || '').trim()) falta.push(['gcValorTotal', 'o valor total do contrato']);
-        } else if (!String(c.valorBase || '').trim()) {
-            falta.push(['gcValorBase', 'o valor base da parcela']);
-        }
-        if (c.empresa === null || c.empresa === undefined || c.empresa === '') {
-            falta.push(['gcEmpresa', 'a empresa que vai contabilizar (lá embaixo, role o formulário)']);
+        if (!valorDigitado(c)) {
+            falta.push(modoValor === 'total'
+                ? ['gcValorTotal', 'o valor total do contrato']
+                : ['gcValorBase', 'o valor base da parcela']);
         }
         return falta;
     }
 
+    // Preenche o campo que o operador NÃO digitou
+    function preencherCalculado(base, total) {
+        if (modoValor === 'total') $('gcValorBase').value = moeda(base);
+        else $('gcValorTotal').value = moeda(total);
+    }
+
+    // Painel da prévia quando ainda não dá para montar a tabela de parcelas.
+    // `espelho` (quando vem) já traz o par parcela ↔ total calculado pelo servidor.
+    function mostrarFalta(falta, espelho, silencioso) {
+        previa = null;
+        assinaturaPrevia = '';
+        $('gcBtnGravar').disabled = true;
+        $('gcResumo').textContent = '';
+        $('gcAvisos').innerHTML = '';
+        $('gcLinhaTempo').innerHTML = '';
+
+        const lista = [...falta];
+        if (semEmpresa(corpo())) lista.push(['gcEmpresa', 'a empresa que vai contabilizar (role o formulário até CONTABILIZAÇÃO)']);
+
+        const topo = espelho
+            ? `<div class="gc-espelho">${espelho.qtdParcelas}× de <b>R$ ${moeda(espelho.base)}</b>
+                 &nbsp;·&nbsp; total <b>R$ ${moeda(espelho.total)}</b></div>`
+            : '';
+
+        $('gcPreviaCorpo').innerHTML = topo +
+            (lista.length
+                ? `<p class="gc-falta"><b>Para ver a prévia das parcelas, falta preencher:</b></p>
+                   <ul class="gc-falta-lista">${lista.map(([, t]) => `<li>${t}</li>`).join('')}</ul>`
+                : '');
+
+        if (!silencioso && lista.length) $(lista[0][0]).focus();
+    }
+
     async function calcularPrevia(silencioso = true) {
         const c = corpo();
-
         const falta = faltando(c);
-        if (falta.length) {
-            previa = null;
-            assinaturaPrevia = '';
-            $('gcBtnGravar').disabled = true;
-            $('gcPreviaCorpo').innerHTML =
-                `<p class="gc-falta"><b>Para ver a prévia, falta preencher:</b></p>` +
-                `<ul class="gc-falta-lista">${falta.map(([, t]) => `<li>${t}</li>`).join('')}</ul>`;
-            $('gcResumo').textContent = '';
-            $('gcAvisos').innerHTML = '';
-            $('gcLinhaTempo').innerHTML = '';
-            if (!silencioso) $(falta[0][0]).focus();
+
+        // Sem valor ou sem quantidade não há nem o que espelhar.
+        if (falta.length && !(valorDigitado(c) && Number(c.qtdParcelas) > 0)) {
+            mostrarFalta(falta, null, silencioso);
             return;
         }
         try {
@@ -251,6 +277,13 @@
                 $('gcPreviaCorpo').innerHTML = `<p class="gc-erro">${d.mensagem}</p>`;
                 $('gcResumo').textContent = '';
                 $('gcBtnGravar').disabled = true;
+                return;
+            }
+            // resposta parcial: o formulário ainda não dá a tabela de parcelas,
+            // mas o par valor da parcela ↔ total já pode aparecer
+            if (d.parcial) {
+                preencherCalculado(d.base, d.total);
+                mostrarFalta(falta, d, silencioso);
                 return;
             }
             previa = d;
@@ -268,8 +301,7 @@
 
     function desenharPrevia(d) {
         // o campo que o usuário NÃO digitou mostra o que o servidor calculou
-        if (modoValor === 'total') $('gcValorBase').value = moeda(d.base);
-        else $('gcValorTotal').value = moeda(d.total);
+        preencherCalculado(d.base, d.total);
 
         $('gcResumo').textContent = d.resumo;
 
@@ -422,4 +454,4 @@
     });
 })();
 
-// V.2612031629
+// V.2612031640

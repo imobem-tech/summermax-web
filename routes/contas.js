@@ -1,5 +1,5 @@
 // ============================================================
-// ROTAS DE CONTAS A RECEBER - V.2612031500
+// ROTAS DE CONTAS A RECEBER - V.2612031640
 // API de gerenciamento de contas
 // Alteração: Baixa manual CANCELA cobrança no Asaas (não mais receiveInCash)
 // V.2612031500: geração de parcelas pela web (prévia + gravação em uma transação),
@@ -9,7 +9,7 @@
 import express from 'express';
 import pool from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
-import { calcularParcelas, linhaRastro, moedaBR, LIMITES } from '../shared/contas-parcelas.js';
+import { calcularParcelas, espelhoValores, linhaRastro, moedaBR, LIMITES } from '../shared/contas-parcelas.js';
 import { alertarAdm, textoAlertaGerarContas } from '../shared/alerta-adm.js';
 
 const router = express.Router();
@@ -631,7 +631,25 @@ router.get('/gerar/opcoes', autenticar, async (req, res) => {
 // ============================================================
 router.post('/gerar-previa', autenticar, async (req, res) => {
     const calc = calcularParcelas(req.body);
-    if (!calc.ok) return res.status(400).json({ sucesso: false, mensagem: calc.erros[0], erros: calc.erros });
+
+    // Formulário ainda pela metade: em vez de 400 seco, devolve o que já dá para
+    // dizer — o par valor da parcela ↔ valor total — para a tela responder na hora.
+    if (!calc.ok) {
+        const espelho = espelhoValores(req.body);
+        if (espelho) return res.json({ sucesso: true, parcial: true, ...espelho, erros: calc.erros });
+        return res.status(400).json({ sucesso: false, mensagem: calc.erros[0], erros: calc.erros });
+    }
+
+    // Sem empresa escolhida a prévia completa sai do mesmo jeito; só não grava.
+    const semEmpresa = !Number.isInteger(Number(req.body.empresa)) || Number(req.body.empresa) <= 0;
+    if (semEmpresa) {
+        return res.json({
+            sucesso: true, ...calc, gravacao: false,
+            faltaEmpresa: true,
+            avisos: [...(calc.avisos || []), 'Escolha a empresa que vai contabilizar para poder gravar.'],
+        });
+    }
+
     try {
         const extra = await dadosDoLote(req.body);
         res.json({ sucesso: true, ...calc, ...extra, gravacao: await gravacaoLiberada() });
@@ -814,4 +832,4 @@ router.post('/gerar', autenticar, async (req, res) => {
 
 export default router;
 
-// V.2612031500
+// V.2612031640

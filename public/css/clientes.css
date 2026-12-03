@@ -1940,6 +1940,12 @@
 .gc-vazio { color: #999; font-size: 13px; font-style: italic; }
 .gc-erro { color: #c0392b; font-size: 13px; font-weight: 600; }
 
+/* V.2612031640: o par parcela × total, antes de a prévia completa sair */
+.gc-espelho {
+    background: #eef6ff; border: 1px solid #cfe2f7; border-radius: 5px;
+    padding: 9px 12px; margin-bottom: 10px; font-size: 14px; color: #1f4e79;
+}
+
 /* V.2612031629: o que ainda falta preencher para a prévia rodar */
 .gc-falta { color: #7a5b16; font-size: 13px; margin: 0 0 6px; }
 .gc-falta-lista { margin: 0; padding-left: 20px; color: #7a5b16; font-size: 13px; line-height: 1.6; }

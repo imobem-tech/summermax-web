@@ -1,4 +1,4 @@
-# Gerar parcelas em Contas a Receber — V.2612031616
+# Gerar parcelas em Contas a Receber — V.2612031640
 
 Substitui o formulário do Access **`02-15-Gera_Conta_Dados`**, que será aposentado.
 Decidido com o Diniz em 03/12/2026 e implementado no mesmo dia.
@@ -57,9 +57,16 @@ valor(k)  = arredonda( base × (1 + %/100) ^ ciclos(k) , 2 )
 - A tolerância de 2 dias do Access foi **eliminada**: quem faz esse papel é a data editável.
 
 ### Valor total ↔ valor da parcela
-Vale o último campo digitado (`modoValor`: `parcela` ou `total`).
+Vale o último campo digitado (`modoValor`: `parcela` ou `total`). O outro aparece cinza,
+com o rótulo "(calculado)", e é zerado assim que o operador troca de campo.
 Pelo total: `base = total ÷ Σ(1+%)^ciclos(k)`, e a sobra de centavos entra **na última parcela**,
 para o lote fechar exatamente no total informado.
+
+**Prévia parcial** (`espelhoValores`): com o formulário ainda pela metade, basta **valor + quantidade**
+para o campo calculado responder. `POST /gerar-previa` devolve `{ parcial: true, base, total }` com
+status 200 em vez de 400. Só vale **sem reajuste**: com percentual > 0 o valor depende das datas,
+e aí a tela pede mesmo a data da 1ª parcela. Nunca faça esse cálculo no navegador — o servidor é
+o único lugar que sabe a regra.
 
 ### Arredondamento
 Half-up, com `toPrecision(12)` antes, porque `1000 × 1,005²` dá `1010,0249999999997` em ponto
@@ -71,6 +78,10 @@ contra parcelas antigas geradas lá é esperada.
 usuário escolhe a empresa  →  "Empresa"      = Centros_Custos."Codigo"
                               "Centro_Custo" = Centros_Custos."Centro_Custo_banco"
 ```
+A empresa **não entra em cálculo nenhum**: ela só diz onde contabilizar. Por isso `calcularParcelas`
+não a exige — sem empresa a prévia sai inteira, com `gravacao: false` e o aviso de escolher a empresa.
+Quem exige de verdade é `dadosDoLote`, na gravação.
+
 Amarrado, **sem cadeado e sem exceção** (decisão do Diniz, opção "a"). O mapa de hoje:
 `1→9, 2→9, 3→9, 4→9, 5→9, 6→6, 7→6, 8→8, 9→9`. O combo mostra todos os contabilizáveis
 menos o `-TODAS` (código 0); o `NÃO CONTABILIZÁVEL` (2) fica, porque é assim que o Diniz marca
@@ -148,7 +159,13 @@ conferiu um a um (inclusive o C, do reajuste silencioso, e o H, do cálculo pelo
    **não** em `window`. Use `typeof clienteAtual !== 'undefined' ? clienteAtual : null`.
 4. **O id do Asaas mora em `Contas_Receber."Portador"`** (`pay_...`), não em `Id_Asaas`, que está nulo
    nas contas recentes. Quem cria a cobrança é outro processo — este aqui não cria nada.
-5. **`/contas-receber.html` é link morto**: está no menu e no catálogo (`fin.contas_receber`), mas a view
+5. **Prévia que desiste calada é inaceitável.** A primeira versão dava `return` sem avisar quando
+   faltava um campo, e a empresa (que fica no fim do formulário, fora da área visível) travava tudo.
+   Qualquer caminho que não calcule precisa dizer na área da prévia o que está esperando.
+6. **A assinatura da prévia (`assinaturaPrevia`) é tirada DEPOIS de desenhar**, porque desenhar
+   preenche o campo calculado e muda o corpo. Tirando antes, a gravação acusa "os campos mudaram
+   depois da prévia" sem nada ter mudado.
+7. **`/contas-receber.html` é link morto**: está no menu e no catálogo (`fin.contas_receber`), mas a view
    não existe. Quando ela for feita, o mesmo modal serve: basta ligar `abrir()` com o seletor de cliente aberto.
 
 ---
@@ -164,4 +181,4 @@ conferiu um a um (inclusive o C, do reajuste silencioso, e o H, do cálculo pelo
   Sai pelo X, pelo Cancelar ou pelo Esc, e com o formulário preenchido ainda pergunta antes de descartar.
 - O Access `02-15-Gera_Conta_Dados` será aposentado — a web é o caminho único daqui em diante.
 
-<!-- V.2612031616 -->
+<!-- V.2612031640 -->
