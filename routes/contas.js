@@ -1,14 +1,34 @@
 // ============================================================
-// ROTAS DE CONTAS A RECEBER - V.2611041017
+// ROTAS DE CONTAS A RECEBER - V.2612031500
 // API de gerenciamento de contas
 // Alteração: Baixa manual CANCELA cobrança no Asaas (não mais receiveInCash)
+// V.2612031500: geração de parcelas pela web (prévia + gravação em uma transação),
+//               substituindo o formulário Access "02-15-Gera_Conta_Dados".
 // ============================================================
 
 import express from 'express';
 import pool from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
+import { calcularParcelas, linhaRastro, moedaBR, LIMITES } from '../shared/contas-parcelas.js';
+import { alertarAdm, textoAlertaGerarContas } from '../shared/alerta-adm.js';
 
 const router = express.Router();
+
+// Cópia local trabalha sobre o banco de produção: só grava com a trava aberta.
+const CONTAS_LIBERAR_GRAVACAO = String(process.env.CONTAS_LIBERAR_GRAVACAO || '').toLowerCase() === 'sim';
+
+async function gravacaoLiberada() {
+    if (CONTAS_LIBERAR_GRAVACAO) return true;
+    const r = await pool.query('SHOW default_transaction_read_only');
+    return r.rows[0].default_transaction_read_only !== 'on';
+}
+
+// Data e hora oficiais em America/Sao_Paulo (o servidor pode rodar em UTC)
+const hojeBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });   // YYYY-MM-DD
+const agoraBR = () => new Date().toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+});
 
 // ============================================================
 // MARCAR CONTA COMO PAGA
@@ -577,6 +597,221 @@ router.post('/:codigo/cancelar', autenticar, async (req, res) => {
     }
 });
 
+// ============================================================
+// GERAÇÃO DE PARCELAS — OPÇÕES DA TELA
+// GET /api/contas/gerar/opcoes
+// Empresas contabilizáveis (sem o "-TODAS") já com o centro de custo de destino.
+// Empresa escolhida → Contas_Receber."Empresa";
+// Centros_Custos."Centro_Custo_banco" → Contas_Receber."Centro_Custo" (amarrado, sem exceção).
+// ============================================================
+router.get('/gerar/opcoes', autenticar, async (req, res) => {
+    try {
+        const r = await pool.query(`
+            SELECT c."Codigo" AS codigo,
+                   c."Descrição" AS descricao,
+                   CAST(c."Centro_Custo_banco" AS TEXT) AS centro_custo,
+                   d."Descrição" AS centro_custo_nome
+            FROM public."Centros_Custos" c
+            LEFT JOIN public."Centros_Custos" d
+                   ON CAST(d."Codigo_Texto" AS TEXT) = CAST(c."Centro_Custo_banco" AS TEXT)
+            WHERE COALESCE(c."Inativo", false) = false
+              AND c."Codigo" <> 0
+            ORDER BY c."Codigo"
+        `);
+        res.json({ sucesso: true, empresas: r.rows, limites: LIMITES, gravacao: await gravacaoLiberada() });
+    } catch (error) {
+        console.error('Erro ao carregar opções da geração de contas:', error);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao carregar as opções' });
+    }
+});
+
+// ============================================================
+// GERAÇÃO DE PARCELAS — PRÉVIA (não grava nada)
+// POST /api/contas/gerar-previa
+// ============================================================
+router.post('/gerar-previa', autenticar, async (req, res) => {
+    const calc = calcularParcelas(req.body);
+    if (!calc.ok) return res.status(400).json({ sucesso: false, mensagem: calc.erros[0], erros: calc.erros });
+    try {
+        const extra = await dadosDoLote(req.body);
+        res.json({ sucesso: true, ...calc, ...extra, gravacao: await gravacaoLiberada() });
+    } catch (error) {
+        console.error('Erro na prévia da geração de contas:', error);
+        res.status(error.status || 500).json({ sucesso: false, mensagem: error.mensagem || 'Erro ao calcular a prévia' });
+    }
+});
+
+// Cliente + centro de custo do lote. Lança { status, mensagem } quando algo não serve.
+async function dadosDoLote(corpo) {
+    const codigo = Number(corpo.codigoCliente);
+    const empresa = Number(corpo.empresa);
+
+    const cli = await pool.query(
+        'SELECT "Codigo", "Cliente_Nome", "Cliente_CPF" FROM public."Cliente" WHERE "Codigo" = $1',
+        [codigo]
+    );
+    if (!cli.rows.length) throw { status: 404, mensagem: 'Cliente não encontrado.' };
+
+    const cc = await pool.query(`
+        SELECT c."Codigo", c."Descrição", CAST(c."Centro_Custo_banco" AS TEXT) AS centro_custo,
+               d."Descrição" AS centro_custo_nome
+        FROM public."Centros_Custos" c
+        LEFT JOIN public."Centros_Custos" d ON CAST(d."Codigo_Texto" AS TEXT) = CAST(c."Centro_Custo_banco" AS TEXT)
+        WHERE c."Codigo" = $1 AND COALESCE(c."Inativo", false) = false AND c."Codigo" <> 0
+    `, [empresa]);
+    if (!cc.rows.length) throw { status: 400, mensagem: 'Empresa inválida para contabilizar.' };
+    const centro = cc.rows[0];
+    if (!centro.centro_custo) throw { status: 400, mensagem: `A empresa ${centro.Descrição} não tem centro de custo de destino cadastrado.` };
+
+    return {
+        cliente: { codigo: cli.rows[0].Codigo, nome: cli.rows[0].Cliente_Nome, cpf: cli.rows[0].Cliente_CPF },
+        contabilizacao: {
+            empresa: centro.Codigo,
+            empresaNome: centro.Descrição,
+            centroCusto: centro.centro_custo,
+            centroCustoNome: centro.centro_custo_nome || centro.centro_custo,
+        },
+    };
+}
+
+// ============================================================
+// GERAÇÃO DE PARCELAS — GRAVAÇÃO
+// POST /api/contas/gerar       { ...mesmos campos da prévia, confirmarDuplicado? }
+//
+// Tudo em UMA transação. O código vem de vw_proximo_codigo (nextval),
+// uma requisição POR PARCELA, de modo que dois usuários nunca pegam o mesmo.
+// Erro em qualquer ponto = ROLLBACK (jamais apagar por faixa de códigos, como o Access fazia).
+// ============================================================
+router.post('/gerar', autenticar, async (req, res) => {
+    const calc = calcularParcelas(req.body);
+    if (!calc.ok) return res.status(400).json({ sucesso: false, mensagem: calc.erros[0], erros: calc.erros });
+
+    const usuario = req.usuario?.nome || 'Sistema';
+    let info;
+    try {
+        info = await dadosDoLote(req.body);
+    } catch (error) {
+        return res.status(error.status || 500).json({ sucesso: false, mensagem: error.mensagem || 'Erro ao validar o lote' });
+    }
+
+    if (!(await gravacaoLiberada())) {
+        return res.status(423).json({
+            sucesso: false,
+            mensagem: 'Gravação bloqueada neste ambiente (CONTAS_LIBERAR_GRAVACAO). Nada foi gerado.',
+        });
+    }
+
+    // Duplicidade: mesmo cliente + mesma descrição + mesmo 1º vencimento
+    if (req.body.confirmarDuplicado !== true) {
+        // pega tanto o lote gerado por aqui ("01/12 - texto") quanto conta de outra
+        // origem com a descrição crua (ex.: mensalidade "ALLMAX_Embar: 573-I1")
+        const dup = await pool.query(`
+            SELECT "Codigo", to_char("Data_Conta", 'DD/MM/YYYY') AS data_conta
+            FROM public."Contas_Receber"
+            WHERE "Código_Cliente" = $1
+              AND "Data_Vencimento" = $2
+              AND ("Descrição" ILIKE '%' || $3 OR "Descrição" = $4)
+            ORDER BY "Codigo" LIMIT 1
+        `, [info.cliente.codigo, calc.parcelas[0].vencimento, ` - ${calc.entrada.descricao}`, calc.entrada.descricao]);
+        if (dup.rows.length) {
+            return res.status(409).json({
+                sucesso: false,
+                duplicado: true,
+                mensagem: `Já existe conta igual para este cliente (código ${dup.rows[0].Codigo}, gerada em ${dup.rows[0].data_conta}). Gerar assim mesmo?`,
+            });
+        }
+    }
+
+    const cliente = await pool.connect();
+    const dataConta = hojeBR();
+    const idGrupo = Number(req.usuario?.id_grupo) || 1;
+    let codigos = [];
+
+    try {
+        await cliente.query('BEGIN');
+
+        // 1) um nextval por parcela (o lote é identificado pelo código da 1ª)
+        for (let i = 0; i < calc.parcelas.length; i++) {
+            const r = await cliente.query('SELECT proximo_codigo FROM public.vw_proximo_codigo');
+            const cod = Number(r.rows[0].proximo_codigo);
+            if (!Number.isInteger(cod) || cod <= 0) throw new Error('vw_proximo_codigo devolveu um código inválido');
+            codigos.push(cod);
+        }
+        const lote = codigos[0];
+
+        // 2) grava as parcelas
+        const carimbo = `${agoraBR()} - ${usuario}`;
+        for (const [i, p] of calc.parcelas.entries()) {
+            const rastro = linhaRastro(calc, {
+                lote,
+                numero: p.numero,
+                empresa: info.contabilizacao.empresa,
+                centroCusto: info.contabilizacao.centroCusto,
+            });
+            let observacoes = `-----------------------\n${carimbo}\n${rastro}`;
+            if (calc.entrada.observacao) observacoes += `\n\n${calc.entrada.observacao}`;
+
+            await cliente.query(`
+                INSERT INTO public."Contas_Receber"
+                    ("Codigo", "CPF_CNPJ_CR", "Empresa", "Documento", "Descrição", "Código_Cliente",
+                     "Data_Conta", "Data_Vencimento", "Valor", "Centro_Custo", "Observações", "id_grupo")
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            `, [
+                codigos[i],
+                info.cliente.cpf || null,
+                info.contabilizacao.empresa,
+                String(codigos[i]),
+                p.descricao,
+                info.cliente.codigo,
+                dataConta,
+                p.vencimento,
+                p.valor,
+                info.contabilizacao.centroCusto,
+                observacoes,
+                idGrupo,
+            ]);
+        }
+
+        await cliente.query('COMMIT');
+
+        console.log(`✅ Lote ${lote}: ${calc.parcelas.length} parcela(s) para o cliente ${info.cliente.codigo} por ${usuario}`);
+        res.json({
+            sucesso: true,
+            mensagem: `${calc.parcelas.length} parcela(s) gerada(s).`,
+            lote,
+            codigos,
+            codigoInicial: codigos[0],
+            codigoFinal: codigos[codigos.length - 1],
+            qtdParcelas: calc.parcelas.length,
+            total: calc.total,
+            contabilizacao: info.contabilizacao,
+        });
+    } catch (error) {
+        await cliente.query('ROLLBACK').catch(() => {});
+        console.error('❌ Erro ao gerar parcelas:', error);
+
+        await alertarAdm(pool, textoAlertaGerarContas({
+            cliente: info.cliente.codigo,
+            nomeCliente: info.cliente.nome,
+            empresa: info.contabilizacao.empresa,
+            centroCusto: info.contabilizacao.centroCusto,
+            descricao: calc.entrada.descricao,
+            qtdParcelas: calc.parcelas.length,
+            valor: moedaBR(calc.base),
+            usuario,
+            erro: error.message || String(error),
+        }));
+
+        res.status(500).json({
+            sucesso: false,
+            mensagem: 'Erro ao gerar as parcelas. Nada foi gravado e o ADM foi avisado.',
+            erro: error.message,
+        });
+    } finally {
+        cliente.release();
+    }
+});
+
 export default router;
 
-// V.2611041017
+// V.2612031500
