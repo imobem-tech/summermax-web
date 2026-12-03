@@ -19,6 +19,7 @@
 import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { NOME_EMB } from '../db/nomeEmb.js';   // nome de exibição (sem nome -> modelo + cor)
+import { SALDO_ESTOQUE_SQL } from '../db/estoqueSaldo.js';   // saldo de estoque (abertas + fechadas)
 import { autenticar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
 import { sangriaDoVale, caixaHojeFechado } from './caixa.js';
@@ -297,14 +298,13 @@ function erroGravacao(res, erro, oque) {
     return res.status(500).json({ sucesso: false, mensagem: `Erro ao ${oque}. Nada foi gravado.` });
 }
 
-// Produtos para lançar (grupos do Access) com o estoque calculado como no Access (consulta 14-06)
+// Produtos para lançar (grupos do Access) com o estoque
+// V.2612031100: saldo de abertas + fechadas (db/estoqueSaldo.js); a consulta 14-06 do Access somava só as abertas
 // GET /api/comandas/produtos
 router.get('/produtos', autenticar, podeVer, async (req, res) => {
     try {
         const r = await pool.query(`
-            WITH est AS (
-                SELECT "Produto_Cod" AS cod, -sum("Quant_Prod") AS estoque
-                FROM public."P_BOAT_z_12_Comandas" WHERE "Título" = $1 GROUP BY 1)
+            WITH est AS (SELECT cod, saldo AS estoque FROM (${SALDO_ESTOQUE_SQL('$1')}) s)
             SELECT DISTINCT ON (p."Codigo") p."Codigo" AS codigo, p."descrição" AS descricao, p."Grupo" AS grupo, p."Sub_Grupo" AS sub_grupo,
                    p."Preço_Venda" AS preco, COALESCE(p."Inativo", false) AS inativo, p."Código_Fabricante" AS fabricante, e.estoque
             FROM public."Produto" p LEFT JOIN est e ON e.cod = p."Codigo"

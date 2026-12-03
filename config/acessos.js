@@ -49,6 +49,13 @@ export const CATALOGO = [
     // V.2612021800: marcador de pendências na tela inicial do Operacional (só leitura)
     { chave: 'op.pendencias', titulo: '⚠️ Pendências (hora motor ALLMAX)', apis: ['/api/pendencias'] },
     { chave: 'op.mensalidades', titulo: '📋 Orçamento de mensalidade', paginas: ['/mensalidades.html'], apis: ['/api/mensalidades'] },
+    // V.2612031100: painel de estoque (ver = saldos; alterar + ação = gravar)
+    // V.2612031230: entrada e saída viraram ações separadas (pedido do Ricardo, 03/12/2026)
+    { chave: 'op.estoque', titulo: '📦 Estoque', paginas: ['/estoque.html'], apis: ['/api/estoque'], acoes: [
+      { chave: 'op.estoque.entrada', titulo: '📥 Entrada de produtos' },
+      { chave: 'op.estoque.saida', titulo: '📤 Saída de produtos (sem venda)' },
+      { chave: 'op.estoque.ajuste', titulo: '⚖️ Contagem / ajuste de estoque' },
+    ] },
     { chave: 'op.os', titulo: '🛠️ Ordens de serviço', apis: ['/api/os', '/api/os/grupos'], acoes: [
       { chave: 'op.os.rotina', titulo: '🔁 Rotina: gerar OS' },
       { chave: 'op.os.fechar_lote', titulo: 'Fechar OS em lote' },
@@ -95,9 +102,9 @@ export function acessosPadrao(nivel) {
   const tudo = () => { MENUS.forEach((m) => { r[m.chave] = 'alterar'; }); ACOES.forEach((a) => { r[a.chave] = 'sim'; }); };
   if (NIVEIS_TOTAIS.includes(nivel) || nivel === 'ADMIN_EMPRESA') tudo();
   else if (nivel === 'OPERADOR') {
-    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas', 'op.mensalidades'].forEach((k) => { r[k] = 'alterar'; });
+    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas', 'op.mensalidades', 'op.estoque'].forEach((k) => { r[k] = 'alterar'; });
     r['op.pendencias'] = 'ver';
-    ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar'].forEach((k) => { r[k] = 'sim'; });
+    ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar', 'op.estoque.entrada', 'op.estoque.saida'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
     ['fin.contas_receber', 'fin.extrato', 'fin.gestao'].forEach((k) => { r[k] = 'alterar'; });

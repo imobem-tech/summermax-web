@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estoque - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/estoque.css?v=2612031100">
+</head>
+<body>
+    <script>if (/[?&]embed=op(&|$)/.test(location.search)) document.body.classList.add('es-embed');</script>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/estoque.html" class="menu-item active">📦 Estoque</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/saidas.html" class="menu-item">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content es-content">
+            <div class="es-topo">
+                <h2>📦 Estoque</h2>
+                <p class="subtitle">Saldos da conveniência (local CTG), entrada de mercadoria, saídas e contagem</p>
+            </div>
+            <div id="esAviso"></div>
+
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="saldos" role="tab">📦 Saldos</button>
+                <button class="aba" data-aba="entrada" role="tab" data-so-entrada>📥 Entrada</button>
+                <button class="aba" data-aba="saida" role="tab" data-so-saida>📤 Saída</button>
+                <button class="aba" data-aba="contagem" role="tab" data-so-ajuste>⚖️ Contagem</button>
+            </div>
+
+            <!-- 📦 SALDOS -->
+            <section id="abaSaldos" class="es-painel">
+                <div class="es-filtros">
+                    <input type="search" id="sBusca" class="campo" placeholder="Buscar produto, código ou código de barras" autocomplete="off">
+                    <select id="sGrupo" class="campo"></select>
+                    <label><input type="checkbox" id="sAlerta"> só abaixo do mínimo ou negativos</label>
+                    <label><input type="checkbox" id="sInativos"> mostrar inativos</label>
+                </div>
+                <div id="sResumo" class="es-resumo"></div>
+                <div class="es-tabela-caixa"><table class="es-tabela" id="sTabela"></table></div>
+                <div id="sHist" class="es-cartao" hidden></div>
+            </section>
+
+            <!-- 📥 ENTRADA -->
+            <section id="abaEntrada" class="es-painel" hidden>
+                <div class="es-cartao">
+                    <h3>📥 Entrada de mercadoria</h3>
+                    <div class="es-picker">
+                        <input type="search" id="eBusca" class="campo" placeholder="Digite o nome, código ou código de barras do produto e escolha na lista" autocomplete="off">
+                        <ul id="eLista" class="es-lista" hidden></ul>
+                    </div>
+                    <table class="es-tabela es-itens" id="eItens"></table>
+                    <div class="es-linha">
+                        <label class="es-campo"><small>Observação (opcional: fornecedor, nota)</small><input type="text" id="eObs" class="campo" maxlength="150"></label>
+                    </div>
+                    <div class="es-botoes"><span id="eMsg" class="es-msg"></span><button class="btn btn-pri" id="eGravar" disabled>Gravar entrada</button></div>
+                </div>
+            </section>
+
+            <!-- 📤 SAÍDA -->
+            <section id="abaSaida" class="es-painel" hidden>
+                <div class="es-cartao">
+                    <h3>📤 Saída sem venda</h3>
+                    <p class="es-dica">Para perda, produto vencido, consumo interno ou cortesia. Venda continua sendo lançada na comanda ou no PDV.</p>
+                    <div class="es-picker">
+                        <input type="search" id="xBusca" class="campo" placeholder="Digite o nome, código ou código de barras do produto e escolha na lista" autocomplete="off">
+                        <ul id="xLista" class="es-lista" hidden></ul>
+                    </div>
+                    <table class="es-tabela es-itens" id="xItens"></table>
+                    <div class="es-linha">
+                        <label class="es-campo"><small>Motivo</small><select id="xMotivo" class="campo"></select></label>
+                        <label class="es-campo es-cresce"><small>Observação</small><input type="text" id="xObs" class="campo" maxlength="150"></label>
+                    </div>
+                    <div class="es-botoes"><span id="xMsg" class="es-msg"></span><button class="btn btn-pri" id="xGravar" disabled>Gravar saída</button></div>
+                </div>
+            </section>
+
+            <!-- ⚖️ CONTAGEM -->
+            <section id="abaContagem" class="es-painel" hidden>
+                <div class="es-aviso info">
+                    Digite a quantidade que <b>está na prateleira</b>. Ao gravar, o sistema lança a diferença como <b>ESTOQUE AJUSTE</b>.
+                    Produto em branco não muda. A conta é refeita com o saldo do momento da gravação, então evite vender os produtos enquanto conta.
+                    O que você digitar fica guardado neste navegador até gravar.
+                </div>
+                <div class="es-filtros">
+                    <input type="search" id="cBusca" class="campo" placeholder="Filtrar produto" autocomplete="off">
+                    <select id="cGrupo" class="campo"></select>
+                    <label><input type="checkbox" id="cSoPreench"> só os preenchidos</label>
+                </div>
+                <div class="es-tabela-caixa"><table class="es-tabela" id="cTabela"></table></div>
+                <div class="es-linha">
+                    <label class="es-campo es-cresce"><small>Observação (opcional)</small><input type="text" id="cObs" class="campo" maxlength="100" placeholder="ex.: contagem geral de dezembro"></label>
+                </div>
+                <div class="es-botoes"><span id="cMsg" class="es-msg"></span>
+                    <button class="btn btn-sec" id="cLimpar">Limpar o que digitei</button>
+                    <button class="btn btn-pri" id="cGravar" disabled>Gravar contagem</button></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/js/estoque.js?v=2612031230"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+</html>

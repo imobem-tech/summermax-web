@@ -105,7 +105,7 @@ function desenharPendencias() {
         : '<div class="op-cli-msg">✅ Nenhuma pendência.</div>');
 }
 function abrirPendencias() {
-    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas', 'modalMens'].forEach((m) => { if ($(m)) $(m).hidden = true; });
+    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas', 'modalMens', 'modalEstoque'].forEach((m) => { if ($(m)) $(m).hidden = true; });
     $('modalPend').hidden = false;
     desenharPendencias();
     carregarPendencias();
@@ -1613,6 +1613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ligarPDV();
     ligarJanelaSaidas();
     if ($('blocoMensalidade')) ligarJanelaMens();
+    if ($('blocoEstoque')) ligarJanelaEstoque();
     ligarPendencias();
     ligarIdeias();
     ligarRotinaOS();
@@ -3044,6 +3045,21 @@ function ligarJanelaMens() {
     if (location.hash === '#mensalidade') abrirMensalidade();
 }
 
+// ---------- 📦 Estoque — V.2612031100
+// Mostra a tela /estoque.html no modo embutido (?embed=op). O que aparece depende do acesso (op.estoque e op.estoque.ajuste).
+function abrirEstoque() {
+    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas', 'modalMens'].forEach((m) => { if ($(m)) $(m).hidden = true; });
+    $('modalEstoque').hidden = false;
+    if (!/estoque\.html/.test($('esQuadro').src)) $('esQuadro').src = '/estoque.html?embed=op';   // mantém a contagem que está sendo digitada
+}
+const fecharEstoque = () => { $('modalEstoque').hidden = true; cmd.prods = null; };   // o estoque pode ter mudado: a lista de produtos da comanda recarrega
+function ligarJanelaEstoque() {
+    $('blocoEstoque').addEventListener('click', (ev) => { ev.preventDefault(); abrirEstoque(); });
+    $('modalEstoque').addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar]')) fecharEstoque(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('modalEstoque').hidden) fecharEstoque(); });
+    if (location.hash === '#estoque') abrirEstoque();
+}
+
 // ============================================================
 // ⛽ ABASTECIMENTO — V.2612011800
 // Abre a OS (fica ABERTA), dá saída no combustível e lança "Abastecimento <tipo>" na comanda
@@ -3959,7 +3975,7 @@ function ligarNovaEmb() {
 // 🔐 Esconde os quadros e números da tela principal que o usuário não pode ver (V.2612021500)
 function aplicarAcessosTela() {
     const por = { '#saidas': 'op.saidas', '#retornos': 'op.saidas', '#comandas': 'op.comandas', '#clientes': 'op.clientes', '#caixa': 'op.caixa',
-                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os', '#mensalidade': 'op.mensalidades', '#pendencias': 'op.pendencias' };
+                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os', '#mensalidade': 'op.mensalidades', '#pendencias': 'op.pendencias', '#estoque': 'op.estoque' };
     document.querySelectorAll('.op-bloco, .op-num').forEach((a) => {
         const k = por[a.getAttribute('href')];
         if (k && !pd(k)) a.remove();

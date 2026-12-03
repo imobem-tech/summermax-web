@@ -26,6 +26,7 @@ import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (cód
 import produtosRoutes from './routes/produtos.js';
 import mensalidadesRoutes from './routes/mensalidades.js';   // 📋 tabela de mensalidades e orçamento
 import pendenciasRoutes from './routes/pendencias.js';   // ⚠️ pendências do Operacional (hora motor ALLMAX)
+import estoqueRoutes from './routes/estoque.js';   // 📦 estoque: saldos, entrada, saída e contagem
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -106,6 +107,9 @@ app.use('/api/mensalidades', mensalidadesRoutes);
 // ⚠️ Pendências do Operacional (só leitura)
 app.use('/api/pendencias', pendenciasRoutes);
 
+// 📦 Estoque: saldos, entrada, saída e contagem
+app.use('/api/estoque', estoqueRoutes);
+
 // ===== ACESSO OPERACIONAL (funcionários) =====
 // API de comandas (consultar, lançar, receber, vale, baixa em folha)
 app.use('/api/comandas', comandasRoutes);
@@ -141,6 +145,11 @@ app.get('/operacional.html', autenticarHTML, (req, res) => {
 // Produtos - área de trabalho de preços (PROTEGIDO)
 app.get('/produtos.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'produtos.html'));
+});
+
+// 📦 Estoque (PROTEGIDO)
+app.get('/estoque.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'estoque.html'));
 });
 
 // 📋 Mensalidades: tabela de preços e orçamento (PROTEGIDO)
