@@ -1,0 +1,48 @@
+/* 📺 Painel TV — V.2612061300. Tudo em rem, e o rem acompanha a largura da tela:
+   na Fire TV (página com ~960 px de largura) cabe o mesmo tanto que num monitor Full HD. */
+html { font-size: 0.95vw; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif; background: #EEF2F6; color: #1B2733;
+    height: 100vh; overflow: hidden; display: flex; flex-direction: column; cursor: none;
+}
+.tv-topo { display: flex; align-items: center; gap: 1.2rem; padding: .6rem 1.2rem; background: #12324F; color: #fff; }
+.tv-tit { font-size: 1.6rem; font-weight: 700; white-space: nowrap; }
+.tv-tit span { font-size: 1.1rem; font-weight: 400; opacity: .8; margin-left: .4rem; text-transform: capitalize; }
+.tv-pilulas { display: flex; gap: .5rem; flex-wrap: wrap; flex: 1; }
+.tv-pil { background: rgba(255, 255, 255, .14); border-radius: 1rem; padding: .2rem .8rem; font-size: 1rem; white-space: nowrap; }
+.tv-pil.atrasada { background: #C62828; font-weight: 700; }
+.tv-pil.ok { background: #2E7D32; }
+.tv-pil.agua { background: #1565C0; }
+.tv-hora { font-size: 2.6rem; font-weight: 700; letter-spacing: .05rem; }
+
+.tv-colunas { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: .8rem; padding: .8rem; min-height: 0; }
+.tv-col { display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: .6rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.tv-col h2 { font-size: 1.25rem; padding: .5rem .8rem; border-bottom: 2px solid #E3E8EE; display: flex; align-items: baseline; gap: .5rem; }
+.tv-col h2 small { font-size: .85rem; font-weight: 400; color: #6B7785; }
+.tv-col h2 b { margin-left: auto; background: #12324F; color: #fff; border-radius: 1rem; padding: 0 .6rem; font-size: 1rem; }
+.tv-lista { flex: 1; overflow: hidden; padding: .3rem .5rem; }
+
+.tv-item { border-left: .3rem solid #B0BEC5; padding: .3rem .5rem; margin: .25rem 0; border-radius: .3rem; background: #F7F9FB; }
+.tv-item.atrasada { border-left-color: #C62828; background: #FFF4F4; }
+.tv-item.breve { border-left-color: #EF8F00; background: #FFF8EC; }
+.tv-item.pronta { border-left-color: #2E7D32; }
+.tv-item.volta { border-left-color: #2E7D32; }
+.tv-l1 { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; white-space: nowrap; overflow: hidden; }
+.tv-h { font-weight: 700; font-size: 1.2rem; min-width: 3.4rem; }
+.tv-pb { background: #37474F; color: #fff; border-radius: .3rem; padding: 0 .35rem; font-size: .85rem; font-weight: 700; }
+.tv-emb { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.tv-tipo { color: #6B7785; font-size: .85rem; }
+.tv-tags { margin-left: auto; display: flex; gap: .3rem; }
+.tv-tag { font-size: .8rem; border-radius: .8rem; padding: .05rem .5rem; background: #ECEFF1; color: #37474F; }
+.tv-tag.atrasada { background: #FDE2E2; color: #B71C1C; font-weight: 700; }
+.tv-tag.breve { background: #FFE9C7; color: #8A4B00; font-weight: 700; }
+.tv-tag.ok { background: #DDF2E1; color: #1B5E20; }
+.tv-tag.prep { background: #E3EEFB; color: #0D47A1; }
+.tv-tag.agua { background: #E1EEFB; color: #0D47A1; }
+.tv-tag.abast { background: #FFF3C4; color: #6D4C00; }
+.tv-l2 { font-size: .9rem; color: #455A64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 3.85rem; }
+.tv-sep { font-size: .9rem; font-weight: 700; color: #6B7785; margin: .5rem .2rem .1rem; text-transform: uppercase; letter-spacing: .05rem; }
+.tv-vazio { color: #8A96A3; font-size: 1rem; padding: 1rem .5rem; }
+.tv-rodape { font-size: .8rem; color: #6B7785; padding: 0 1rem .3rem; text-align: right; }
+.tv-rodape.erro { color: #C62828; font-weight: 700; }

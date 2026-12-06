@@ -35,6 +35,7 @@ export const CATALOGO = [
     { chave: 'op.clientes', titulo: '👥 Clientes (janela)', apis: ['/api/clientes'] },
     { chave: 'op.comandas', titulo: '🧾 Comandas', paginas: ['/comandas.html'], apis: ['/api/comandas'], acoes: [
       { chave: 'op.comandas.folha', titulo: 'Baixa em folha (funcionários)' },
+      { chave: 'op.comandas.cancelar_anteriores', titulo: 'Cancelar produto lançado em dias anteriores' },   // V.2612062300 (no mesmo dia, basta "alterar")
     ] },
     { chave: 'op.pdv', titulo: '🛒 PDV (venda de balcão)', apis: ['/api/comandas/pdv'] },
     { chave: 'op.caixa', titulo: '💰 Caixa', apis: ['/api/caixa'], acoes: [
@@ -61,7 +62,7 @@ export const CATALOGO = [
       { chave: 'op.os.fechar_lote', titulo: 'Fechar OS em lote' },
     ] },
     { chave: 'op.abastecimento', titulo: '⛽ Abastecimento', apis: ['/api/os/abastecimento', '/api/os/combustiveis', '/api/os/grupos'] },
-    { chave: 'op.saidas', titulo: '⚓ Saídas do dia e retornos', paginas: ['/saidas.html'], apis: ['/api/saidas', '/api/os/grupos'], acoes: [
+    { chave: 'op.saidas', titulo: '⚓ Saídas do dia e retornos', paginas: ['/saidas.html', '/painel-tv.html'], apis: ['/api/saidas', '/api/os/grupos'], acoes: [
       { chave: 'op.saidas.agendar', titulo: 'Agendar saída' },
       { chave: 'op.saidas.liberar_atraso', titulo: 'Liberar agendamento de quem tem conta atrasada' },
     ] },
@@ -72,6 +73,10 @@ export const CATALOGO = [
     { chave: 'fin.contas_receber', titulo: '💰 Contas a Receber', paginas: ['/contas-receber.html'], apis: ['/api/contas'] },
     { chave: 'fin.extrato', titulo: '📊 Extrato Bancário', paginas: ['/extrato-bancario.html'], apis: ['/api/banco'] },
     { chave: 'fin.gestao', titulo: '💵 Gestão Financeira', paginas: ['/gestao-financeira.html'], apis: ['/api/banco'] },
+  ] },
+  // V.2612061800: RH (escala de funcionários), só no administrativo
+  { grupo: 'RH', itens: [
+    { chave: 'rh.escala', titulo: '📅 Escala de funcionários (RH)', paginas: ['/rh.html'], apis: ['/api/rh'] },
   ] },
   { grupo: 'Configurações', itens: [
     { chave: 'cfg.usuarios', titulo: '👤 Usuários e acessos', paginas: ['/usuarios.html'], apis: ['/api/usuarios'] },

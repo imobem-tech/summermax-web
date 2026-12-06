@@ -948,13 +948,26 @@ async function carregarComandasCliente(codigo) {
 }
 
 // Itens: um por linha ou agrupados por produto (pagamentos sempre um por linha, no fim)
+// ---------- Cancelar produto (estorno) — V.2612062300 (pedido do Ricardo, 06/12/2026)
+// Mesmo dia: quem lança na comanda. Dias anteriores: ação op.comandas.cancelar_anteriores. O servidor confere tudo de novo.
+const colCancelar = () => !cmd.agrupar && pd('op.comandas', 'alterar');
+const idCancelado = (l) => { const m = /^CANCELADO item (\d+)\b/.exec(l.obs || ''); return m ? Number(m[1]) : null; };
+function podeCancelarItem(l, cancelados) {
+    const cli = cmd.ficha?.cliente;
+    return colCancelar() && !l.pagamento && l.total > 0 && l.quant > 0 && !l.os && !/^\s*vale/i.test(l.obs || '')
+        && !cancelados.has(l.id) && cli && cli.codigo !== 3651 && cli.tipo !== 'estoque'
+        && (String(l.data || '').slice(0, 10) === hojeISO() || pd('op.comandas.cancelar_anteriores', 'sim'));
+}
 function linhasComanda(linhas) {
-    const pgto = (l) => `<tr class="op-cmd-pgto"><td>${fmtDataHora(l.data)}</td><td>💳 Pagamento${l.forma ? ' — ' + esc(nomeForma(l.forma)) : ''}</td><td></td><td></td><td class="num">${fmtBRL(l.total)}</td></tr>`;
+    const extra = colCancelar() ? '<td></td>' : '';
+    const pgto = (l) => `<tr class="op-cmd-pgto"><td>${fmtDataHora(l.data)}</td><td>💳 Pagamento${l.forma ? ' — ' + esc(nomeForma(l.forma)) : ''}</td><td></td><td></td><td class="num">${fmtBRL(l.total)}</td>${extra}</tr>`;
     if (!cmd.agrupar) {
-        return linhas.map((l) => (l.pagamento ? pgto(l) : `<tr class="${l.total < 0 ? 'op-cmd-cred' : ''}">
+        const cancelados = new Set(linhas.map(idCancelado).filter((x) => x !== null));
+        return linhas.map((l) => (l.pagamento ? pgto(l) : `<tr class="${cancelados.has(l.id) ? 'op-cmd-cancelado' : l.total < 0 ? 'op-cmd-cred' : ''}">
             <td>${fmtDataHora(l.data)}</td>
-            <td>${esc(l.descricao || '(sem descrição)')}${l.obs ? `<small>${esc(l.obs)}</small>` : ''}</td>
-            <td class="num">${fmtQtd(l.quant)}</td><td class="num">${fmtBRL(l.unit)}</td><td class="num">${fmtBRL(l.total)}</td></tr>`)).join('');
+            <td>${esc(l.descricao || '(sem descrição)')}${cancelados.has(l.id) ? ' <span class="op-cmd-tag-canc">cancelado</span>' : ''}${l.obs ? `<small>${esc(l.obs)}</small>` : ''}</td>
+            <td class="num">${fmtQtd(l.quant)}</td><td class="num">${fmtBRL(l.unit)}</td><td class="num">${fmtBRL(l.total)}</td>
+            ${colCancelar() ? `<td class="op-cmd-x-col">${podeCancelarItem(l, cancelados) ? `<button type="button" class="op-cmd-x" data-cancelar-item="${l.id}" title="Cancelar este produto">✖</button>` : ''}</td>` : ''}</tr>`)).join('');
     }
     const grupos = new Map();
     for (const l of linhas.filter((x) => !x.pagamento)) {
@@ -965,7 +978,8 @@ function linhasComanda(linhas) {
         if (l.unit !== null && l.unit !== undefined) g.unit.add(arred(l.unit));
         if (l.data) g.datas.push(l.data);
     }
-    const itens = [...grupos.values()].sort((a, b) => b.total - a.total).map((g) => {
+    const ultimoLanc = (g) => g.datas.reduce((m, d) => (d > m ? d : m), '');   // item lançado por último primeiro (pedido do Ricardo, 06/12/2026)
+    const itens = [...grupos.values()].sort((a, b) => ultimoLanc(b).localeCompare(ultimoLanc(a)) || b.total - a.total).map((g) => {
         g.datas.sort();
         const ini = fmtData(g.datas[0]), fim = fmtData(g.datas[g.datas.length - 1]);
         const precos = [...g.unit].sort((a, b) => a - b);
@@ -977,7 +991,7 @@ function linhasComanda(linhas) {
     }).join('');
     return itens + linhas.filter((l) => l.pagamento).map(pgto).join('');
 }
-const cabecalhoComanda = () => `<thead><tr><th>${cmd.agrupar ? 'Lançamentos' : 'Data'}</th><th>Produto</th><th class="num">Qtd</th><th class="num">Unit.</th><th class="num">Total</th></tr></thead>`;
+const cabecalhoComanda = () => `<thead><tr><th>${cmd.agrupar ? 'Lançamentos' : 'Data'}</th><th>Produto</th><th class="num">Qtd</th><th class="num">Unit.</th><th class="num">Total</th>${colCancelar() ? '<th></th>' : ''}</tr></thead>`;
 function totaisComanda(linhas) {
     const consumo = arred(linhas.filter((l) => !l.pagamento).reduce((s, l) => s + (l.total || 0), 0));
     const pago = arred(-linhas.filter((l) => l.pagamento).reduce((s, l) => s + (l.total || 0), 0));
@@ -1300,6 +1314,26 @@ async function gravarRecebimento() {
     }
 }
 
+async function cancelarItem(btn) {
+    const id = Number(btn.dataset.cancelarItem);
+    const l = cmd.ficha.abertas.flatMap((k) => k.linhas).find((x) => x.id === id);
+    if (!l) return;
+    const motivo = window.prompt(`Cancelar ${fmtQtd(l.quant)} × ${l.descricao} (${fmtBRL(l.total)})?
+
+Entra um estorno na comanda e o produto volta para o estoque.
+Informe o motivo:`, '');
+    if (motivo === null) return;
+    if (motivo.replace(/\s/g, '').length < 3) { msgComandas('❌ Informe o motivo do cancelamento. Nada foi feito.', true); return; }
+    btn.disabled = true;
+    try {
+        const d = await postar('/api/comandas/cancelar-item', { cliente: cmd.codigo, id, motivo });
+        await recarregarDepoisDeGravar();
+        msgComandas(`✅ Cancelado: ${d.descricao} (${fmtBRL(d.total)}) na comanda ${d.comanda}.`);
+    } catch (e) {
+        btn.disabled = false;
+        msgComandas('❌ ' + e.message, true);
+    }
+}
 async function fecharComandaZerada(btn) {
     const comanda = btn.dataset.fecharZerada;
     if (!window.confirm(`Fechar a comanda ${comanda}?\nO saldo está zerado: nada será lançado no caixa.`)) return;
@@ -1486,6 +1520,7 @@ function ligarJanelaComandas() {
         if (ev.target.closest('[data-fechar-painel]')) fecharPainel();
         else if (ev.target.closest('#cmdVoltar')) voltarCmd();
         else if (ev.target.closest('#cmdFechTit')) { cmd.verFechadas = !cmd.verFechadas; desenharComandasCliente(); }
+        else if (ev.target.closest('[data-cancelar-item]')) cancelarItem(ev.target.closest('[data-cancelar-item]'));
         else if (ev.target.closest('[data-fechar-zerada]')) fecharComandaZerada(ev.target.closest('[data-fechar-zerada]'));
         else if (ev.target.closest('#vlGravar')) gravarVale();
         else if (ev.target.closest('#fdGravar')) gravarFolhaPainel();

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escala (RH) - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/rh.css?v=2612062100">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar Menu -->
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/estoque.html" class="menu-item">📦 Estoque</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">RH</div>
+                <a href="/rh.html" class="menu-item active">📅 Escala</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content rh-content">
+            <div class="rh-topo">
+                <h2>📅 Escala de funcionários</h2>
+                <p class="subtitle">Funcionários do cadastro de produtos (REC/ATIVIDADE PART.), por local e setor</p>
+            </div>
+            <div id="rhAviso"></div>
+
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="escala" role="tab">📅 Escala</button>
+                <button class="aba" data-aba="funcs" role="tab">👷 Funcionários</button>
+                <button class="aba" data-aba="afast" role="tab">🏖️ Férias e afastamentos</button>
+            </div>
+
+            <!-- 📅 ESCALA -->
+            <section id="abaEscala" class="rh-painel">
+                <div class="rh-barra">
+                    <div class="rh-mes">
+                        <button class="btn btn-sec rh-mini" id="mAnt" title="Mês anterior">‹</button>
+                        <strong id="mTitulo"></strong>
+                        <button class="btn btn-sec rh-mini" id="mProx" title="Próximo mês">›</button>
+                        <button class="btn btn-sec rh-mini" id="mHoje">Hoje</button>
+                    </div>
+                    <select id="fLocal" class="campo"><option value="">Todos os locais</option></select>
+                    <select id="fSetor" class="campo"><option value="">Todos os setores</option></select>
+                    <div class="rh-vistas" role="group">
+                        <button class="rh-vista active" data-vista="cal">📆 Calendário</button>
+                        <button class="rh-vista" data-vista="tab">📋 Tabela</button>
+                    </div>
+                    <span class="rh-espaco"></span>
+                    <button class="btn btn-sec" id="bSortear" data-so-alterar>🎲 Sortear escala</button>
+                    <button class="btn btn-sec" id="bImprimir">🖨️ Imprimir</button>
+                    <button class="btn btn-sec" id="bWpp">📲 Texto WhatsApp</button>
+                </div>
+                <div id="impTitulo" class="rh-so-impressao"></div>
+                <!-- 📆 calendário -->
+                <div id="vistaCal">
+                    <div class="rh-pessoas" id="calPessoas"></div>
+                    <div class="rh-cal" id="cal"></div>
+                </div>
+                <!-- 📋 tabela -->
+                <div id="vistaTab" hidden>
+                <div class="rh-legenda">
+                    <span><i class="c trabalho"></i>Trabalha</span><span><i class="c folga"></i>Folga</span>
+                    <span><i class="c afast"></i>Férias / afastamento</span><span><i class="c sem"></i>Sem padrão</span>
+                    <span><i class="c aj"></i>Ajuste do dia</span>
+                    <span class="rh-dica" id="dicaClique">Clique num dia para ajustar.</span>
+                </div>
+                <div class="rh-grade-caixa"><table class="rh-grade" id="grade"></table></div>
+                </div>
+            </section>
+
+            <!-- 👷 FUNCIONÁRIOS -->
+            <section id="abaFuncs" class="rh-painel" hidden>
+                <p class="rh-dica">Setor e local ficam gravados no cadastro do produto do funcionário. Para incluir ou tirar alguém, cadastre ou inative o produto <b>REC/ATIVIDADE PART.</b> em Produtos.
+                    Quem não deve aparecer na escala (ex.: TEMP), marque o padrão <b>Fora da escala</b>.</p>
+                <div class="rh-tabela-caixa"><table class="rh-tabela" id="tFuncs"></table></div>
+            </section>
+
+            <!-- 🏖️ AFASTAMENTOS -->
+            <section id="abaAfast" class="rh-painel" hidden>
+                <div class="rh-cartao" id="afNovo">
+                    <h3>➕ Novo afastamento</h3>
+                    <div class="rh-linha">
+                        <label class="rh-campo"><small>Funcionário</small><select id="aFunc" class="campo"></select></label>
+                        <label class="rh-campo"><small>Tipo</small><select id="aTipo" class="campo"></select></label>
+                        <label class="rh-campo"><small>De</small><input type="date" id="aIni" class="campo"></label>
+                        <label class="rh-campo"><small>Até (inclusive)</small><input type="date" id="aFim" class="campo"></label>
+                        <label class="rh-campo rh-cresce"><small>Observação</small><input type="text" id="aObs" class="campo" maxlength="200"></label>
+                    </div>
+                    <div class="rh-botoes"><span id="aMsg" class="rh-msg"></span><button class="btn btn-pri" id="aGravar">Gravar afastamento</button></div>
+                </div>
+                <div class="rh-filtros"><label><input type="checkbox" id="aTodos"> mostrar também os que já terminaram</label></div>
+                <div class="rh-tabela-caixa"><table class="rh-tabela" id="tAfast"></table></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 📆 resumo de um dia (calendário) -->
+    <dialog id="dlgResumo" class="rh-dlg">
+        <form method="dialog">
+            <h3 id="rTitulo"></h3>
+            <div id="rCorpo"></div>
+            <div class="rh-botoes"><span class="rh-msg rh-dica" id="rDica">Clique num nome para ajustar o dia ou trocar a folga.</span>
+                <button type="button" class="btn btn-sec" id="rFechar">Fechar</button></div>
+        </form>
+    </dialog>
+
+    <!-- ✏️ ajuste de um dia -->
+    <dialog id="dlgDia" class="rh-dlg">
+        <form method="dialog" id="fDia">
+            <h3 id="dTitulo"></h3>
+            <p class="rh-dica" id="dPadrao"></p>
+            <div class="rh-opcoes">
+                <label><input type="radio" name="dSit" value="trabalho"> Trabalha</label>
+                <label><input type="radio" name="dSit" value="folga"> Folga</label>
+                <label><input type="radio" name="dSit" value="padrao"> Voltar ao padrão</label>
+            </div>
+            <div class="rh-linha" id="dHoras">
+                <label class="rh-campo rh-curto"><small>Entrada</small><input type="time" id="dIni" class="campo"></label>
+                <label class="rh-campo rh-curto"><small>Saída</small><input type="time" id="dFim" class="campo"></label>
+            </div>
+            <label class="rh-campo"><small>Motivo / observação</small><input type="text" id="dObs" class="campo" maxlength="200" placeholder="ex.: dobra por evento"></label>
+            <div class="rh-botoes"><span id="dMsg" class="rh-msg"></span>
+                <button type="button" class="btn btn-sec" id="dCancelar">Cancelar</button>
+                <button type="button" class="btn btn-pri" id="dGravar">Gravar</button></div>
+            <div class="rh-troca">
+                <h4>🔁 Trocar a folga desta semana com outro funcionário</h4>
+                <p class="rh-dica" id="tSemana"></p>
+                <div class="rh-linha">
+                    <label class="rh-campo rh-cresce"><small>Trocar com</small><select id="tCom" class="campo"></select></label>
+                    <button type="button" class="btn btn-sec" id="tTrocar">🔁 Trocar folga</button>
+                </div>
+                <span id="tMsg" class="rh-msg"></span>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- 👷 cadastro e padrão do funcionário -->
+    <dialog id="dlgFunc" class="rh-dlg">
+        <form method="dialog">
+            <h3 id="fTitulo"></h3>
+            <div class="rh-linha">
+                <label class="rh-campo"><small>Local</small><select id="fuLocal" class="campo"></select></label>
+                <label class="rh-campo"><small>Setor</small><select id="fuSetor" class="campo"></select></label>
+            </div>
+            <label class="rh-check"><input type="checkbox" id="fuMudaPadrao"> Definir / mudar o padrão da escala</label>
+            <div id="fuPadrao" hidden>
+                <div class="rh-opcoes">
+                    <label><input type="radio" name="fuModelo" value="rodizio" checked> Rodízio 5x2: segunda + 1 domingo/mês + 2ª folga (alternada ou fixa)</label>
+                    <label><input type="radio" name="fuModelo" value="semanal"> Folga fixa na semana (6x1, 5x2…)</label>
+                    <label><input type="radio" name="fuModelo" value="ciclo"> Ciclo (12x36, 4x2…)</label>
+                    <label><input type="radio" name="fuModelo" value="fora"> Fora da escala</label>
+                </div>
+                <div id="fuRodizio" class="rh-linha">
+                    <label class="rh-campo"><small>Domingo de folga no mês</small><select id="fuDom" class="campo">
+                        <option value="1">1º domingo</option><option value="2">2º domingo</option><option value="3">3º domingo</option><option value="4">4º domingo</option><option value="5">5º domingo</option></select></label>
+                    <label class="rh-campo"><small>2ª folga (semanas sem domingo)</small><select id="fuPrimeira" class="campo"><option value="ter">alterna, começando na terça</option><option value="qua">alterna, começando na quarta</option><option value="so_ter">fixa na terça</option><option value="so_qua">fixa na quarta</option><option value="so_qui">fixa na quinta</option><option value="so_sex">fixa na sexta</option><option value="so_sab">fixa no sábado</option></select></label>
+                </div>
+                <div id="fuSemanal" class="rh-semana"></div>
+                <div id="fuCiclo" class="rh-linha" hidden>
+                    <label class="rh-campo rh-curto"><small>Trabalha (dias)</small><input type="number" id="fuTrab" class="campo" min="1" max="30" value="1"></label>
+                    <label class="rh-campo rh-curto"><small>Folga (dias)</small><input type="number" id="fuFolga" class="campo" min="1" max="30" value="1"></label>
+                    <label class="rh-campo"><small>1º dia de trabalho do ciclo</small><input type="date" id="fuInicio" class="campo"></label>
+                </div>
+                <div class="rh-linha" id="fuHoras">
+                    <label class="rh-campo rh-curto"><small>Entrada</small><input type="time" id="fuIni" class="campo"></label>
+                    <label class="rh-campo rh-curto"><small>Saída</small><input type="time" id="fuFim" class="campo"></label>
+                    <label class="rh-campo"><small>Vale a partir de</small><input type="date" id="fuDesde" class="campo"></label>
+                </div>
+                <p class="rh-dica">O padrão novo vale da data escolhida em diante; os dias anteriores continuam com o padrão antigo. Ajustes de dias e afastamentos continuam valendo.</p>
+            </div>
+            <div id="fuHist" class="rh-hist"></div>
+            <div class="rh-botoes"><span id="fuMsg" class="rh-msg"></span>
+                <button type="button" class="btn btn-sec" id="fuCancelar">Cancelar</button>
+                <button type="button" class="btn btn-pri" id="fuGravar">Gravar</button></div>
+        </form>
+    </dialog>
+
+    <!-- 🎲 sorteio do rodízio -->
+    <dialog id="dlgSorteio" class="rh-dlg rh-dlg-larga">
+        <form method="dialog">
+            <h3>🎲 Sortear a escala (rodízio 5x2)</h3>
+            <p class="rh-dica">Todos folgam na <b>segunda</b>. Cada um tem <b>1 domingo por mês</b> (folga domingo + segunda) e, nas outras semanas, a 2ª folga <b>alterna terça e quarta</b>.
+                O sorteio é feito dentro de cada local e setor e vale do dia 1º do mês em diante, com a mesma posição de domingo nos meses seguintes.
+                Nada é gravado até você clicar em <b>Gravar</b>.</p>
+            <div class="rh-linha">
+                <label class="rh-campo"><small>A partir do mês</small><input type="month" id="sMes" class="campo"></label>
+                <label class="rh-campo rh-curto"><small>Entrada (padrão)</small><input type="time" id="sIni" class="campo"></label>
+                <label class="rh-campo rh-curto"><small>Saída (padrão)</small><input type="time" id="sFim" class="campo"></label>
+                <button type="button" class="btn btn-sec" id="sSortear">🎲 Sortear</button>
+            </div>
+            <p class="rh-dica">O horário só é usado para quem ainda não tem horário cadastrado.</p>
+            <div id="sResultado"></div>
+            <div class="rh-botoes"><span id="sMsg" class="rh-msg"></span>
+                <button type="button" class="btn btn-sec" id="sFechar">Fechar</button>
+                <button type="button" class="btn btn-pri" id="sGravar" disabled>Gravar este sorteio</button></div>
+        </form>
+    </dialog>
+
+    <!-- 📲 texto para o WhatsApp -->
+    <dialog id="dlgWpp" class="rh-dlg rh-dlg-larga">
+        <form method="dialog">
+            <h3>📲 Escala em texto (WhatsApp)</h3>
+            <div class="rh-linha">
+                <label class="rh-campo"><small>De</small><input type="date" id="wDe" class="campo"></label>
+                <label class="rh-campo"><small>Até</small><input type="date" id="wAte" class="campo"></label>
+                <label class="rh-campo"><small>Local</small><select id="wLocal" class="campo"></select></label>
+                <label class="rh-check rh-fim"><input type="checkbox" id="wFolgas" checked> listar quem folga</label>
+            </div>
+            <textarea id="wTexto" class="campo rh-texto" rows="16" readonly></textarea>
+            <div class="rh-botoes"><span id="wMsg" class="rh-msg"></span>
+                <button type="button" class="btn btn-sec" id="wFechar">Fechar</button>
+                <button type="button" class="btn btn-pri" id="wCopiar">📋 Copiar</button></div>
+        </form>
+    </dialog>
+
+    <script src="/js/rh.js?v=2612062200"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+</html>

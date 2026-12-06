@@ -183,7 +183,7 @@ router.get('/cliente/:codigo', autenticar, podeVer, async (req, res) => {
                        ${EH_PGTO} AS pagamento, ${FORMA} AS forma, c."Título" AS local, c."OS_Cod" AS os, c."Emb_Cod" AS emb
                 FROM public."P_BOAT_z_12_Comandas" c
                 WHERE c."Cliente_Cod" = $1
-                ORDER BY c."Cod_Comanda" DESC, c."Data_Lancamento", c."Código"`, [codigo]),
+                ORDER BY c."Cod_Comanda" DESC, c."Data_Lancamento" DESC, c."Código" DESC`, [codigo]),   // itens: mais recente primeiro (pedido do Ricardo, 06/12/2026)
             pool.query(`
                 SELECT c."Cod_Comanda" AS comanda, mode() WITHIN GROUP (ORDER BY c."Título") AS local,
                        ${DATA('min(c."Data_Lancamento")')} AS desde, ${DATA('max(c."Data_Lancamento")')} AS ultimo,
@@ -240,7 +240,7 @@ router.get('/fechada/:comanda', autenticar, podeVer, async (req, res) => {
                        c."Título" AS local, c."OS_Cod" AS os, c."Emb_Cod" AS emb
                 FROM public."P_BOAT_z_12_Comandas_Fecha" c
                 WHERE c."Cod_Comanda" = $1 AND c."Cliente_Cod" = $2
-                ORDER BY c."Data_Lancamento", c."Código"`, [comanda, cliente]),
+                ORDER BY c."Data_Lancamento" DESC, c."Código" DESC`, [comanda, cliente]),
             pool.query(`
                 SELECT ${DATA_CAIXA('"Data_lancamento"')} AS data,
                        ${DATA_CAIXA('"Data_ocorrencia"')} AS ocorrencia,
@@ -699,6 +699,64 @@ router.post('/fechar-zerada', autenticar, podeVer, podeGravar, async (req, res) 
 // Caixa de hoje já fechado: não vende (o lançamento iria para um caixa fechado).
 // ============================================================
 const CLIENTE_PDV = 3651;   // CLIENTE GENERICO CTG
+
+// ============================================================
+// CANCELAR PRODUTO DA COMANDA (estorno) — V.2612062300 (pedido do Ricardo, 06/12/2026)
+// POST /api/comandas/cancelar-item  { cliente, id, motivo }
+// Nada é apagado: entra uma linha igual com quantidade e total NEGATIVOS (o estoque volta sozinho, porque o saldo
+// soma Quant_Prod) e a observação "CANCELADO item <id> — <motivo> (<quem>)". É assim que se sabe que já foi cancelado.
+// Mesmo dia: quem pode lançar na comanda. Dias anteriores: só com a ação op.comandas.cancelar_anteriores.
+// Não cancela: pagamento, estorno/crédito, lançamento de OS (abastecimento: cancela pela OS), vale, PDV e estoque.
+// ============================================================
+const MARCA_CANCELADO = (id) => `CANCELADO item ${id}`;
+router.post('/cancelar-item', autenticar, podeVer, podeGravar, async (req, res) => {
+    const cliente = Number(req.body?.cliente), id = Number(req.body?.id);
+    const motivo = String(req.body?.motivo ?? '').replace(/\s+/g, ' ').trim();
+    if (!Number.isInteger(cliente) || !Number.isInteger(id)) return res.status(400).json({ sucesso: false, mensagem: 'Item inválido.' });
+    if (motivo.replace(/\s/g, '').length < 3) return res.status(400).json({ sucesso: false, mensagem: 'Informe o motivo do cancelamento.' });
+    let client;
+    try {
+        client = await getClient();
+        await client.query(COMANDAS_LIBERAR_GRAVACAO ? 'BEGIN READ WRITE' : 'BEGIN');
+        const l = (await client.query(`
+            SELECT c.*, ${EH_PGTO} AS pgto, ${EH_VALE} AS vale, cl."Cliente_Nome" AS cli_nome,
+                   (c."Data_Lancamento"::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date) AS hoje
+            FROM public."P_BOAT_z_12_Comandas" c LEFT JOIN public."Cliente" cl ON cl."Codigo" = c."Cliente_Cod"
+            WHERE c."Código" = $1 AND c."Cliente_Cod" = $2 FOR UPDATE OF c`, [id, cliente])).rows[0];
+        const recusa = async (st, msg) => { await client.query('ROLLBACK').catch(() => {}); return res.status(st).json({ sucesso: false, mensagem: msg }); };
+        if (!l) { await client.query('ROLLBACK'); return res.status(409).json({ sucesso: false, mensagem: 'Este item não está mais numa comanda aberta (talvez a comanda tenha sido fechada). Atualize a tela.' }); }
+        if (l.pgto) return await recusa(400, 'Pagamento não se cancela por aqui.');
+        if (!(Number(l.Preco_Total) > 0) || !(Number(l.Quant_Prod) > 0)) return await recusa(400, 'Só dá para cancelar um produto lançado (este item já é um estorno ou crédito).');
+        if (Number(l.OS_Cod || 0)) return await recusa(400, `Este item é da OS ${l.OS_Cod}: corrija pela própria OS.`);
+        if (l.vale) return await recusa(400, 'Vale não se cancela por aqui (ele também mexeu no caixa).');
+        if (cliente === CLIENTE_PDV) return await recusa(400, 'Venda de balcão (PDV) não se cancela por aqui.');
+        if (/^ESTOQUE/i.test(l.cli_nome || '')) return await recusa(400, 'Movimento de estoque: corrija pela tela de Estoque.');
+        if (!l.hoje && !pode(req.usuario, 'op.comandas.cancelar_anteriores', 'sim')) {
+            return await recusa(403, 'Só dá para cancelar produtos lançados hoje. Para dias anteriores, peça a um administrador.');
+        }
+        const ja = (await client.query(`
+            SELECT 1 FROM public."P_BOAT_z_12_Comandas" WHERE "Cod_Comanda" = $1 AND "Cliente_Cod" = $2 AND "Observacao" LIKE $3`,
+            [l.Cod_Comanda, cliente, MARCA_CANCELADO(id) + ' %'])).rowCount;
+        if (ja) return await recusa(409, 'Este produto já foi cancelado. Atualize a tela.');
+        const quemNome = String(req.usuario.nome || req.usuario.email || '').trim();
+        const obs = `${MARCA_CANCELADO(id)} — ${motivo} (${quemNome})`.slice(0, 250);
+        await client.query(`
+            INSERT INTO public."P_BOAT_z_12_Comandas"
+                ("Cod_Comanda", "Cliente_Cod", "Autorizado_Cod", "Emb_Cod", "Data_Lancamento", "Produto_Cod", "Quant_Prod", "Preco_unit", "Preco_Total",
+                 "Produto_Desc", "Observacao", "Título", "Pagamentos", "Arquivada", "Fechada_Comanda")
+            VALUES ($1, $2, $3, $4, (now() AT TIME ZONE 'America/Sao_Paulo'), $5, $6, $7, $8, $9, $10, $11, 0, false, false)`,
+            [l.Cod_Comanda, cliente, l.Autorizado_Cod, l.Emb_Cod, l.Produto_Cod, -Number(l.Quant_Prod), l.Preco_unit, -Number(l.Preco_Total),
+             l.Produto_Desc, obs, l['Título'] || LOCAL_PADRAO]);
+        await client.query('COMMIT');
+        console.log(`✖ Comanda ${l.Cod_Comanda} (cliente ${cliente}): cancelado item ${id} ${l.Quant_Prod} × ${l.Produto_Desc} = ${l.Preco_Total} — ${motivo} — ${req.usuario.email}`);
+        res.json({ sucesso: true, comanda: num(l.Cod_Comanda), descricao: l.Produto_Desc, total: num(l.Preco_Total) });
+    } catch (erro) {
+        if (client) await client.query('ROLLBACK').catch(() => {});
+        erroGravacao(res, erro, 'cancelar o produto');
+    } finally {
+        if (client) client.release();
+    }
+});
 const COMANDA_DO_DIA = `
     SELECT "Cod_Comanda" AS comanda FROM public."P_BOAT_z_12_Comandas"
     WHERE "Cliente_Cod" = $1 GROUP BY 1

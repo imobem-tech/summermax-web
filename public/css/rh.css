@@ -1,0 +1,186 @@
+/* 📅 RH: escala de funcionários — V.2612061800 */
+.rh-topo h2 { font-size: 24px; margin-bottom: 2px; }
+.rh-topo { margin-bottom: 14px; }
+.rh-content { max-width: none; }
+.rh-painel[hidden] { display: none; }
+.rh-aviso { background: #FFF6E0; border: 1px solid #F2D58A; color: #6A4B00; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+.rh-dica { font-size: 13px; color: var(--cor-texto-claro); margin: 4px 0 10px; }
+.rh-cinza { color: var(--cor-texto-claro); }
+.rh-falta { color: #B3261E; font-weight: 500; }
+.rh-tag { display: inline-block; font-size: 11px; background: #EEE; color: #666; border-radius: 999px; padding: 0 6px; margin-left: 4px; font-weight: 400; }
+.rh-mini { padding: 4px 10px; font-size: 13px; }
+.ok { color: var(--cor-sucesso); }
+.erro { color: var(--cor-erro); }
+
+/* barra do mês e filtros */
+.rh-barra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 4px 0 8px; }
+.rh-barra .campo { width: auto; }
+.rh-mes { display: flex; align-items: center; gap: 6px; }
+.rh-mes strong { min-width: 170px; text-align: center; font-size: 16px; }
+.rh-espaco { flex: 1; }
+.rh-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--cor-texto-claro); margin-bottom: 8px; align-items: center; }
+.rh-legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.rh-legenda .c { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid #DDD; }
+.rh-legenda .rh-dica { margin: 0 0 0 auto; }
+
+/* grade do mês */
+.rh-grade-caixa { background: #fff; border: 1px solid #E6E6E6; border-radius: 8px; overflow: auto; max-height: 70vh; }
+.rh-grade { border-collapse: separate; border-spacing: 0; font-size: 13px; width: 100%; }
+.rh-grade th, .rh-grade td { border-bottom: 1px solid #F0F0F0; border-right: 1px solid #F4F4F4; text-align: center; padding: 0; }
+.rh-grade thead th { position: sticky; top: 0; z-index: 2; background: #F7F7F7; font-weight: 600; padding: 4px 0; min-width: 28px; color: var(--cor-texto-claro); line-height: 1.1; }
+.rh-grade thead th small { display: block; font-size: 10px; font-weight: 400; }
+.rh-grade th.fds { background: #EFEFEF; }
+.rh-grade th.hoje { background: var(--cor-primaria); color: #fff; }
+.rh-grade .rh-nome { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; padding: 5px 10px; white-space: nowrap; min-width: 140px; font-weight: 500; }
+.rh-grade thead .rh-nome { z-index: 3; background: #F7F7F7; }
+.rh-grade tr.rh-grupo td { background: #EAF3FF; color: #0A3D73; font-weight: 600; text-align: left; padding: 6px 10px; position: sticky; left: 0; }
+.rh-grade tr.rh-total td { background: #FAFAFA; font-size: 12px; color: var(--cor-texto-claro); }
+.rh-grade tr.rh-total .rh-nome { background: #FAFAFA; font-weight: 400; font-style: italic; }
+.rh-grade td.rh-conta.zero { background: #FDECEC; color: #B3261E; font-weight: 700; }
+.rh-grade .rh-vazio { padding: 18px; color: var(--cor-texto-claro); text-align: center; }
+
+.rh-dia { height: 28px; font-weight: 600; position: relative; }
+.rh-dia.fds { box-shadow: inset 0 0 0 999px rgba(0,0,0,.025); }
+.rh-dia.hoje { outline: 2px solid var(--cor-primaria); outline-offset: -2px; }
+.rh-dia.clic { cursor: pointer; }
+.rh-dia.clic:hover { filter: brightness(.93); }
+.trabalho, .rh-legenda .c.trabalho { background: #E3F4E8; color: #1E6B35; }
+.folga, .rh-legenda .c.folga { background: #F1F1F1; color: #999; }
+.afast, .rh-legenda .c.afast { background: #FFF0D6; color: #9A5B00; }
+.sem, .rh-legenda .c.sem { background: #fff; color: #C8C8C8; }
+.fora { background: #fff; }
+.rh-dia.aj::after, .rh-legenda .c.aj::after { content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: #7B3FE4; }
+.rh-legenda .c.aj { position: relative; background: #fff; }
+
+/* tabelas (funcionários e afastamentos) */
+.rh-tabela-caixa { background: #fff; border: 1px solid #EEE; border-radius: 8px; overflow: auto; }
+.rh-tabela { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rh-tabela th { background: #F7F7F7; text-align: left; font-weight: 600; padding: 7px 10px; color: var(--cor-texto-claro); font-size: 13px; white-space: nowrap; }
+.rh-tabela td { padding: 7px 10px; border-top: 1px solid #F0F0F0; vertical-align: top; }
+.rh-tabela td small { display: block; color: var(--cor-texto-claro); font-size: 12px; }
+.rh-tabela .n { text-align: right; }
+.rh-tabela .rh-vazio { text-align: center; color: var(--cor-texto-claro); padding: 16px; }
+.rh-tabela tr.rh-inativo td { color: #999; }
+.rh-obs { max-width: 320px; font-size: 13px; }
+
+/* cartão e formulários */
+.rh-cartao { background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 14px 16px; margin: 4px 0 14px; }
+.rh-cartao h3, .rh-dlg h3 { font-size: 15px; margin: 0 0 10px; }
+.rh-linha { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 8px 0; align-items: flex-end; }
+.rh-campo { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+.rh-campo small { font-size: 12px; color: var(--cor-texto-claro); }
+.rh-campo .campo { width: 100%; box-sizing: border-box; }
+.rh-campo[hidden] { display: none; }
+.rh-curto { min-width: 100px; width: 110px; }
+.rh-cresce { flex: 1; }
+.rh-check { display: flex; gap: 6px; align-items: center; font-size: 14px; margin: 10px 0 4px; cursor: pointer; }
+.rh-fim { align-self: center; }
+.rh-filtros { margin: 6px 0 8px; font-size: 14px; }
+.rh-filtros label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.rh-botoes { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap; }
+.rh-msg { font-size: 13px; margin-right: auto; }
+.rh-opcoes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; font-size: 14px; }
+.rh-opcoes label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.rh-opcoes label[hidden] { display: none; }
+.rh-semana { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 14px; }
+.rh-semana[hidden], .rh-linha[hidden] { display: none; }
+.rh-semana label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.rh-hist { font-size: 13px; color: var(--cor-texto-claro); margin-top: 10px; }
+.rh-hist ul { margin: 4px 0 0 18px; }
+
+/* diálogos */
+.rh-dlg { margin: auto; border: none; border-radius: 12px; padding: 18px 20px; width: min(520px, 94vw); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.rh-dlg-larga { width: min(760px, 96vw); }
+.rh-dlg::backdrop { background: rgba(0,0,0,.35); }
+.rh-texto { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: 13px; margin-top: 6px; }
+
+.rh-so-impressao { display: none; }
+
+@media (max-width: 700px) {
+    .rh-legenda .rh-dica { margin-left: 0; }
+    .rh-grade .rh-nome { min-width: 100px; }
+}
+
+/* 🖨️ impressão: só a grade do mês */
+@media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body { background: #fff; }
+    .header, .sidebar, .abas, .rh-barra, .rh-topo, #rhAviso, .rh-legenda .rh-dica { display: none !important; }
+    .main-container, .rh-content { display: block; padding: 0 !important; margin: 0 !important; }
+    .rh-so-impressao { display: block; order: -1; font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    #abaEscala { display: flex !important; flex-direction: column; }
+    #abaFuncs, #abaAfast { display: none !important; }
+    .rh-grade-caixa { max-height: none; overflow: visible; border: none; }
+    .rh-grade { font-size: 10px; }
+    .rh-grade thead th { position: static; min-width: 0; }
+    .rh-grade .rh-nome { position: static; min-width: 0; padding: 2px 6px; }
+    .rh-dia { height: 18px; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* V.2612061900: troca de folga e sorteio */
+.rh-troca { border-top: 1px solid #EEE; margin-top: 14px; padding-top: 10px; }
+.rh-troca h4, .rh-sub { font-size: 14px; margin: 10px 0 4px; }
+.rh-troca .rh-linha { align-items: flex-end; }
+#sResultado .rh-tabela { margin-bottom: 8px; border: 1px solid #EEE; }
+#dlgSorteio { max-height: 90vh; }
+
+/* ============ V.2612062100: 📆 vista calendário ============ */
+.rh-vistas { display: inline-flex; border: 1px solid #D0D0D0; border-radius: 8px; overflow: hidden; }
+.rh-vista { background: #fff; border: none; padding: 7px 12px; font-size: 14px; cursor: pointer; color: var(--cor-texto-claro); }
+.rh-vista + .rh-vista { border-left: 1px solid #D0D0D0; }
+.rh-vista.active { background: var(--cor-primaria); color: #fff; }
+#vistaCal[hidden], #vistaTab[hidden] { display: none; }
+
+.rh-pessoas { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+.rh-pessoas small { color: var(--cor-texto-claro); margin-right: 2px; }
+.rh-pessoa { border: 2px solid transparent; border-radius: 999px; padding: 3px 11px; font-size: 13px; font-weight: 500; cursor: pointer; color: #333; }
+.rh-pessoa:hover { border-color: rgba(0,0,0,.25); }
+.rh-pessoa.on { border-color: #333; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.rh-pessoa.rh-limpar { background: #fff; border-color: #D0D0D0; color: var(--cor-texto-claro); }
+
+.rh-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.rh-cal-cab { text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--cor-texto-claro); padding: 4px 0; }
+.rh-cal-cab.fds { color: #8A6D00; }
+.rh-cal-dia { background: #fff; border: 1px solid #E6E6E6; border-radius: 10px; min-height: 112px; padding: 6px 7px 5px; display: flex; flex-direction: column; gap: 4px; position: relative; transition: box-shadow .15s, border-color .15s; }
+.rh-cal-dia.clic { cursor: pointer; }
+.rh-cal-dia.clic:hover { border-color: #B7D3F5; box-shadow: 0 2px 10px rgba(0,102,204,.12); }
+.rh-cal-dia.fds { background: #FCFBF6; }
+.rh-cal-dia.geral { background: repeating-linear-gradient(135deg, #F7F7F7, #F7F7F7 8px, #F1F1F1 8px, #F1F1F1 16px); }
+.rh-cal-dia.fora-mes { opacity: .45; }
+.rh-cal-dia.hoje { border: 2px solid var(--cor-primaria); }
+.rh-cal-dia.destaque { box-shadow: 0 0 0 3px #333 inset; }
+.rh-cal-num { font-size: 15px; font-weight: 700; color: var(--cor-texto); line-height: 1; }
+.rh-cal-num small { font-size: 11px; font-weight: 500; color: var(--cor-texto-claro); text-transform: uppercase; }
+.rh-cal-dia.hoje .rh-cal-num { color: var(--cor-primaria); }
+.rh-cal-linha { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.rh-ico { font-size: 12px; width: 16px; text-align: center; }
+.rh-cal-geral { font-size: 12px; color: #888; font-weight: 500; margin-top: 4px; }
+.rh-chip { display: inline-block; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; font-weight: 600; color: #333; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; border: 1px solid rgba(0,0,0,.06); position: relative; }
+.rh-chip.aj { outline: 2px dashed #7B3FE4; outline-offset: -1px; }
+.rh-chip.apagado { opacity: .3; }
+.rh-cal-conta { margin-top: auto; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--cor-texto-claro); }
+.rh-cal-conta b { color: #1E6B35; }
+.rh-cal-conta .zero, .rh-cal-conta .zero b { color: #B3261E; font-weight: 700; }
+.rh-cal .rh-vazio { grid-column: 1 / -1; text-align: center; color: var(--cor-texto-claro); padding: 20px; }
+
+/* resumo do dia */
+.rh-resumo { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.rh-chip-btn { cursor: pointer; font-size: 13px; padding: 4px 9px; }
+.rh-chip-btn small { font-weight: 400; color: #555; margin-left: 3px; }
+.rh-chip-btn:hover { filter: brightness(.95); }
+
+@media (max-width: 900px) {
+    .rh-cal { gap: 3px; }
+    .rh-cal-dia { min-height: 84px; padding: 4px; }
+    .rh-chip { font-size: 10px; padding: 0 4px; }
+    .rh-cal-conta { font-size: 10px; }
+}
+@media print {
+    .rh-pessoas, .rh-vistas { display: none !important; }
+    .rh-cal { gap: 3px; }
+    .rh-cal-dia { min-height: 0; break-inside: avoid; padding: 3px 4px; }
+    .rh-cal-dia.fora-mes { opacity: .3; }
+    .rh-chip { font-size: 9px; }
+    .rh-cal-conta { font-size: 9px; }
+}

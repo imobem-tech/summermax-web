@@ -27,6 +27,7 @@ import produtosRoutes from './routes/produtos.js';
 import mensalidadesRoutes from './routes/mensalidades.js';   // 📋 tabela de mensalidades e orçamento
 import pendenciasRoutes from './routes/pendencias.js';   // ⚠️ pendências do Operacional (hora motor ALLMAX)
 import estoqueRoutes from './routes/estoque.js';   // 📦 estoque: saldos, entrada, saída e contagem
+import rhRoutes from './routes/rh.js';   // 👥 RH: escala de funcionários e afastamentos
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -110,6 +111,9 @@ app.use('/api/pendencias', pendenciasRoutes);
 // 📦 Estoque: saldos, entrada, saída e contagem
 app.use('/api/estoque', estoqueRoutes);
 
+// 👥 RH: escala de funcionários e afastamentos
+app.use('/api/rh', rhRoutes);
+
 // ===== ACESSO OPERACIONAL (funcionários) =====
 // API de comandas (consultar, lançar, receber, vale, baixa em folha)
 app.use('/api/comandas', comandasRoutes);
@@ -147,6 +151,11 @@ app.get('/produtos.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'produtos.html'));
 });
 
+// 👥 RH: escala de funcionários (PROTEGIDO)
+app.get('/rh.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'rh.html'));
+});
+
 // 📦 Estoque (PROTEGIDO)
 app.get('/estoque.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'estoque.html'));
@@ -165,6 +174,10 @@ app.get('/embarcacoes.html', autenticarHTML, (req, res) => {
 // Painel de saídas pendentes e retornos (PROTEGIDO)
 app.get('/saidas.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'saidas.html'));
+});
+// 📺 Painel TV (Fire TV): pendentes, na água e voltaram hoje numa tela só — V.2612061300
+app.get('/painel-tv.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'painel-tv.html'));
 });
 
 // Comandas - consulta completa por cliente (PROTEGIDO)
