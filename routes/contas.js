@@ -1,16 +1,18 @@
 // ============================================================
-// ROTAS DE CONTAS A RECEBER - V.2612081709
+// ROTAS DE CONTAS A RECEBER - V.2612081950
 // API de gerenciamento de contas
 // Alteração: Baixa manual CANCELA cobrança no Asaas (não mais receiveInCash)
 // V.2612031500: geração de parcelas pela web (prévia + gravação em uma transação),
 //               substituindo o formulário Access "02-15-Gera_Conta_Dados".
+// V.2612081950: baixa em grupo (POST /cancelar-lote) — só parcela em aberto,
+//               transação única, Asaas depois do commit.
 // ============================================================
 
 import express from 'express';
 import pool from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
 import { calcularParcelas, espelhoValores, linhaRastro, moedaBR, LIMITES } from '../shared/contas-parcelas.js';
-import { alertarAdm, textoAlertaGerarContas, textoAlertaReparcelamento } from '../shared/alerta-adm.js';
+import { alertarAdm, textoAlertaGerarContas, textoAlertaReparcelamento, textoAlertaBaixaLote } from '../shared/alerta-adm.js';
 
 const router = express.Router();
 
@@ -943,6 +945,48 @@ async function carregarParcelasParaBaixar(conexao, codigoCliente, codigos, trava
     return r.rows;
 }
 
+// Carrega as parcelas de uma BAIXA EM GRUPO. Diferente do reparcelamento, aqui
+// nada é gerado e cada baixa é independente: uma parcela que já está quitada não
+// invalida o lote, apenas fica de fora. Decidido com o Diniz em 08/12/2026 —
+// "apenas eu posso dar baixa em parcela em aberto". Assim o usuário pode filtrar
+// por "Todas", marcar o que quiser, e só o que está em aberto é atingido.
+async function separarParaBaixaEmGrupo(conexao, codigoCliente, codigos, travar = false) {
+    const r = await conexao.query(`
+        SELECT "Codigo", "Descrição" AS descricao, "Valor" AS valor,
+               "Data_Vencimento" AS data_vencimento, "Data_Pagamento" AS data_pagamento,
+               "Total" AS pago, CAST("Centro_Custo" AS TEXT) AS centro_custo,
+               "Portador" AS portador, "agendamento_obs" AS link_asaas,
+               "Observacões_Pagamento" AS obs_pagamento
+        FROM public."Contas_Receber"
+        WHERE "Codigo" = ANY($1::int[]) AND "Código_Cliente" = $2
+        ORDER BY "Data_Vencimento", "Codigo"
+        ${travar ? 'FOR UPDATE' : ''}
+    `, [codigos, codigoCliente]);
+
+    const achados = r.rows.map(x => Number(x.Codigo));
+    const sumidas = codigos.filter(c => !achados.includes(Number(c)));
+    if (sumidas.length) {
+        throw { status: 404, mensagem: `Parcela(s) não encontrada(s) para este cliente: ${sumidas.join(', ')}.` };
+    }
+
+    const abertas = r.rows.filter(x => !x.data_pagamento);
+    const ignoradas = r.rows.filter(x => x.data_pagamento);
+    return { abertas, ignoradas };
+}
+
+// Nome do cliente, só para o alerta do ADM e para as mensagens
+async function nomeDoCliente(codigo) {
+    try {
+        const r = await pool.query(
+            'SELECT "Cliente_Nome" AS nome FROM public."Cliente" WHERE "Codigo" = $1',
+            [codigo]
+        );
+        return r.rows[0]?.nome || null;
+    } catch {
+        return null;
+    }
+}
+
 // Resumo do bloco que vai ser baixado: principal, encargos de hoje e o corrigido
 function resumirBloco(parcelas, hojeISO) {
     let principal = 0, multa = 0, juros = 0;
@@ -1238,6 +1282,232 @@ router.post('/reparcelar', autenticar, async (req, res) => {
     });
 });
 
+// ============================================================
+// BAIXA EM GRUPO — PRÉVIA
+// POST /api/contas/cancelar-lote/dados   { codigoCliente, codigos: [] }
+//
+// Só leitura. Diz quantas das marcadas estão em aberto (as que serão baixadas),
+// quantas já estão quitadas (ignoradas) e quantas têm cobrança viva no Asaas,
+// para o pop-up mostrar isso ANTES de o usuário confirmar.
+// ============================================================
+router.post('/cancelar-lote/dados', autenticar, async (req, res) => {
+    const codigoCliente = Number(req.body?.codigoCliente);
+    const codigos = Array.isArray(req.body?.codigos)
+        ? [...new Set(req.body.codigos.map(Number).filter(Number.isInteger))]
+        : [];
+
+    if (!Number.isInteger(codigoCliente) || codigoCliente <= 0) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Cliente inválido.' });
+    }
+    if (!codigos.length) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Marque ao menos uma parcela.' });
+    }
+    if (codigos.length > LIMITES.parcelas) {
+        return res.status(400).json({ sucesso: false, mensagem: `Não dá para cancelar mais de ${LIMITES.parcelas} parcelas de uma vez.` });
+    }
+
+    try {
+        const { abertas, ignoradas } = await separarParaBaixaEmGrupo(pool, codigoCliente, codigos);
+        const comAsaas = abertas.filter(p => p.portador && String(p.portador).startsWith('pay_'));
+        const total = abertas.reduce((s, p) => s + (Number(p.valor) || 0), 0);
+
+        res.json({
+            sucesso: true,
+            marcadas: codigos.length,
+            qtdAbertas: abertas.length,
+            qtdIgnoradas: ignoradas.length,
+            qtdComAsaas: comAsaas.length,
+            total: Math.round(total * 100) / 100,
+            codigosAbertas: abertas.map(p => Number(p.Codigo)),
+            gravacao: await gravacaoLiberada(),
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ sucesso: false, mensagem: error.mensagem });
+        console.error('Erro ao montar a prévia da baixa em grupo:', error);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao carregar os dados das parcelas.' });
+    }
+});
+
+// ============================================================
+// BAIXA EM GRUPO — GRAVAÇÃO
+// POST /api/contas/cancelar-lote   { codigoCliente, codigos: [], motivo, cancelarAsaas }
+//
+// Baixa administrativa de várias parcelas de uma vez: Data_Pagamento preenchida
+// e Total NULL, a mesma assinatura de "quitada sem dinheiro" que o resumo e o
+// filtro "Canceladas" reconhecem. NÃO gera parcela nenhuma.
+//
+// Só atinge parcela EM ABERTO. O que já estava quitado entre as marcadas fica
+// intacto — em especial o Total de quem pagou de verdade, que não pode ser
+// apagado por um clique em lote.
+//
+// Transação única: ou baixa todas, ou nenhuma. O Asaas vem depois do COMMIT,
+// porque cancelar cobrança não tem volta e não pode decidir o destino do que
+// já foi gravado.
+// ============================================================
+router.post('/cancelar-lote', autenticar, async (req, res) => {
+    const codigoCliente = Number(req.body?.codigoCliente);
+    const codigos = Array.isArray(req.body?.codigos)
+        ? [...new Set(req.body.codigos.map(Number).filter(Number.isInteger))]
+        : [];
+    const motivo = String(req.body?.motivo || '').trim();
+    const cancelarAsaas = req.body?.cancelarAsaas !== false;   // padrão: cancela
+
+    if (!Number.isInteger(codigoCliente) || codigoCliente <= 0) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Cliente inválido.' });
+    }
+    if (!codigos.length) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Marque ao menos uma parcela para cancelar.' });
+    }
+    if (codigos.length > LIMITES.parcelas) {
+        return res.status(400).json({ sucesso: false, mensagem: `Não dá para cancelar mais de ${LIMITES.parcelas} parcelas de uma vez.` });
+    }
+    if (!motivo) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Informe o motivo do cancelamento.' });
+    }
+    if (motivo.length > 500) {
+        return res.status(400).json({ sucesso: false, mensagem: 'O motivo está muito longo (máximo de 500 caracteres).' });
+    }
+
+    if (!(await gravacaoLiberada())) {
+        return res.status(423).json({
+            sucesso: false,
+            mensagem: 'Gravação bloqueada neste ambiente (CONTAS_LIBERAR_GRAVACAO). Nada foi baixado.',
+        });
+    }
+
+    const usuario = req.usuario?.nome || 'Sistema';
+    const nomeCliente = await nomeDoCliente(codigoCliente);
+    const conexao = await pool.connect();
+    const hojeISO = hojeBR();
+    let baixadas = [];
+    let ignoradas = [];
+    let lote = null;
+    let totalBaixado = 0;
+
+    try {
+        await conexao.query('BEGIN');
+
+        // 1) trava e separa: só as em aberto são baixadas
+        const sep = await separarParaBaixaEmGrupo(conexao, codigoCliente, codigos, true);
+        baixadas = sep.abertas;
+        ignoradas = sep.ignoradas;
+
+        if (!baixadas.length) {
+            await conexao.query('ROLLBACK');
+            conexao.release();
+            return res.status(409).json({
+                sucesso: false,
+                mensagem: `Nenhuma das ${codigos.length} parcela(s) marcadas está em aberto. Nada foi alterado.`,
+                qtdIgnoradas: ignoradas.length,
+            });
+        }
+
+        // 2) o lote é o menor código baixado: serve de identificador para achar
+        //    o grupo inteiro depois, e para um eventual desfazer
+        lote = Math.min(...baixadas.map(p => Number(p.Codigo)));
+        totalBaixado = Math.round(baixadas.reduce((s, p) => s + (Number(p.valor) || 0), 0) * 100) / 100;
+
+        const carimbo = `${agoraBR()} - ${usuario}`;
+        const cabecalho = [
+            '-----------------------',
+            carimbo,
+            `🚫 COBRANÇA CANCELADA EM GRUPO (Baixa_lote_${lote})`,
+            '',
+            `Motivo: ${motivo}`,
+            `${baixadas.length} parcela(s) canceladas juntas · total R$ ${moedaBR(totalBaixado)}`,
+            `Parcelas do lote: ${listaCodigos(baixadas.map(p => Number(p.Codigo)))}`,
+        ].join('\n');
+
+        for (const p of baixadas) {
+            const texto = `${cabecalho}\nEsta parcela: R$ ${moedaBR(Number(p.valor) || 0)}`;
+            const anterior = p.obs_pagamento && String(p.obs_pagamento).trim()
+                ? `\n\n${p.obs_pagamento}`
+                : '';
+
+            await conexao.query(`
+                UPDATE public."Contas_Receber"
+                SET "Data_Pagamento" = $1,
+                    "Total" = NULL,
+                    "Observacões_Pagamento" = $2
+                WHERE "Codigo" = $3 AND "Data_Pagamento" IS NULL
+            `, [hojeISO, texto + anterior, p.Codigo]);
+        }
+
+        await conexao.query('COMMIT');
+        console.log(`✅ Baixa em grupo lote ${lote}: ${baixadas.length} parcela(s), R$ ${moedaBR(totalBaixado)}, cliente ${codigoCliente} por ${usuario}`);
+    } catch (error) {
+        await conexao.query('ROLLBACK').catch(() => {});
+        conexao.release();
+
+        if (error.status) {
+            return res.status(error.status).json({ sucesso: false, mensagem: error.mensagem });
+        }
+
+        console.error('❌ Erro na baixa em grupo:', error);
+        await alertarAdm(pool, textoAlertaBaixaLote({
+            cliente: codigoCliente,
+            nomeCliente,
+            qtd: codigos.length,
+            valor: moedaBR(totalBaixado),
+            motivo,
+            usuario,
+            erro: error.message || String(error),
+        }));
+
+        return res.status(500).json({
+            sucesso: false,
+            mensagem: 'Erro ao cancelar em grupo. NENHUMA parcela foi baixada. O ADM foi avisado.',
+            erro: error.message,
+        });
+    }
+
+    conexao.release();
+
+    // 3) banco fechado. Agora o Asaas, fora da transação.
+    const resultadosAsaas = [];
+    if (cancelarAsaas) {
+        for (const p of baixadas) {
+            resultadosAsaas.push(await cancelarNoAsaas({
+                codigo: Number(p.Codigo),
+                portador: p.portador,
+                linkAsaas: p.link_asaas,
+                centroCusto: p.centro_custo,
+            }));
+        }
+    }
+    const pendentes = resultadosAsaas.filter(x => !x.cancelado && !x.semCobranca);
+    const canceladasAsaas = resultadosAsaas.filter(x => x.cancelado);
+
+    if (pendentes.length) {
+        await alertarAdm(pool, textoAlertaBaixaLote({
+            cliente: codigoCliente,
+            nomeCliente,
+            lote,
+            qtd: baixadas.length,
+            valor: moedaBR(totalBaixado),
+            motivo,
+            usuario,
+            asaasPendentes: pendentes,
+        }));
+    }
+
+    res.json({
+        sucesso: true,
+        mensagem: `${baixadas.length} parcela(s) cancelada(s).`,
+        lote,
+        qtdBaixadas: baixadas.length,
+        qtdIgnoradas: ignoradas.length,
+        total: totalBaixado,
+        baixadas: baixadas.map(p => Number(p.Codigo)),
+        ignoradas: ignoradas.map(p => Number(p.Codigo)),
+        asaas: {
+            solicitado: cancelarAsaas,
+            canceladas: canceladasAsaas.length,
+            pendentes: pendentes.map(p => ({ codigo: p.codigo, motivo: p.motivo })),
+        },
+    });
+});
+
 export default router;
 
-// V.2612081709
+// V.2612081950

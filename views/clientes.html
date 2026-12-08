@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clientes - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
-    <link rel="stylesheet" href="/css/clientes.css?v=2612081709">
+    <link rel="stylesheet" href="/css/clientes.css?v=2612081950">
 </head>
 <body>
     <div class="main-container">
@@ -260,6 +260,7 @@
                                     <option value="vencidas">Vencidas</option>
                                     <option value="abertas">Abertas</option>
                                     <option value="quitadas">Quitadas</option>
+                                    <option value="canceladas">Canceladas</option>
                                     <option value="todas">Todas</option>
                                 </select>
                             </div>
@@ -437,29 +438,11 @@
         </div>
     </div>
 
-    <!-- MODAL ADICIONAR OBSERVAÇÃO -->
-    <div id="modalObservacao" class="modal">
-        <div class="modal-content" style="max-width: 600px;">
-            <div class="modal-header">
-                <h2>📝 Adicionar Observação</h2>
-                <button class="btn-close-modal" onclick="fecharModalObservacao()">✕</button>
-            </div>
-
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>Observação: *</label>
-                    <textarea id="obsTexto" class="textarea-form" rows="6"
-                        placeholder="Digite sua observação..."
-                        required></textarea>
-                </div>
-            </div>
-
-            <div class="modal-footer">
-                <button class="btn-modal-cancelar" onclick="fecharModalObservacao()">Cancelar</button>
-                <button class="btn-modal-confirmar" onclick="salvarObservacao()">✅ Salvar Observação</button>
-            </div>
-        </div>
-    </div>
+    <!-- MODAL ADICIONAR OBSERVAÇÃO (#modalObservacao) — removido em 08/12/2026.
+         Nada o abria: as funções que o abriam tinham os mesmos nomes das do
+         modal de observação do cliente (#modalAdicionarObservacao) e eram
+         sobrescritas por elas. A observação por conta é feita na aba
+         "📝 Observações" do modal de detalhes, logo abaixo. -->
 
     <!-- MODAL DETALHES DA CONTA -->
     <div id="modalDetalhesConta" class="modal">
@@ -1027,7 +1010,7 @@
                 </div>
 
                 <!-- ============================================================
-                     SIMULAR REPARCELAMENTO DO QUE ESTÁ EM ABERTO — V.2612081709
+                     SIMULAR REPARCELAMENTO DO QUE ESTÁ EM ABERTO — V.2612081950
                      Desconto incide sobre os ENCARGOS; o principal não muda.
                      ============================================================ -->
                 <div class="rp-bloco" id="rpBloco">
@@ -1109,17 +1092,62 @@
 
             <div class="modal-footer">
                 <button class="btn-modal-cancelar" onclick="copiarResumoContas()">📋 Copiar resumo</button>
+                <button type="button" class="btn-baixa-lote" id="btnBaixaLote"
+                        onclick="blAbrir()">🚫 Cancelar em grupo</button>
                 <button class="btn-modal-fechar" onclick="fecharModalResumo()">Fechar</button>
             </div>
         </div>
     </div>
 
+    <!-- ============================================================
+         MODAL: CANCELAR EM GRUPO (baixa em lote) — V.2612081950
+         Não gera parcela nenhuma: só baixa as marcadas que estão EM ABERTO.
+         ============================================================ -->
+    <div id="modalBaixaLote" class="modal">
+        <div class="modal-content modal-estreito">
+            <div class="modal-header">
+                <h2>🚫 Cancelar em grupo</h2>
+                <button class="btn-close-modal" onclick="blFechar()">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="bl-resumo" id="blResumo">Carregando…</div>
+
+                <div class="bl-campo">
+                    <label for="blMotivo">Motivo do cancelamento <span class="bl-obrig">*</span></label>
+                    <textarea id="blMotivo" rows="4" maxlength="500"
+                              placeholder="Ex.: duplicidade — parcelas lançadas duas vezes na virada do mês"></textarea>
+                    <small id="blMotivoNota">o mesmo motivo é gravado na observação de todas as parcelas do grupo</small>
+                </div>
+
+                <div class="bl-check">
+                    <input type="checkbox" id="blAsaas" checked>
+                    <label for="blAsaas">
+                        Cancelar também a cobrança no Asaas
+                        <small id="blAsaasNota">&nbsp;</small>
+                    </label>
+                </div>
+
+                <div class="bl-aviso">
+                    ⚠️ A baixa <strong>não tem desfazer</strong>. As parcelas passam a contar como
+                    quitadas sem entrada de dinheiro e aparecem no filtro <strong>Canceladas</strong>.
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-modal-fechar" onclick="blFechar()">Voltar</button>
+                <button class="btn-modal-confirmar btn-bl-confirmar" id="blConfirmar"
+                        onclick="blConfirmar()">🚫 Cancelar as parcelas</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/js/modo.js?v=2612021200"></script>
-    <script src="/js/clientes.js?v=2612081709"></script>
-    <script src="/js/contas_gerar.js?v=2612081709"></script>
+    <script src="/js/clientes.js?v=2612081950"></script>
+    <script src="/js/contas_gerar.js?v=2612081950"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>
 
-<!-- V.2612081709 -->
+<!-- V.2612081950 -->
 

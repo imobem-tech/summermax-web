@@ -1,5 +1,5 @@
 /* ============================================================
-   CLIENTES.CSS - V.2612081709
+   CLIENTES.CSS - V.2612081950
    Estilos da tela de clientes
    ============================================================ */
 
@@ -2145,7 +2145,7 @@
 
 /* ============================================================
    SIMULAR REPARCELAMENTO (dentro do modal de Resumo)
-   V.2612081709
+   V.2612081950
    ============================================================ */
 .rp-bloco {
     margin-top: 8px;
@@ -2265,7 +2265,7 @@
 
 /* ============================================================
    SELEÇÃO DE PARCELAS NA TABELA DE CONTAS A RECEBER
-   V.2612081709
+   V.2612081950
    Toda consulta nasce com tudo marcado; o operador desmarca o que
    não quer. Só o marcado entra no Resumo e no reparcelamento.
    ============================================================ */
@@ -2306,4 +2306,90 @@
 .tabela-contas tr.linha-fora { opacity: .4; background: #fafafa; }
 .tabela-contas tr.linha-fora td:not(.col-sel) { text-decoration: line-through; }
 
-/* V.2612081709 */
+/* ============================================================
+   CANCELAR EM GRUPO (baixa em lote) — V.2612081950
+   ============================================================ */
+
+/* botão no rodapé do Resumo: vermelho, mas sem gritar mais que o Reparcelar */
+.btn-baixa-lote {
+    background: white;
+    border: 1px solid #fca5a5;
+    color: #b91c1c;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+}
+.btn-baixa-lote:hover:not(:disabled) { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+.btn-baixa-lote:disabled { opacity: .5; cursor: default; }
+
+/* o pop-up é pequeno: ele decide uma coisa só */
+.modal-estreito { max-width: 520px; width: 95%; }
+
+.bl-resumo {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+}
+.bl-linha {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+    font-size: 13px;
+    color: #475569;
+}
+.bl-linha b { color: #1e293b; font-size: 14px; white-space: nowrap; }
+.bl-linha.bl-forte b { color: #b91c1c; font-size: 16px; }
+.bl-linha.bl-ignorado { color: #94a3b8; }
+.bl-linha.bl-ignorado b { color: #94a3b8; font-weight: 600; }
+.bl-linha.bl-travado { color: #b45309; }
+.bl-linha.bl-travado b { color: #b45309; }
+
+.bl-campo { margin-bottom: 14px; }
+.bl-campo label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 5px;
+}
+.bl-obrig { color: #dc2626; }
+.bl-campo textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    box-sizing: border-box;
+}
+.bl-campo textarea:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15,118,110,.12); }
+.bl-campo small { display: block; margin-top: 4px; font-size: 11px; color: #94a3b8; }
+
+.bl-check { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 14px; }
+.bl-check input { width: 16px; height: 16px; margin-top: 2px; cursor: pointer; accent-color: #dc2626; flex: none; }
+.bl-check input:disabled { cursor: default; opacity: .5; }
+.bl-check label { font-size: 13px; color: #334155; cursor: pointer; margin: 0; }
+.bl-check small { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+.bl-aviso {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #991b1b;
+    line-height: 1.45;
+}
+
+.btn-bl-confirmar { background: #dc2626 !important; }
+.btn-bl-confirmar:hover:not(:disabled) { background: #b91c1c !important; }
+
+/* V.2612081950 */

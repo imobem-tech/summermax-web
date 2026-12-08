@@ -1,7 +1,8 @@
 // ============================================================
-// ROTAS DE CLIENTES - V.2612031623
+// ROTAS DE CLIENTES - V.2612081920
 // API de gerenciamento de clientes
 // V.2612031623: aba Contas a Receber em ordem crescente de vencimento
+// V.2612081920: filtro de status "canceladas" (quitadas sem dinheiro: Total <= R$ 1,00)
 // ============================================================
 
 import express from 'express';
@@ -618,8 +619,15 @@ router.get('/:codigo/contas', autenticar, async (req, res) => {
             // Abertas: sem pagamento
             whereConditions.push('"Data_Pagamento" IS NULL');
         } else if (status === 'quitadas') {
-            // Quitadas: com pagamento
+            // Quitadas: com pagamento (inclui as canceladas — a coluna "Pago" distingue)
             whereConditions.push('"Data_Pagamento" IS NOT NULL');
+        } else if (status === 'canceladas') {
+            // Canceladas (baixa administrativa): a baixa usa os MESMOS campos do pagamento
+            // — Data_Pagamento preenchida — mas sem dinheiro de verdade: Total nulo, zero
+            // ou com centavos simbólicos. Não existe coluna que marque a baixa, então o
+            // valor de Total é o único critério, o mesmo RC_MIN_PAGO = 1 de public/js/clientes.js.
+            whereConditions.push('"Data_Pagamento" IS NOT NULL');
+            whereConditions.push('COALESCE("Total", 0) <= 1');
         }
         // 'todas' não adiciona filtro
 

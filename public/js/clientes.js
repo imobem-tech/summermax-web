@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612081709
+// CLIENTES.JS - V.2612081950
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -543,7 +543,7 @@ function mostrarContas(contas) {
 }
 
 // ============================================================
-// SELEÇÃO DE PARCELAS NA TABELA — V.2612081709
+// SELEÇÃO DE PARCELAS NA TABELA — V.2612081950
 // Tudo o que totaliza (Resumo, simulação, reparcelamento) usa rcContasMarcadas().
 // ============================================================
 
@@ -760,7 +760,8 @@ function rcDataBR(d) {
 const RC_STATUS_TEXTO = {
     vencidas: 'Vencidas (em aberto, vencimento anterior a hoje)',
     abertas: 'Abertas (sem pagamento)',
-    quitadas: 'Quitadas (com pagamento)',
+    quitadas: 'Quitadas (com pagamento, inclui as canceladas)',
+    canceladas: 'Canceladas (quitadas sem entrada de dinheiro)',
     todas: 'Todas'
 };
 
@@ -847,7 +848,7 @@ function fecharModalResumo() {
 
 // ============================================================
 // SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
-// V.2612081709
+// V.2612081950
 // O desconto incide SOBRE OS ENCARGOS; o principal não muda.
 // Total a reparcelar = principal + (encargos − desconto),
 // que é o mesmo que "Em aberto corrigido" − desconto, porque o
@@ -1078,6 +1079,173 @@ async function rpReparcelar() {
     }
 }
 
+// ============================================================
+// CANCELAR EM GRUPO (baixa em lote) — V.2612081950
+//
+// Não gera parcela nenhuma: baixa as marcadas que estão EM ABERTO.
+// O que já está quitado entre as marcadas fica intacto — em especial o
+// Total de quem pagou de verdade. Decidido com o Diniz em 08/12/2026.
+// ============================================================
+
+let blDados = null;   // prévia devolvida pelo servidor
+
+function blEl(id) { return document.getElementById(id); }
+
+async function blAbrir() {
+    const marcadas = rcContasMarcadas();
+    if (!marcadas.length) {
+        alert('Nenhuma parcela marcada. Marque na tabela o que você quer cancelar.');
+        return;
+    }
+    if (!clienteAtual) {
+        alert('Abra a ficha de um cliente primeiro.');
+        return;
+    }
+
+    const btn = blEl('btnBaixaLote');
+    if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
+
+    try {
+        const resposta = await fetch('/api/contas/cancelar-lote/dados', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual.Codigo,
+                codigos: marcadas.map(c => Number(c.Codigo))
+            })
+        });
+        const d = await resposta.json();
+        if (!d.sucesso) {
+            alert(d.mensagem || 'Não foi possível carregar os dados das parcelas.');
+            return;
+        }
+        if (!d.qtdAbertas) {
+            alert(`Nenhuma das ${d.marcadas} parcela(s) marcadas está em aberto.\n\nA baixa em grupo só atinge parcela em aberto — o que já está quitado não é alterado.`);
+            return;
+        }
+
+        blDados = d;
+        blEl('blResumo').innerHTML = [
+            `<div class="bl-linha bl-forte"><span>Serão canceladas</span><b>${d.qtdAbertas} parcela(s)</b></div>`,
+            `<div class="bl-linha bl-forte"><span>Valor</span><b>${rcMoeda(d.total)}</b></div>`,
+            d.qtdIgnoradas
+                ? `<div class="bl-linha bl-ignorado"><span>Já quitadas, ficam de fora</span><b>${d.qtdIgnoradas} parcela(s)</b></div>`
+                : '',
+            `<div class="bl-linha"><span>Com cobrança no Asaas</span><b>${d.qtdComAsaas}</b></div>`,
+            d.gravacao === false
+                ? '<div class="bl-linha bl-travado"><span>⚠️ Gravação bloqueada neste ambiente</span><b>nada será alterado</b></div>'
+                : ''
+        ].filter(Boolean).join('');
+
+        const nota = blEl('blAsaasNota');
+        if (nota) {
+            nota.textContent = d.qtdComAsaas
+                ? `${d.qtdComAsaas} cobrança(s) serão canceladas no Asaas — isso não tem volta`
+                : 'nenhuma das parcelas tem cobrança no Asaas';
+        }
+        const chk = blEl('blAsaas');
+        if (chk) { chk.disabled = !d.qtdComAsaas; chk.checked = d.qtdComAsaas > 0; }
+
+        blEl('blMotivo').value = '';
+        blEl('modalBaixaLote').classList.add('show');
+        setTimeout(() => blEl('blMotivo').focus(), 50);
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao preparar o cancelamento em grupo.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🚫 Cancelar em grupo'; }
+    }
+}
+
+function blFechar() {
+    blEl('modalBaixaLote').classList.remove('show');
+    blDados = null;
+}
+
+async function blConfirmar() {
+    if (!blDados || !clienteAtual) { blFechar(); return; }
+
+    const motivo = blEl('blMotivo').value.trim();
+    if (!motivo) {
+        alert('Informe o motivo do cancelamento. Ele fica gravado na observação de todas as parcelas do grupo.');
+        blEl('blMotivo').focus();
+        return;
+    }
+
+    const cancelarAsaas = blEl('blAsaas').checked && blDados.qtdComAsaas > 0;
+
+    const texto = [
+        '⚠️ CANCELAR EM GRUPO',
+        '',
+        `VAI BAIXAR ${blDados.qtdAbertas} parcela(s), ${rcMoeda(blDados.total)}`,
+        blDados.qtdIgnoradas ? `NÃO MEXE em ${blDados.qtdIgnoradas} parcela(s) já quitada(s)` : null,
+        cancelarAsaas
+            ? `VAI CANCELAR ${blDados.qtdComAsaas} cobrança(s) no Asaas`
+            : 'NÃO mexe no Asaas',
+        '',
+        `Motivo: ${motivo}`,
+        '',
+        'Isto não tem desfazer. Confirma?'
+    ].filter(Boolean).join('\n');
+
+    if (!confirm(texto)) return;
+
+    const btn = blEl('blConfirmar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Cancelando...'; }
+
+    try {
+        const resposta = await fetch('/api/contas/cancelar-lote', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual.Codigo,
+                codigos: blDados.codigosAbertas,
+                motivo,
+                cancelarAsaas
+            })
+        });
+        const r = await resposta.json();
+
+        if (!r.sucesso) {
+            alert(r.mensagem || 'Não foi possível cancelar as parcelas.');
+            return;
+        }
+
+        const aviso = [
+            `✅ ${r.qtdBaixadas} parcela(s) cancelada(s) — ${rcMoeda(r.total)}`,
+            `Lote da baixa: Baixa_lote_${r.lote}`,
+            r.qtdIgnoradas ? `${r.qtdIgnoradas} já estavam quitadas e não foram tocadas.` : null,
+            r.asaas && r.asaas.solicitado
+                ? `Asaas: ${r.asaas.canceladas} cobrança(s) cancelada(s).`
+                : null,
+            r.asaas && r.asaas.pendentes && r.asaas.pendentes.length
+                ? `\n⚠️ ${r.asaas.pendentes.length} cobrança(s) NÃO foram canceladas no Asaas e seguem ativas:\n` +
+                  r.asaas.pendentes.slice(0, 10).map(p => `  • conta ${p.codigo}: ${p.motivo}`).join('\n') +
+                  '\n\nO banco já está correto. O ADM foi avisado.'
+                : null
+        ].filter(Boolean).join('\n');
+
+        alert(aviso);
+
+        blFechar();
+        fecharModalResumo();
+        // filtrarContas e não carregarContasReceber: este refaz a consulta
+        // mantendo o período e o status que o usuário escolheu.
+        await filtrarContas(clienteAtual.Codigo);
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação. Confira na tela se as parcelas foram canceladas antes de tentar de novo.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🚫 Cancelar as parcelas'; }
+    }
+}
+
 // Liga os campos do reparcelamento assim que a página carrega
 document.addEventListener('DOMContentLoaded', () => {
     const d = document.getElementById('rpDesconto');
@@ -1131,7 +1299,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081709`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081950`
     ].join('\n');
 
     const aviso = () => {
@@ -1933,70 +2101,19 @@ async function confirmarPagamento() {
 }
 
 // ============================================================
-// ADICIONAR OBSERVAÇÃO
+// ADICIONAR OBSERVAÇÃO — removido em 08/12/2026 (V.2612081950)
+//
+// Aqui existiam abrirModalObservacao(), fecharModalObservacao() e
+// salvarObservacao() para a observação de UMA CONTA, no modal #modalObservacao.
+// Os MESMOS três nomes são declarados mais abaixo para a observação do
+// CLIENTE (#modalAdicionarObservacao), e em script de navegador a última
+// declaração vence: estas aqui nunca chegavam a rodar. O modal que elas
+// abriam também saiu do HTML — ninguém o abria.
+//
+// A observação por conta continua existindo, pela aba "📝 Observações" do
+// modal de detalhes: adicionarObservacaoGeral() e adicionarObservacaoPagamento(),
+// logo abaixo. A rota POST /api/contas/:codigo/observacao segue no servidor.
 // ============================================================
-let contaAtualObservacao = null;
-
-function abrirModalObservacao() {
-    if (!contaAtual || !contaAtual.Codigo) {
-        alert('⚠️ Nenhuma conta selecionada!');
-        return;
-    }
-
-    contaAtualObservacao = { codigo: contaAtual.Codigo };
-    document.getElementById('obsTexto').value = '';
-    document.getElementById('modalObservacao').classList.add('show');
-}
-
-function fecharModalObservacao() {
-    document.getElementById('modalObservacao').classList.remove('show');
-    contaAtualObservacao = null;
-}
-
-async function salvarObservacao() {
-    try {
-        const obsTexto = document.getElementById('obsTexto').value.trim();
-
-        if (!obsTexto) {
-            alert('⚠️ Digite uma observação!');
-            return;
-        }
-
-        if (!contaAtualObservacao) {
-            alert('⚠️ Erro: conta não identificada!');
-            return;
-        }
-
-        if (!confirm('✅ Salvar esta observação?')) {
-            return;
-        }
-
-        const token = localStorage.getItem('token');
-        const response = await fetch(`/api/contas/${contaAtualObservacao.codigo}/observacao`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ observacao: obsTexto })
-        });
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.mensagem || 'Erro ao salvar observação');
-        }
-
-        alert('✅ Observação salva com sucesso!');
-        fecharModalObservacao();
-
-        if (contaAtual) {
-            await verDetalhesConta(contaAtual.Codigo);
-        }
-    } catch (error) {
-        console.error('Erro ao salvar observação:', error);
-        alert(`❌ Erro: ${error.message}`);
-    }
-}
 
 // ============================================================
 // ADICIONAR OBSERVAÇÕES (DIRETO NA ABA)
@@ -2504,6 +2621,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612081709');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081950');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');
