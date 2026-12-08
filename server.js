@@ -1,6 +1,6 @@
 // ============================================================
 // SERVIDOR EXPRESS - SISTEMA WEB SUMMERMAX
-// V.2610301230
+// V.2612080858
 // + Sistema de orçamentos web estilo chat (shared/orcamentos-core.js)
 // + CORRIGIDO: Imports e rotas funcionando
 // ============================================================
@@ -20,6 +20,7 @@ import embarcacoesRoutes from './routes/embarcacoes.js';
 import clientesRoutes from './routes/clientes.js';
 import contasRoutes from './routes/contas.js';
 import usuariosRoutes from './routes/usuarios.js';
+import empresasRoutes from './routes/empresas.js';   // 🏢 empresas: dados fiscais, centros de custo, integrações e configurações
 import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
 import { verificarToken } from './config/jwt.js';
 import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (código pelo WhatsApp)
@@ -95,6 +96,9 @@ app.use('/api/contas', contasRoutes);
 
 // API de usuários
 app.use('/api/usuarios', usuariosRoutes);
+
+// API de empresas (dados fiscais, centros de custo, integrações e configurações globais)
+app.use('/api/empresas', empresasRoutes);
 
 // API de banco/extrato
 app.use('/api/banco', bancoRoutes);
@@ -193,6 +197,11 @@ app.get('/clientes.html', autenticarHTML, (req, res) => {
 // Usuários (PROTEGIDO)
 app.get('/usuarios.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'usuarios.html'));
+});
+
+// Empresas — parametrização fiscal (PROTEGIDO)
+app.get('/empresas.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'empresas.html'));
 });
 
 // Orçamentos (PROTEGIDO)

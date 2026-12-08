@@ -1,0 +1,81 @@
+/* ============================================================
+   EMPRESAS (parametrização fiscal) — V.2612080858
+   Reaproveita .btn, .campo, .abas, .tabela, .modal-* de produtos.css.
+   Aqui fica só o que é próprio da tela.
+   ============================================================ */
+
+.emp-content { max-width: none; }
+
+.emp-topo h2 { margin: 0 0 2px; }
+.emp-topo .subtitle { margin: 0 0 16px; color: var(--cor-texto-claro); font-size: 14px; }
+
+.emp-barra { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.emp-barra #fBusca { min-width: 280px; }
+.emp-espaco { flex: 1 1 auto; }
+
+.emp-tabela-caixa { background: #fff; border: 1px solid #E6E6E6; border-radius: 8px; overflow: auto; max-height: calc(100vh - 290px); }
+
+.emp-painel[hidden] { display: none; }
+
+/* marcadores de situação */
+.emp-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.emp-tag-ok    { background: #E6F6EA; color: #1C6B32; }
+.emp-tag-nao   { background: #F1F1F1; color: #777; }
+.emp-tag-teste { background: #FFF6E5; color: #6B4A00; }
+.emp-tag-falta { background: #FDE2E2; color: #8A1F1F; }
+
+.emp-cnpj { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.emp-falso { color: #B00; font-weight: 600; }
+
+/* ---------- modal ---------- */
+.emp-modal { width: min(1000px, 96vw); display: flex; flex-direction: column; max-height: 92vh; }
+.emp-modal-peq { width: min(620px, 96vw); display: flex; flex-direction: column; max-height: 92vh; }
+.emp-abas-modal { margin: 0 20px; }
+.emp-modal .modal-corpo,
+.emp-modal-peq .modal-corpo { overflow: auto; flex: 1 1 auto; }
+.modal-rodape { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid #ECECEC; }
+
+.emp-sub[hidden] { display: none; }
+
+/* ---------- grade de campos ---------- */
+.emp-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.emp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.emp-campo > span { font-size: 12px; font-weight: 600; color: #555; }
+.emp-campo > span b { color: #B00; }
+.emp-campo small { font-size: 11px; }
+.emp-c2 { grid-column: span 2; }
+.emp-c3 { grid-column: span 3; }
+.emp-c4 { grid-column: span 4; }
+.emp-marcas { flex-direction: row; align-items: center; gap: 22px; flex-wrap: wrap; padding-top: 4px; }
+
+@media (max-width: 900px) {
+  .emp-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .emp-c3, .emp-c4 { grid-column: span 2; }
+}
+
+/* ---------- pendências fiscais ---------- */
+.emp-pend { border-radius: 8px; padding: 10px 14px; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+.emp-pend-ok { background: #E6F6EA; border: 1px solid #BBE2C6; color: #1C6B32; }
+.emp-pend-falta { background: #FFF6E5; border: 1px solid #F5D9A3; color: #6B4A00; }
+.emp-pend ul { margin: 6px 0 0; padding-left: 20px; }
+
+/* ---------- integrações (segredos) ---------- */
+.emp-segredos { display: flex; flex-direction: column; gap: 14px; }
+.emp-seg { border: 1px solid #E6E6E6; border-radius: 8px; padding: 12px 14px; }
+.emp-seg-topo { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.emp-seg-topo strong { font-size: 14px; }
+.emp-seg-topo .legenda-dica { font-size: 12px; }
+.emp-seg-linha { display: flex; gap: 8px; align-items: center; }
+.emp-seg-linha .campo { flex: 1 1 auto; font-family: ui-monospace, Consolas, monospace; }
+
+/* ---------- centros de custo no modal ---------- */
+.emp-cc-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.emp-cc-item { display: flex; align-items: center; gap: 8px; border: 1px solid #E6E6E6; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.emp-cc-item.ocupado { background: #FAFAFA; }
+.emp-cc-item .emp-cc-dono { margin-left: auto; font-size: 11px; color: var(--cor-texto-claro); }
+@media (max-width: 760px) { .emp-cc-lista { grid-template-columns: 1fr; } }
+
+/* ---------- avisos da tela ---------- */
+#empAviso:empty { display: none; }
+
+/* V.2612080858 */

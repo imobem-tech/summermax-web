@@ -1,5 +1,5 @@
 // ============================================================
-// ACESSO POR MENU — V.2612021500
+// ACESSO POR MENU — V.2612080858
 // Substitui o "nível do usuário" por permissões por menu e subitem:
 //   menu  -> 'ver' (consulta) ou 'alterar' (consulta + grava)
 //   ação  -> 'sim' (ações sensíveis, ex.: cancelar movimento do caixa)
@@ -79,6 +79,11 @@ export const CATALOGO = [
     { chave: 'rh.escala', titulo: '📅 Escala de funcionários (RH)', paginas: ['/rh.html'], apis: ['/api/rh'] },
   ] },
   { grupo: 'Configurações', itens: [
+    // V.2612080858: empresas (dados fiscais do emitente, vínculo com centro de custo,
+    // credenciais de integração e configurações globais). Base da emissão de nota fiscal.
+    { chave: 'cfg.empresas', titulo: '🏢 Empresas', paginas: ['/empresas.html'], apis: ['/api/empresas'], acoes: [
+      { chave: 'cfg.empresas.segredos', titulo: 'Alterar credenciais de integração (Asaas, NFS-e, certificado)' },
+    ] },
     { chave: 'cfg.usuarios', titulo: '👤 Usuários e acessos', paginas: ['/usuarios.html'], apis: ['/api/usuarios'] },
   ] },
 ];
@@ -112,6 +117,7 @@ export function acessosPadrao(nivel) {
     ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar', 'op.estoque.entrada', 'op.estoque.saida'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
+    r['cfg.empresas'] = 'ver';   // V.2612080858: consulta os dados fiscais; alterar e credenciais, não
     ['fin.contas_receber', 'fin.extrato', 'fin.gestao'].forEach((k) => { r[k] = 'alterar'; });
   } else if (nivel === 'CONSULTA') {
     MENUS.forEach((m) => { r[m.chave] = 'ver'; });
