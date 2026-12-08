@@ -1,5 +1,5 @@
 /* ============================================================
-   CLIENTES.CSS - V.2612081610
+   CLIENTES.CSS - V.2612081650
    Estilos da tela de clientes
    ============================================================ */
 
@@ -2134,7 +2134,7 @@
 
 /* ============================================================
    SIMULAR REPARCELAMENTO (dentro do modal de Resumo)
-   V.2612081610
+   V.2612081650
    ============================================================ */
 .rp-bloco {
     margin-top: 8px;
@@ -2242,6 +2242,8 @@
 .rp-plano-linha { font-size: 14px; color: #115e59; }
 .rp-plano-conferencia { margin-top: 3px; font-size: 10.5px; color: #6b7280; line-height: 1.35; }
 .rp-plano-vazio { margin: 0; font-size: 11.5px; color: #9ca3af; font-style: italic; }
+/* diferença de centavos entre o plano e o total a reparcelar (não é compensada) */
+.rp-dif { color: #b45309; font-weight: 600; }
 
 @media (max-width: 900px) {
     .rp-campos { grid-template-columns: 1fr 1fr; row-gap: 8px; }
@@ -2250,4 +2252,47 @@
     .btn-reparcelar { width: 100%; height: 34px; }
 }
 
-/* V.2612081610 */
+/* ============================================================
+   SELEÇÃO DE PARCELAS NA TABELA DE CONTAS A RECEBER
+   V.2612081650
+   Toda consulta nasce com tudo marcado; o operador desmarca o que
+   não quer. Só o marcado entra no Resumo e no reparcelamento.
+   ============================================================ */
+.sel-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    padding: 5px 10px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+}
+.sel-contador { font-size: 11.5px; font-weight: 700; color: #475569; }
+.sel-contador.sel-parcial { color: #b45309; }   /* âmbar: a seleção não é a consulta inteira */
+
+.sel-acoes { display: flex; gap: 6px; }
+.btn-sel {
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all .15s;
+}
+.btn-sel:hover { background: #e2e8f0; border-color: #94a3b8; color: #1e293b; }
+
+/* coluna das caixas: estreita e centralizada */
+.tabela-contas th.col-sel,
+.tabela-contas td.col-sel { width: 34px; text-align: center; padding-left: 6px; padding-right: 6px; }
+.tabela-contas input[type="checkbox"] { width: 15px; height: 15px; cursor: pointer; accent-color: #0f766e; }
+
+/* linha desmarcada: apagada, para a seleção ser vista de relance */
+.tabela-contas tr.linha-fora { opacity: .4; background: #fafafa; }
+.tabela-contas tr.linha-fora td:not(.col-sel) { text-decoration: line-through; }
+
+/* V.2612081650 */
