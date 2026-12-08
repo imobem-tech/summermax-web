@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612081242
+// CLIENTES.JS - V.2612081610
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -751,7 +751,7 @@ function fecharModalResumo() {
 
 // ============================================================
 // SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
-// V.2612081242
+// V.2612081610
 // O desconto incide SOBRE OS ENCARGOS; o principal não muda.
 // Total a reparcelar = principal + (encargos − desconto),
 // que é o mesmo que "Em aberto corrigido" − desconto, porque o
@@ -993,7 +993,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081242`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081610`
     ].join('\n');
 
     const aviso = () => {
@@ -2366,6 +2366,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612081242');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081610');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');

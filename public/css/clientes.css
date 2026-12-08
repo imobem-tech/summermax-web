@@ -1,5 +1,5 @@
 /* ============================================================
-   CLIENTES.CSS - V.2612081242
+   CLIENTES.CSS - V.2612081610
    Estilos da tela de clientes
    ============================================================ */
 
@@ -2134,7 +2134,7 @@
 
 /* ============================================================
    SIMULAR REPARCELAMENTO (dentro do modal de Resumo)
-   V.2612081242
+   V.2612081610
    ============================================================ */
 .rp-bloco {
     margin-top: 8px;
@@ -2152,23 +2152,36 @@
 }
 .rp-vazio { font-size: 11.5px; color: #6b7280; font-style: italic; }
 
+/* Os quatro campos e o botão ficam no mesmo nível vertical porque cada um é
+   ancorado pelo TOPO (align-items: start) e o rótulo tem altura fixa de duas
+   linhas. Assim nem o rótulo que quebra nem a nota de três linhas deslocam o
+   input: a nota cresce para baixo, sem empurrar nada.
+   --rp-h-rotulo = altura reservada ao rótulo; --rp-h-campo = altura do input. */
 .rp-campos {
+    --rp-h-rotulo: 26px;   /* 2 linhas de 9,5px/1,25 = 23,75px + folga de arredondamento */
+    --rp-h-campo: 28px;
     display: grid;
-    grid-template-columns: 120px 1fr 90px 1fr auto;
-    gap: 10px;
-    align-items: end;
+    grid-template-columns: 134px 1fr 92px 1fr auto;
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: start;
 }
 
 .rp-campo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rp-campo label {
+    display: flex;
+    align-items: flex-end;     /* rótulo encosta no input, suba ele uma ou duas linhas */
+    min-height: var(--rp-h-rotulo);
     font-size: 9.5px;
+    line-height: 1.25;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .2px;
     color: #115e59;
 }
 .rp-campo input {
-    padding: 5px 8px;
+    height: var(--rp-h-campo);
+    padding: 0 8px;
     border: 1px solid #cbd5e1;
     border-radius: 4px;
     font-size: 14px;
@@ -2182,7 +2195,8 @@
 /* campos curtos (percentual e nº de parcelas): número alinhado à direita */
 .rp-campo.rp-curto input { text-align: right; }
 .rp-campo input.rp-calculado { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
-.rp-campo small { font-size: 9.5px; color: #6b7280; line-height: 1.25; min-height: 12px; }
+/* a nota cresce para baixo; nunca participa do alinhamento do input */
+.rp-campo small { font-size: 9.5px; color: #6b7280; line-height: 1.25; min-height: 12px; padding-top: 2px; }
 
 .rp-input-sufixo { position: relative; display: flex; align-items: center; }
 .rp-input-sufixo input { padding-right: 28px; }
@@ -2195,12 +2209,19 @@
     pointer-events: none;
 }
 
-.rp-acao { display: flex; align-items: flex-end; padding-bottom: 14px; }
+/* o botão desce a altura do rótulo + o respiro, para ficar na linha dos inputs */
+.rp-acao {
+    display: flex;
+    align-items: flex-start;
+    padding-top: calc(var(--rp-h-rotulo, 24px) + 2px);
+    padding-bottom: 0;
+}
 .btn-reparcelar {
     background: #0f766e;
     color: white;
     border: none;
-    padding: 6px 14px;
+    height: var(--rp-h-campo, 28px);
+    padding: 0 14px;
     border-radius: 4px;
     cursor: pointer;
     font-weight: 700;
@@ -2223,9 +2244,10 @@
 .rp-plano-vazio { margin: 0; font-size: 11.5px; color: #9ca3af; font-style: italic; }
 
 @media (max-width: 900px) {
-    .rp-campos { grid-template-columns: 1fr 1fr; }
-    .rp-acao { padding-bottom: 0; grid-column: 1 / -1; }
-    .btn-reparcelar { width: 100%; }
+    .rp-campos { grid-template-columns: 1fr 1fr; row-gap: 8px; }
+    /* em duas colunas o botão ocupa a faixa inteira: não precisa descer */
+    .rp-acao { padding-top: 4px; padding-bottom: 0; grid-column: 1 / -1; }
+    .btn-reparcelar { width: 100%; height: 34px; }
 }
 
-/* V.2612081242 */
+/* V.2612081610 */
