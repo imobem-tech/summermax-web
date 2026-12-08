@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612081135
+// CLIENTES.JS - V.2612081214
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -707,12 +707,229 @@ function abrirModalResumo() {
 
     set('rcDataCalculo', rcHoje().toLocaleDateString('pt-BR'));
 
+    // bloco de simulação de reparcelamento, sobre o que está em aberto
+    rpIniciar(r);
+
     document.getElementById('modalResumoContas').classList.add('show');
 }
 
 function fecharModalResumo() {
     document.getElementById('modalResumoContas').classList.remove('show');
 }
+
+// ============================================================
+// SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
+// V.2612081214
+// O desconto incide SOBRE OS ENCARGOS; o principal não muda.
+// Total a reparcelar = principal + (encargos − desconto),
+// que é o mesmo que "Em aberto corrigido" − desconto, porque o
+// corrigido já contém os encargos (somá-los de novo contaria em dobro).
+// ============================================================
+
+let rpResumo = null;              // resumo da consulta aberta no modal
+let rpUltimoCampo = 'qtd';        // qual dos dois o usuário digitou por último
+let rpAtualizando = false;        // trava contra recursão entre os campos
+
+function rpEl(id) { return document.getElementById(id); }
+
+// Percentual de desconto digitado, limitado a 0..100
+function rpPercentualDesconto() {
+    const p = rcNum(rpEl('rpDesconto').value);
+    if (!isFinite(p) || p < 0) return 0;
+    return p > 100 ? 100 : p;
+}
+
+function rpEncargos()  { return rpResumo ? rpResumo.encargos : 0; }
+function rpPrincipal() { return rpResumo ? rpResumo.totalAberto : 0; }
+function rpValorDesconto() { return rpEncargos() * rpPercentualDesconto() / 100; }
+
+// O que sobra para reparcelar, já com o desconto aplicado
+function rpTotalReparcelar() {
+    const t = rpPrincipal() + rpEncargos() - rpValorDesconto();
+    return t > 0 ? t : 0;
+}
+
+// Divide o total em N parcelas trabalhando em CENTAVOS (evita erro de float).
+// A última parcela absorve a diferença de arredondamento.
+function rpPlanoParcelas(total, n) {
+    const totalCent = Math.round(total * 100);
+    if (n < 1 || totalCent <= 0) return null;
+
+    const base = Math.floor(totalCent / n);
+    const sobra = totalCent - base * n;
+    const ultima = base + sobra;
+
+    return {
+        n: n,
+        valor: base / 100,
+        ultima: ultima / 100,
+        iguais: sobra === 0,
+        total: totalCent / 100
+    };
+}
+
+// Quantas parcelas de um valor dado cabem no total
+function rpQtdPorValor(total, valorParcela) {
+    const totalCent = Math.round(total * 100);
+    const valorCent = Math.round(valorParcela * 100);
+    if (totalCent <= 0 || valorCent <= 0) return 0;
+    const n = Math.ceil(totalCent / valorCent);
+    return n > 360 ? 360 : n;
+}
+
+// Recalcula tudo. origem: 'desconto' | 'qtd' | 'valor'
+function rpRecalcular(origem) {
+    if (rpAtualizando || !rpResumo) return;
+    rpAtualizando = true;
+
+    try {
+        const encargos = rpEncargos();
+        const desconto = rpValorDesconto();
+        const total = rpTotalReparcelar();
+
+        // 1. desconto
+        rpEl('rpDescontoNota').textContent =
+            `encargos ${rcMoeda(encargos)} − desconto ${rcMoeda(desconto)} = ${rcMoeda(encargos - desconto)}`;
+
+        // 2. total a reparcelar
+        rpEl('rpTotal').value = formatarValor(total);
+        rpEl('rpTotalNota').textContent =
+            `principal ${rcMoeda(rpPrincipal())} + encargos com desconto ${rcMoeda(encargos - desconto)}`;
+
+        // 3 e 4. parcelas <-> valor da parcela
+        if (origem === 'valor') rpUltimoCampo = 'valor';
+        if (origem === 'qtd') rpUltimoCampo = 'qtd';
+
+        let plano = null;
+
+        if (rpUltimoCampo === 'valor') {
+            const valorDigitado = rcNum(rpEl('rpValorParcela').value);
+            const n = rpQtdPorValor(total, valorDigitado);
+            if (n > 0) {
+                rpEl('rpQtd').value = n;
+                plano = rpPlanoParcelas(total, n);
+                // mantém o valor que a pessoa digitou e mostra o ajuste da última
+                const pagoAntes = Math.round(valorDigitado * 100) * (n - 1);
+                const ultimaCent = Math.round(total * 100) - pagoAntes;
+                plano = {
+                    n: n,
+                    valor: valorDigitado,
+                    ultima: ultimaCent / 100,
+                    iguais: Math.round(valorDigitado * 100) === ultimaCent,
+                    total: total
+                };
+            }
+        } else {
+            const n = parseInt(rpEl('rpQtd').value, 10);
+            plano = rpPlanoParcelas(total, n);
+            if (plano) rpEl('rpValorParcela').value = formatarValor(plano.valor);
+        }
+
+        rpDesenharPlano(plano);
+    } finally {
+        rpAtualizando = false;
+    }
+}
+
+function rpDesenharPlano(plano) {
+    const caixa = rpEl('rpPlano');
+    const btn = rpEl('btnReparcelar');
+
+    if (!plano || plano.n < 1 || plano.total <= 0) {
+        caixa.innerHTML = '<p class="rp-plano-vazio">Informe o número de parcelas ou o valor de cada uma.</p>';
+        rpEl('rpQtdNota').innerHTML = '&nbsp;';
+        if (btn) btn.disabled = true;
+        return;
+    }
+
+    if (btn) btn.disabled = false;
+
+    const linha = plano.iguais
+        ? `<strong>${plano.n} × ${rcMoeda(plano.valor)}</strong>`
+        : `<strong>${plano.n - 1} × ${rcMoeda(plano.valor)}</strong> + <strong>última de ${rcMoeda(plano.ultima)}</strong>`;
+
+    rpEl('rpQtdNota').textContent = plano.iguais ? 'parcelas iguais' : 'última parcela ajusta os centavos';
+
+    const conferencia = (plano.valor * (plano.n - 1)) + plano.ultima;
+
+    caixa.innerHTML = `
+        <div class="rp-plano-linha">${linha}</div>
+        <div class="rp-plano-conferencia">
+            soma das parcelas: <strong>${rcMoeda(conferencia)}</strong> ·
+            desconto concedido: <strong>${rcMoeda(rpValorDesconto())}</strong>
+            (${formatarValor(rpPercentualDesconto())}% dos encargos) ·
+            parcelas em aberto na consulta: <strong>${rpResumo.qtdAbertas}</strong>
+        </div>
+    `;
+}
+
+// Prepara o bloco toda vez que o modal abre
+function rpIniciar(resumo) {
+    rpResumo = resumo;
+    rpUltimoCampo = 'qtd';
+
+    const temAberto = resumo && resumo.qtdAbertas > 0 && resumo.totalAbertoCorrigido > 0;
+    rpEl('rpCampos').style.display = temAberto ? '' : 'none';
+    rpEl('rpVazio').style.display = temAberto ? 'none' : '';
+    rpEl('rpPlano').style.display = temAberto ? '' : 'none';
+    if (!temAberto) return;
+
+    rpEl('rpDesconto').value = '0';
+    rpEl('rpQtd').value = '1';
+    rpRecalcular('qtd');
+}
+
+// Botão Reparcelar — a gravação ainda será implementada
+function rpReparcelar() {
+    const n = parseInt(rpEl('rpQtd').value, 10);
+    const total = rpTotalReparcelar();
+    const plano = rpUltimoCampo === 'valor'
+        ? { n: n, valor: rcNum(rpEl('rpValorParcela').value) }
+        : rpPlanoParcelas(total, n);
+
+    if (!plano || !plano.n) {
+        alert('Informe o número de parcelas ou o valor de cada uma.');
+        return;
+    }
+
+    const texto = [
+        'SIMULAÇÃO DE REPARCELAMENTO',
+        '',
+        `Parcelas em aberto na consulta: ${rpResumo.qtdAbertas}`,
+        `Principal:  ${rcMoeda(rpPrincipal())}`,
+        `Encargos:   ${rcMoeda(rpEncargos())}`,
+        `Desconto:   ${rcMoeda(rpValorDesconto())} (${formatarValor(rpPercentualDesconto())}% dos encargos)`,
+        `Total a reparcelar: ${rcMoeda(total)}`,
+        `Plano: ${plano.n} parcela(s) de ${rcMoeda(plano.valor)}`,
+        '',
+        'A gravação do reparcelamento ainda NÃO foi implementada:',
+        'nada foi alterado no banco nem no Asaas.'
+    ].join('\n');
+
+    alert(texto);
+}
+
+// Liga os campos do reparcelamento assim que a página carrega
+document.addEventListener('DOMContentLoaded', () => {
+    const d = document.getElementById('rpDesconto');
+    const q = document.getElementById('rpQtd');
+    const v = document.getElementById('rpValorParcela');
+    if (!d || !q || !v) return;
+
+    d.addEventListener('input', () => rpRecalcular('desconto'));
+    q.addEventListener('input', () => rpRecalcular('qtd'));
+    v.addEventListener('input', () => rpRecalcular('valor'));
+
+    // ao sair do campo, normaliza o que foi digitado
+    v.addEventListener('blur', () => {
+        const n = rcNum(v.value);
+        if (n > 0) { v.value = formatarValor(n); }
+    });
+    d.addEventListener('blur', () => {
+        d.value = formatarValor(rpPercentualDesconto());
+        rpRecalcular('desconto');
+    });
+});
 
 // Texto do resumo para colar em WhatsApp, e-mail ou planilha
 function copiarResumoContas() {
@@ -741,7 +958,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081135`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081214`
     ].join('\n');
 
     const aviso = () => {
@@ -2114,6 +2331,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612081135');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081214');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');

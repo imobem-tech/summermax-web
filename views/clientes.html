@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clientes - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
-    <link rel="stylesheet" href="/css/clientes.css?v=2612080915">
+    <link rel="stylesheet" href="/css/clientes.css?v=2612081214">
 </head>
 <body>
     <div class="main-container">
@@ -1002,6 +1002,53 @@
                     </div>
                 </div>
 
+                <!-- ============================================================
+                     SIMULAR REPARCELAMENTO DO QUE ESTÁ EM ABERTO — V.2612081214
+                     Desconto incide sobre os ENCARGOS; o principal não muda.
+                     ============================================================ -->
+                <div class="rp-bloco" id="rpBloco">
+                    <div class="rp-titulo">
+                        <h4>🧮 Simular reparcelamento do que está em aberto</h4>
+                        <span class="rp-vazio" id="rpVazio" style="display:none;">Nenhuma parcela em aberto nesta consulta.</span>
+                    </div>
+
+                    <div class="rp-campos" id="rpCampos">
+                        <div class="rp-campo rp-curto">
+                            <label for="rpDesconto">1 · Desconto nos encargos</label>
+                            <div class="rp-input-sufixo">
+                                <input type="text" id="rpDesconto" inputmode="decimal" value="0" placeholder="0">
+                                <span class="rp-sufixo">%</span>
+                            </div>
+                            <small id="rpDescontoNota">&nbsp;</small>
+                        </div>
+
+                        <div class="rp-campo">
+                            <label for="rpTotal">2 · Total a reparcelar</label>
+                            <input type="text" id="rpTotal" class="rp-calculado" readonly tabindex="-1">
+                            <small id="rpTotalNota">&nbsp;</small>
+                        </div>
+
+                        <div class="rp-campo rp-curto">
+                            <label for="rpQtd">3 · Parcelas</label>
+                            <input type="number" id="rpQtd" min="1" max="360" value="1">
+                            <small id="rpQtdNota">&nbsp;</small>
+                        </div>
+
+                        <div class="rp-campo">
+                            <label for="rpValorParcela">4 · Valor de cada parcela</label>
+                            <input type="text" id="rpValorParcela" inputmode="decimal" placeholder="0,00">
+                            <small id="rpValorNota">digite um dos dois: o outro é calculado</small>
+                        </div>
+
+                        <div class="rp-acao">
+                            <button type="button" class="btn-reparcelar" id="btnReparcelar"
+                                    onclick="rpReparcelar()">🔁 Reparcelar</button>
+                        </div>
+                    </div>
+
+                    <div class="rp-plano" id="rpPlano"></div>
+                </div>
+
                 <!-- ATRASO -->
                 <h4 class="rc-sub">🔴 Atraso das vencidas</h4>
                 <div class="rc-cards">
@@ -1048,11 +1095,11 @@
     </div>
 
     <script src="/js/modo.js?v=2612021200"></script>
-    <script src="/js/clientes.js?v=2612081135"></script>
+    <script src="/js/clientes.js?v=2612081214"></script>
     <script src="/js/contas_gerar.js?v=2612031640"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>
 
-<!-- V.2612081135 -->
+<!-- V.2612081214 -->
 
