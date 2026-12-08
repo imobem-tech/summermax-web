@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612081650
+// CLIENTES.JS - V.2612081709
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -543,7 +543,7 @@ function mostrarContas(contas) {
 }
 
 // ============================================================
-// SELEÇÃO DE PARCELAS NA TABELA — V.2612081650
+// SELEÇÃO DE PARCELAS NA TABELA — V.2612081709
 // Tudo o que totaliza (Resumo, simulação, reparcelamento) usa rcContasMarcadas().
 // ============================================================
 
@@ -847,7 +847,7 @@ function fecharModalResumo() {
 
 // ============================================================
 // SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
-// V.2612081650
+// V.2612081709
 // O desconto incide SOBRE OS ENCARGOS; o principal não muda.
 // Total a reparcelar = principal + (encargos − desconto),
 // que é o mesmo que "Em aberto corrigido" − desconto, porque o
@@ -1014,34 +1014,68 @@ function rpIniciar(resumo, marcadas) {
     rpRecalcular('qtd');
 }
 
-// Botão Reparcelar — a gravação ainda será implementada
-function rpReparcelar() {
+// Botão Reparcelar — NÃO grava nada: leva o que foi simulado para o formulário
+// "Gerar contas", já preenchido. A gravação só acontece lá, no Confirmar.
+async function rpReparcelar() {
     const n = parseInt(rpEl('rpQtd').value, 10);
     const total = rpTotalReparcelar();
     const plano = rpUltimoCampo === 'valor'
-        ? { n: n, valor: rcNum(rpEl('rpValorParcela').value) }
+        ? montarPlano(n, rcNum(rpEl('rpValorParcela').value), total)
         : rpPlanoParcelas(total, n);
 
     if (!plano || !plano.n) {
         alert('Informe o número de parcelas ou o valor de cada uma.');
         return;
     }
+    if (!rpContasAbertas.length) {
+        alert('Nenhuma parcela em aberto marcada. Marque na tabela as parcelas que serão substituídas.');
+        return;
+    }
+    if (typeof window.abrirGerarContasReparcelamento !== 'function') {
+        alert('O formulário de geração de contas não está disponível nesta tela.');
+        return;
+    }
 
-    const texto = [
-        'SIMULAÇÃO DE REPARCELAMENTO',
-        '',
-        `Parcelas em aberto na consulta: ${rpResumo.qtdAbertas}`,
-        `Principal:  ${rcMoeda(rpPrincipal())}`,
-        `Encargos:   ${rcMoeda(rpEncargos())}`,
-        `Desconto:   ${rcMoeda(rpValorDesconto())} (${formatarValor(rpPercentualDesconto())}% dos encargos)`,
-        `Total a reparcelar: ${rcMoeda(total)}`,
-        `Plano: ${plano.n} parcela(s) de ${rcMoeda(plano.valor)}`,
-        '',
-        'A gravação do reparcelamento ainda NÃO foi implementada:',
-        'nada foi alterado no banco nem no Asaas.'
-    ].join('\n');
+    const btn = rpEl('btnReparcelar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
 
-    alert(texto);
+    try {
+        // Empresa, centro de custo e cobrança no Asaas só são buscados AGORA,
+        // para não pesar cada consulta simples da aba.
+        const resposta = await fetch('/api/contas/reparcelar/dados', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual ? clienteAtual.Codigo : null,
+                codigos: rpContasAbertas.map(c => Number(c.Codigo))
+            })
+        });
+        const dados = await resposta.json();
+        if (!dados.sucesso) {
+            alert(dados.mensagem || 'Não foi possível carregar os dados das parcelas.');
+            return;
+        }
+
+        // o desconto combinado fica registrado na observação das duas pontas
+        const observacao = [
+            `Reparcelamento de ${dados.bloco.qtd} parcela(s).`,
+            `Principal ${rcMoeda(dados.bloco.principal)} + encargos ${rcMoeda(dados.bloco.encargos)} = ${rcMoeda(dados.bloco.corrigido)}.`,
+            rpPercentualDesconto() > 0
+                ? `Desconto de ${formatarValor(rpPercentualDesconto())}% sobre os encargos (${rcMoeda(rpValorDesconto())}).`
+                : 'Sem desconto nos encargos.'
+        ].join(' ');
+
+        fecharModalResumo();
+        await window.abrirGerarContasReparcelamento({ dados, plano, observacao });
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao preparar o reparcelamento.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔁 Reparcelar'; }
+    }
 }
 
 // Liga os campos do reparcelamento assim que a página carrega
@@ -1097,7 +1131,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081650`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081709`
     ].join('\n');
 
     const aviso = () => {
@@ -2470,6 +2504,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612081650');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081709');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');

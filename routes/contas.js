@@ -1,5 +1,5 @@
 // ============================================================
-// ROTAS DE CONTAS A RECEBER - V.2612031640
+// ROTAS DE CONTAS A RECEBER - V.2612081709
 // API de gerenciamento de contas
 // Alteração: Baixa manual CANCELA cobrança no Asaas (não mais receiveInCash)
 // V.2612031500: geração de parcelas pela web (prévia + gravação em uma transação),
@@ -10,7 +10,7 @@ import express from 'express';
 import pool from '../db/connection.js';
 import { autenticar } from '../middlewares/auth.js';
 import { calcularParcelas, espelhoValores, linhaRastro, moedaBR, LIMITES } from '../shared/contas-parcelas.js';
-import { alertarAdm, textoAlertaGerarContas } from '../shared/alerta-adm.js';
+import { alertarAdm, textoAlertaGerarContas, textoAlertaReparcelamento } from '../shared/alerta-adm.js';
 
 const router = express.Router();
 
@@ -830,6 +830,414 @@ router.post('/gerar', autenticar, async (req, res) => {
     }
 });
 
+// ============================================================
+// REPARCELAMENTO — V.2612081709
+//
+// Gera o lote novo E baixa as parcelas antigas na MESMA transação: ou as duas
+// coisas acontecem, ou nenhuma. Se gerasse as novas e falhasse a baixa, o
+// cliente ficaria devendo duas vezes.
+//
+// A baixa segue a regra da casa (Data_Pagamento preenchida + Total NULL = foi
+// baixada, não paga), a mesma que o resumo usa para separar paga de baixada.
+//
+// O Asaas fica FORA da transação, porque cancelar cobrança não é revertível:
+// primeiro o banco fecha, depois as cobranças são canceladas uma a uma. O que
+// falhar lá vira alerta no ADM e aviso na tela — o banco continua correto.
+// ============================================================
+
+// Encargos de UMA parcela em aberto: multa 2% + mora 0,15% ao dia.
+// Mesma regra da coluna "Atual" e do modal de resumo (public/js/clientes.js).
+const REP_MULTA = 0.02;
+const REP_JUROS_DIA = 0.0015;
+
+function repEncargos(valor, dataVencimento, hojeISO) {
+    const v = Number(valor) || 0;
+    if (v <= 0 || !dataVencimento) return { multa: 0, juros: 0, dias: 0 };
+    const venc = new Date(`${String(dataVencimento).slice(0, 10)}T00:00:00Z`);
+    const hoje = new Date(`${hojeISO}T00:00:00Z`);
+    const dias = Math.round((hoje - venc) / 86400000);
+    if (dias <= 0) return { multa: 0, juros: 0, dias: 0 };
+    return { multa: v * REP_MULTA, juros: v * REP_JUROS_DIA * dias, dias };
+}
+
+// Cancela a cobrança no Asaas. Nunca lança: devolve o motivo da falha.
+async function cancelarNoAsaas({ codigo, portador, linkAsaas, centroCusto }) {
+    if (!portador || !String(portador).startsWith('pay_')) {
+        return { codigo, cancelado: false, semCobranca: true };
+    }
+    const paymentId = String(portador);
+    try {
+        const chave = await pool.query(
+            `SELECT "API_Key" FROM public."Centros_Custos"
+             WHERE CAST("Codigo_Texto" AS TEXT) = CAST($1 AS TEXT)`,
+            [centroCusto]
+        );
+        const apiKey = chave.rows[0]?.API_Key;
+        if (!apiKey) {
+            return { codigo, paymentId, cancelado: false, motivo: 'Centro de custo sem API Key cadastrada' };
+        }
+
+        const producao = linkAsaas && String(linkAsaas).includes('www.asaas.com');
+        const base = producao ? 'https://www.asaas.com/api/v3' : 'https://sandbox.asaas.com/api/v3';
+
+        // já cancelada? então não há o que fazer
+        const consulta = await fetch(`${base}/payments/${paymentId}`, {
+            headers: { access_token: apiKey, 'Content-Type': 'application/json' },
+        });
+        if (consulta.ok) {
+            const cobranca = await consulta.json();
+            if (cobranca.deleted === true) {
+                return { codigo, paymentId, cancelado: true, jaEstavaCancelada: true };
+            }
+            if (cobranca.status === 'RECEIVED' || cobranca.status === 'CONFIRMED') {
+                return { codigo, paymentId, cancelado: false, motivo: `Cobrança já ${cobranca.status} no Asaas — confira antes de cancelar` };
+            }
+        }
+
+        const r = await fetch(`${base}/payments/${paymentId}`, {
+            method: 'DELETE',
+            headers: { access_token: apiKey },
+        });
+        if (r.ok) return { codigo, paymentId, cancelado: true };
+
+        const texto = await r.text();
+        let motivo = `HTTP ${r.status}`;
+        try { motivo = JSON.parse(texto).errors?.[0]?.description || motivo; } catch { /* texto cru */ }
+        return { codigo, paymentId, cancelado: false, motivo };
+    } catch (e) {
+        return { codigo, paymentId, cancelado: false, motivo: e.message || 'Falha de comunicação com o Asaas' };
+    }
+}
+
+// Carrega as parcelas a baixar e confere que servem. `conexao` permite travá-las
+// dentro da transação (FOR UPDATE), para ninguém mexer nelas no meio do caminho.
+async function carregarParcelasParaBaixar(conexao, codigoCliente, codigos, travar = false) {
+    const r = await conexao.query(`
+        SELECT "Codigo", "Descrição" AS descricao, "Valor" AS valor,
+               "Data_Vencimento" AS data_vencimento, "Data_Pagamento" AS data_pagamento,
+               "Empresa" AS empresa, CAST("Centro_Custo" AS TEXT) AS centro_custo,
+               "Portador" AS portador, "agendamento_obs" AS link_asaas,
+               "Observacões_Pagamento" AS obs_pagamento
+        FROM public."Contas_Receber"
+        WHERE "Codigo" = ANY($1::int[]) AND "Código_Cliente" = $2
+        ORDER BY "Data_Vencimento", "Codigo"
+        ${travar ? 'FOR UPDATE' : ''}
+    `, [codigos, codigoCliente]);
+
+    const achados = r.rows.map(x => Number(x.Codigo));
+    const sumidas = codigos.filter(c => !achados.includes(Number(c)));
+    if (sumidas.length) {
+        throw { status: 404, mensagem: `Parcela(s) não encontrada(s) para este cliente: ${sumidas.join(', ')}.` };
+    }
+
+    // Entre a consulta na tela e o clique, alguém pode ter dado baixa ou
+    // registrado pagamento. Nesse caso o reparcelamento não pode seguir.
+    const jaQuitadas = r.rows.filter(x => x.data_pagamento);
+    if (jaQuitadas.length) {
+        throw {
+            status: 409,
+            mensagem: `${jaQuitadas.length} parcela(s) deixaram de estar em aberto enquanto você montava o reparcelamento (${jaQuitadas.map(x => x.Codigo).join(', ')}). Refaça a consulta.`,
+        };
+    }
+
+    return r.rows;
+}
+
+// Resumo do bloco que vai ser baixado: principal, encargos de hoje e o corrigido
+function resumirBloco(parcelas, hojeISO) {
+    let principal = 0, multa = 0, juros = 0;
+    for (const p of parcelas) {
+        const v = Number(p.valor) || 0;
+        principal += v;
+        const e = repEncargos(v, p.data_vencimento, hojeISO);
+        multa += e.multa;
+        juros += e.juros;
+    }
+    const arred = (x) => Math.round(x * 100) / 100;
+    return {
+        qtd: parcelas.length,
+        principal: arred(principal),
+        multa: arred(multa),
+        juros: arred(juros),
+        encargos: arred(multa + juros),
+        corrigido: arred(principal + multa + juros),
+    };
+}
+
+// Lista de códigos legível, sem estourar o campo de observação
+function listaCodigos(codigos, maximo = 40) {
+    const ord = [...codigos].map(Number).sort((a, b) => a - b);
+    if (ord.length <= maximo) return ord.join(', ');
+    return `${ord.slice(0, maximo).join(', ')} … e mais ${ord.length - maximo} (de ${ord[0]} a ${ord[ord.length - 1]})`;
+}
+
+// ============================================================
+// DADOS DAS PARCELAS ESCOLHIDAS — só no clique do Reparcelar
+// POST /api/contas/reparcelar/dados   { codigoCliente, codigos: [] }
+//
+// A listagem da aba não traz Empresa, Centro de Custo nem Portador: seriam
+// campos puxados a cada consulta simples, sem necessidade. Aqui vêm sob
+// demanda, para pré-selecionar a empresa e saber o que há no Asaas.
+// ============================================================
+router.post('/reparcelar/dados', autenticar, async (req, res) => {
+    const codigoCliente = Number(req.body.codigoCliente);
+    const codigos = Array.isArray(req.body.codigos) ? req.body.codigos.map(Number).filter(Number.isInteger) : [];
+
+    if (!Number.isInteger(codigoCliente) || codigoCliente <= 0) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Cliente inválido.' });
+    }
+    if (!codigos.length) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Marque ao menos uma parcela em aberto.' });
+    }
+    if (codigos.length > LIMITES.parcelas) {
+        return res.status(400).json({ sucesso: false, mensagem: `Não dá para reparcelar mais de ${LIMITES.parcelas} parcelas de uma vez.` });
+    }
+
+    try {
+        const hojeISO = hojeBR();
+        const parcelas = await carregarParcelasParaBaixar(pool, codigoCliente, codigos, false);
+
+        // empresa: só pré-seleciona quando TODAS vêm da mesma
+        const empresas = [...new Set(parcelas.map(p => p.empresa).filter(e => e !== null && e !== undefined))];
+        const comCobranca = parcelas.filter(p => p.portador && String(p.portador).startsWith('pay_'));
+
+        // descrição sugerida: a da parcela mais antiga, sem o sufixo de parcela
+        // ("…QUADRA_01 - 10/140" vira "…QUADRA_01"), senão a numeração dobraria
+        const maisAntiga = parcelas[0];
+        const descricaoSugerida = String(maisAntiga?.descricao || '')
+            .replace(/\s*[-–]\s*\d{1,3}\s*\/\s*\d{1,3}\s*$/, '')    // sufixo " - 10/140"
+            .replace(/^\s*\d{1,3}\s*\/\s*\d{1,3}\s*[-–]\s*/, '')     // prefixo "01/60 - "
+            .trim();
+
+        res.json({
+            sucesso: true,
+            bloco: resumirBloco(parcelas, hojeISO),
+            descricaoSugerida,
+            empresaUnica: empresas.length === 1 ? empresas[0] : null,
+            empresasDistintas: empresas.length,
+            asaas: { comCobranca: comCobranca.length, codigos: comCobranca.map(p => Number(p.Codigo)) },
+            parcelas: parcelas.map(p => ({
+                codigo: Number(p.Codigo),
+                descricao: p.descricao,
+                valor: Number(p.valor) || 0,
+                vencimento: p.data_vencimento,
+                empresa: p.empresa,
+                centroCusto: p.centro_custo,
+                temCobrancaAsaas: !!(p.portador && String(p.portador).startsWith('pay_')),
+            })),
+            calculadoEm: hojeISO,
+        });
+    } catch (error) {
+        if (error.status) return res.status(error.status).json({ sucesso: false, mensagem: error.mensagem });
+        console.error('Erro ao carregar dados do reparcelamento:', error);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao carregar os dados das parcelas.' });
+    }
+});
+
+// ============================================================
+// GRAVAÇÃO DO REPARCELAMENTO
+// POST /api/contas/reparcelar
+//   { ...mesmos campos de /gerar, codigosBaixar: [], confirmarDuplicado? }
+// ============================================================
+router.post('/reparcelar', autenticar, async (req, res) => {
+    const calc = calcularParcelas(req.body);
+    if (!calc.ok) return res.status(400).json({ sucesso: false, mensagem: calc.erros[0], erros: calc.erros });
+
+    const codigosBaixar = Array.isArray(req.body.codigosBaixar)
+        ? [...new Set(req.body.codigosBaixar.map(Number).filter(Number.isInteger))]
+        : [];
+    if (!codigosBaixar.length) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Nenhuma parcela foi marcada para baixa. O reparcelamento precisa substituir alguma coisa.' });
+    }
+
+    const usuario = req.usuario?.nome || 'Sistema';
+    let info;
+    try {
+        info = await dadosDoLote(req.body);
+    } catch (error) {
+        return res.status(error.status || 500).json({ sucesso: false, mensagem: error.mensagem || 'Erro ao validar o lote' });
+    }
+
+    if (!(await gravacaoLiberada())) {
+        return res.status(423).json({
+            sucesso: false,
+            mensagem: 'Gravação bloqueada neste ambiente (CONTAS_LIBERAR_GRAVACAO). Nada foi gerado nem baixado.',
+        });
+    }
+
+    const conexao = await pool.connect();
+    const hojeISO = hojeBR();
+    const idGrupo = Number(req.usuario?.id_grupo) || 1;
+    let parcelasBaixadas = [];
+    let codigos = [];
+    let lote = null;
+    let bloco = null;
+
+    try {
+        await conexao.query('BEGIN');
+
+        // 1) trava e revalida as parcelas a baixar (dentro da transação)
+        parcelasBaixadas = await carregarParcelasParaBaixar(conexao, info.cliente.codigo, codigosBaixar, true);
+        bloco = resumirBloco(parcelasBaixadas, hojeISO);
+
+        // 2) códigos das parcelas novas, um nextval por parcela
+        for (let i = 0; i < calc.parcelas.length; i++) {
+            const r = await conexao.query('SELECT proximo_codigo FROM public.vw_proximo_codigo');
+            const cod = Number(r.rows[0].proximo_codigo);
+            if (!Number.isInteger(cod) || cod <= 0) throw new Error('vw_proximo_codigo devolveu um código inválido');
+            codigos.push(cod);
+        }
+        lote = codigos[0];
+
+        const carimbo = `${agoraBR()} - ${usuario}`;
+        const descontoBloco = Math.round((bloco.corrigido - calc.total) * 100) / 100;
+
+        // 3) grava as parcelas novas, com o rastro de onde vieram
+        const origem = [
+            `Reparc_lote_${lote}`,
+            `Substitui ${bloco.qtd} parcela(s) baixada(s): ${listaCodigos(codigosBaixar)}`,
+            `Principal R$ ${moedaBR(bloco.principal)} + encargos R$ ${moedaBR(bloco.encargos)} = R$ ${moedaBR(bloco.corrigido)}`,
+            descontoBloco > 0
+                ? `Desconto concedido R$ ${moedaBR(descontoBloco)}`
+                : (descontoBloco < 0 ? `Acréscimo R$ ${moedaBR(-descontoBloco)}` : 'Sem desconto'),
+        ].join('\n');
+
+        for (const [i, p] of calc.parcelas.entries()) {
+            const rastro = linhaRastro(calc, {
+                lote,
+                numero: p.numero,
+                empresa: info.contabilizacao.empresa,
+                centroCusto: info.contabilizacao.centroCusto,
+            });
+            let observacoes = `-----------------------\n${carimbo}\n🔁 REPARCELAMENTO\n${rastro}\n${origem}`;
+            if (calc.entrada.observacao) observacoes += `\n\n${calc.entrada.observacao}`;
+
+            await conexao.query(`
+                INSERT INTO public."Contas_Receber"
+                    ("Codigo", "CPF_CNPJ_CR", "Empresa", "Documento", "Descrição", "Código_Cliente",
+                     "Data_Conta", "Data_Vencimento", "Valor", "Centro_Custo", "Observações", "id_grupo")
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            `, [
+                codigos[i],
+                info.cliente.cpf || null,
+                info.contabilizacao.empresa,
+                String(codigos[i]),
+                p.descricao,
+                info.cliente.codigo,
+                hojeISO,
+                p.vencimento,
+                p.valor,
+                info.contabilizacao.centroCusto,
+                observacoes,
+                idGrupo,
+            ]);
+        }
+
+        // 4) baixa as antigas: Data_Pagamento preenchida e Total NULL.
+        //    É a assinatura de "quitada sem dinheiro" que o resumo reconhece.
+        for (const p of parcelasBaixadas) {
+            const v = Number(p.valor) || 0;
+            const e = repEncargos(v, p.data_vencimento, hojeISO);
+            const texto = [
+                '-----------------------',
+                carimbo,
+                '🔁 BAIXADA POR REPARCELAMENTO',
+                `Lote novo ${lote} — ${calc.parcelas.length} parcela(s) de R$ ${moedaBR(calc.base)} (total R$ ${moedaBR(calc.total)})`,
+                `Esta parcela: valor R$ ${moedaBR(v)} + encargos R$ ${moedaBR(e.multa + e.juros)} = R$ ${moedaBR(v + e.multa + e.juros)}${e.dias ? ` (${e.dias} dia(s) de atraso)` : ''}`,
+                `Bloco baixado: ${bloco.qtd} parcela(s), principal R$ ${moedaBR(bloco.principal)} + encargos R$ ${moedaBR(bloco.encargos)} = R$ ${moedaBR(bloco.corrigido)}`,
+                descontoBloco > 0 ? `Desconto concedido no bloco: R$ ${moedaBR(descontoBloco)}` : null,
+                calc.entrada.observacao ? `\n${calc.entrada.observacao}` : null,
+            ].filter(Boolean).join('\n');
+
+            const anterior = p.obs_pagamento && String(p.obs_pagamento).trim()
+                ? `\n\n${p.obs_pagamento}`
+                : '';
+
+            await conexao.query(`
+                UPDATE public."Contas_Receber"
+                SET "Data_Pagamento" = $1,
+                    "Total" = NULL,
+                    "Observacões_Pagamento" = $2
+                WHERE "Codigo" = $3
+            `, [hojeISO, texto + anterior, p.Codigo]);
+        }
+
+        await conexao.query('COMMIT');
+        console.log(`✅ Reparcelamento lote ${lote}: ${calc.parcelas.length} nova(s), ${parcelasBaixadas.length} baixada(s), cliente ${info.cliente.codigo} por ${usuario}`);
+    } catch (error) {
+        await conexao.query('ROLLBACK').catch(() => {});
+        conexao.release();
+
+        if (error.status) {
+            return res.status(error.status).json({ sucesso: false, mensagem: error.mensagem });
+        }
+
+        console.error('❌ Erro ao reparcelar:', error);
+        await alertarAdm(pool, textoAlertaReparcelamento({
+            cliente: info.cliente.codigo,
+            nomeCliente: info.cliente.nome,
+            qtdNovas: calc.parcelas.length,
+            qtdBaixadas: codigosBaixar.length,
+            valor: moedaBR(calc.total),
+            usuario,
+            erro: error.message || String(error),
+        }));
+
+        return res.status(500).json({
+            sucesso: false,
+            mensagem: 'Erro ao reparcelar. NADA foi gravado: nem as parcelas novas, nem a baixa das antigas. O ADM foi avisado.',
+            erro: error.message,
+        });
+    }
+
+    conexao.release();
+
+    // 5) banco fechado. Agora o Asaas, fora da transação: cancelar cobrança não
+    //    é revertível, então nunca pode decidir o destino do que já foi gravado.
+    const resultadosAsaas = [];
+    for (const p of parcelasBaixadas) {
+        resultadosAsaas.push(await cancelarNoAsaas({
+            codigo: Number(p.Codigo),
+            portador: p.portador,
+            linkAsaas: p.link_asaas,
+            centroCusto: p.centro_custo,
+        }));
+    }
+    const pendentes = resultadosAsaas.filter(x => !x.cancelado && !x.semCobranca);
+    const canceladas = resultadosAsaas.filter(x => x.cancelado);
+
+    if (pendentes.length) {
+        await alertarAdm(pool, textoAlertaReparcelamento({
+            cliente: info.cliente.codigo,
+            nomeCliente: info.cliente.nome,
+            lote,
+            qtdNovas: calc.parcelas.length,
+            qtdBaixadas: parcelasBaixadas.length,
+            valor: moedaBR(calc.total),
+            usuario,
+            asaasPendentes: pendentes,
+        }));
+    }
+
+    res.json({
+        sucesso: true,
+        mensagem: `${calc.parcelas.length} parcela(s) gerada(s) e ${parcelasBaixadas.length} baixada(s).`,
+        lote,
+        codigos,
+        codigoInicial: codigos[0],
+        codigoFinal: codigos[codigos.length - 1],
+        qtdParcelas: calc.parcelas.length,
+        total: calc.total,
+        baixadas: parcelasBaixadas.map(p => Number(p.Codigo)),
+        bloco,
+        contabilizacao: info.contabilizacao,
+        asaas: {
+            canceladas: canceladas.length,
+            pendentes: pendentes.map(p => ({ codigo: p.codigo, motivo: p.motivo })),
+        },
+    });
+});
+
 export default router;
 
-// V.2612031640
+// V.2612081709

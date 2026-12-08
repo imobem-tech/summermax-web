@@ -1,5 +1,5 @@
 // ============================================================
-// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612081650
+// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612081709
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
 // Só contas: sem banco, sem Express. A prévia da tela e o que é gravado

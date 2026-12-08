@@ -53,4 +53,58 @@ export function textoAlertaGerarContas({ cliente, nomeCliente, empresa, centroCu
     ].join('\n');
 }
 
-// V.2612031500
+/**
+ * Alerta de falha ao REPARCELAR. Dois casos, bem diferentes:
+ *
+ *  - falhou a transação: nada foi gravado, o cliente segue devendo as antigas.
+ *  - falhou só o cancelamento no Asaas: as parcelas novas existem e as antigas
+ *    foram baixadas, mas a cobrança velha continua viva lá. É o caso perigoso,
+ *    porque o cliente pode pagar uma cobrança que não vale mais.
+ */
+export function textoAlertaReparcelamento({ cliente, nomeCliente, lote, qtdNovas, qtdBaixadas, valor, usuario, erro, asaasPendentes }) {
+    const soAsaas = Array.isArray(asaasPendentes) && asaasPendentes.length > 0 && !erro;
+
+    const linhas = [
+        soAsaas
+            ? '🚨 *COBRANÇA ANTIGA SEGUE ATIVA NO ASAAS*'
+            : '🚨 *ERRO CRÍTICO - REPARCELAMENTO NÃO GRAVADO*',
+        '',
+        '⚠️ *AÇÃO MANUAL NECESSÁRIA*',
+        '',
+        '*Tipo:* Reparcelamento de Contas a Receber (web)',
+        `*Cliente:* ${cliente}${nomeCliente ? ` - ${nomeCliente}` : ''}`,
+    ];
+
+    if (soAsaas) {
+        linhas.push(
+            `*Lote novo:* ${lote} (${qtdNovas} parcela(s), total R$ ${valor || '-'})`,
+            `*Parcelas baixadas:* ${qtdBaixadas}`,
+            `*Usuário:* ${usuario || 'Sistema'}`,
+            '',
+            `*Cobranças que NÃO foram canceladas no Asaas:* ${asaasPendentes.length}`,
+            ...asaasPendentes.slice(0, 15).map(p => `  • conta ${p.codigo} (${p.paymentId}): ${p.motivo}`),
+            asaasPendentes.length > 15 ? `  • ... e mais ${asaasPendentes.length - 15}` : '',
+            '',
+            '⚠️ *CANCELAR ESSAS COBRANÇAS NO ASAAS MANUALMENTE*',
+            'O banco já está correto: as parcelas novas foram geradas e as antigas,',
+            'baixadas. O risco é o cliente pagar uma cobrança que não vale mais.',
+        );
+    } else {
+        linhas.push(
+            `*Parcelas novas pretendidas:* ${qtdNovas || '-'}`,
+            `*Parcelas a baixar:* ${qtdBaixadas || '-'}`,
+            `*Total do reparcelamento:* R$ ${valor || '-'}`,
+            `*Usuário:* ${usuario || 'Sistema'}`,
+            '',
+            `*Erro:* ${erro}`,
+            '',
+            '⚠️ *NADA FOI GRAVADO: NEM AS PARCELAS NOVAS, NEM A BAIXA DAS ANTIGAS*',
+            'O cliente continua devendo as parcelas originais.',
+        );
+    }
+
+    linhas.push('', 'V.2612081709');
+    return linhas.filter(l => l !== '').join('\n');
+}
+
+// V.2612081709

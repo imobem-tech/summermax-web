@@ -1,5 +1,5 @@
 /* ============================================================
-   CLIENTES.CSS - V.2612081650
+   CLIENTES.CSS - V.2612081709
    Estilos da tela de clientes
    ============================================================ */
 
@@ -1985,6 +1985,17 @@
     background: #fdecea; border-left: 3px solid #e74c3c; color: #922b21;
     padding: 9px 12px; border-radius: 3px; font-size: 13px; margin-bottom: 14px; font-weight: 600;
 }
+/* faixa do MODO REPARCELAMENTO: o formulário vai baixar parcelas, não só gerar */
+.gc-modo {
+    background: #ecfdf5; border-left: 4px solid #0f766e; color: #115e59;
+    padding: 9px 12px; border-radius: 3px; font-size: 12.5px; line-height: 1.5;
+    margin-bottom: 14px;
+}
+.gc-modo-aviso { color: #b45309; font-weight: 700; }
+/* botão de confirmar muda de cor quando a gravação também baixa */
+.gc-reparcelando .btn-modal-confirmar,
+.gc-reparcelando #gcBtnGravar { background: #0f766e; }
+
 .gc-duplicado {
     background: #fff8e1; border: 1px solid #f0ad4e; border-radius: 5px;
     padding: 10px 14px; margin-top: 14px; font-size: 13px; color: #7a5b16;
@@ -2134,7 +2145,7 @@
 
 /* ============================================================
    SIMULAR REPARCELAMENTO (dentro do modal de Resumo)
-   V.2612081650
+   V.2612081709
    ============================================================ */
 .rp-bloco {
     margin-top: 8px;
@@ -2254,7 +2265,7 @@
 
 /* ============================================================
    SELEÇÃO DE PARCELAS NA TABELA DE CONTAS A RECEBER
-   V.2612081650
+   V.2612081709
    Toda consulta nasce com tudo marcado; o operador desmarca o que
    não quer. Só o marcado entra no Resumo e no reparcelamento.
    ============================================================ */
@@ -2295,4 +2306,4 @@
 .tabela-contas tr.linha-fora { opacity: .4; background: #fafafa; }
 .tabela-contas tr.linha-fora td:not(.col-sel) { text-decoration: line-through; }
 
-/* V.2612081650 */
+/* V.2612081709 */
