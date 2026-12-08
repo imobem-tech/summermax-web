@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612080915
+// CLIENTES.JS - V.2612081135
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -504,15 +504,25 @@ function mostrarContas(contas) {
 
 // ============================================================
 // RESUMO / TOTALIZADORES DA CONSULTA DE CONTAS A RECEBER
-// V.2612080915
+// V.2612081135
 // Soma exatamente as parcelas listadas na consulta atual.
 // ============================================================
 
-// Número seguro (aceita null, '', '1.234,56' e 1234.56)
+// Número seguro.
+// ATENÇÃO: o PostgreSQL devolve NUMERIC como TEXTO com ponto decimal ("269.24").
+// Só tratar como formato brasileiro (1.234,56) quando houver vírgula — apagar
+// o ponto de "269.24" multiplicaria o valor por 100.
 function rcNum(v) {
     if (v === null || v === undefined || v === '') return 0;
     if (typeof v === 'number') return isNaN(v) ? 0 : v;
-    const n = parseFloat(String(v).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+
+    let s = String(v).trim().replace(/\s/g, '').replace(/R\$/i, '');
+    if (s.includes(',')) {
+        // formato brasileiro: ponto separa milhar, virgula e o decimal
+        s = s.replace(/\./g, '').replace(',', '.');
+    }
+    // sem virgula: ja vem com ponto decimal (banco ou JS)
+    const n = parseFloat(s);
     return isNaN(n) ? 0 : n;
 }
 
@@ -731,7 +741,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612080915`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081135`
     ].join('\n');
 
     const aviso = () => {
@@ -2104,6 +2114,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612080915');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081135');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');
