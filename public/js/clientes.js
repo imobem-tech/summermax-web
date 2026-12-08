@@ -1,11 +1,20 @@
 // ============================================================
-// CLIENTES.JS - V.2611161100
+// CLIENTES.JS - V.2612080915
 // JavaScript da tela de clientes
 // ============================================================
 
 let clienteAtual = null;
 let contaAtual = null;  // Conta atualmente aberta no modal de detalhes
 let timeoutBusca = null;
+
+// Parcelas da última consulta de Contas a Receber e o filtro usado,
+// para o modal de Resumo somar exatamente o que está na tela
+let contasExibidas = [];
+let filtroContasAtual = { dataDe: '', dataAte: '', status: '' };
+
+// Regra de encargos (a mesma da coluna "Atual" da tabela)
+const RC_MULTA = 0.02;      // 2% de multa sobre o valor
+const RC_JUROS_DIA = 0.0015; // 0,15% de juros de mora por dia de atraso
 
 // ============================================================
 // INICIALIZAÇÃO
@@ -394,6 +403,9 @@ async function filtrarContas(codigoCliente) {
         const dataAte = document.getElementById('filtroDataAte').value;
         const status = document.getElementById('filtroStatus').value;
 
+        // Guarda o filtro para o modal de Resumo mostrar o que está sendo somado
+        filtroContasAtual = { dataDe, dataAte, status };
+
         let url = `/api/clientes/${codigoCliente}/contas?status=${status}`;
         if (dataDe) url += `&dataDe=${dataDe}`;
         if (dataAte) url += `&dataAte=${dataAte}`;
@@ -413,6 +425,8 @@ async function filtrarContas(codigoCliente) {
 
     } catch (error) {
         console.error('Erro:', error);
+        contasExibidas = [];
+        atualizarBotaoResumo();
         container.innerHTML = '<p class="texto-vazio">Erro ao carregar contas</p>';
     }
 }
@@ -420,12 +434,14 @@ async function filtrarContas(codigoCliente) {
 function mostrarContas(contas) {
     const container = document.getElementById('listaContas');
 
+    // Guarda o que foi listado para o modal de Resumo
+    contasExibidas = Array.isArray(contas) ? contas : [];
+    atualizarBotaoResumo();
+
     if (!contas || contas.length === 0) {
         container.innerHTML = '<p class="texto-vazio">Nenhuma conta encontrada</p>';
         return;
     }
-
-    const hoje = new Date();
 
     let html = `
         <div class="tabela-contas-container">
@@ -447,16 +463,11 @@ function mostrarContas(contas) {
     `;
 
     contas.forEach(conta => {
-        const dataVenc = new Date(conta.data_vencimento);
-        const diasAtraso = Math.floor((hoje - dataVenc) / (1000 * 60 * 60 * 24));
+        const diasAtraso = rcDiasAtraso(conta.data_vencimento);
 
-        // Calcular ATUAL: Valor + 2% multa + 0.15% juros ao dia de atraso
-        let valorAtual = parseFloat(conta.valor);
-        if (!conta.data_pagamento && diasAtraso > 0) {
-            const multa = valorAtual * 0.02;
-            const juros = valorAtual * 0.0015 * diasAtraso;
-            valorAtual = valorAtual + multa + juros;
-        }
+        // Calcular ATUAL: Valor + 2% multa + 0,15% juros ao dia de atraso
+        const encargos = rcEncargosConta(conta);
+        const valorAtual = rcNum(conta.valor) + encargos.multa + encargos.juros;
 
         const linkAsaas = conta.link_asaas
             ? `<a href="${conta.link_asaas}" target="_blank" style="color: #667eea; text-decoration: none;">🔗 Ver</a>`
@@ -489,6 +500,253 @@ function mostrarContas(contas) {
     `;
 
     container.innerHTML = html;
+}
+
+// ============================================================
+// RESUMO / TOTALIZADORES DA CONSULTA DE CONTAS A RECEBER
+// V.2612080915
+// Soma exatamente as parcelas listadas na consulta atual.
+// ============================================================
+
+// Número seguro (aceita null, '', '1.234,56' e 1234.56)
+function rcNum(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    if (typeof v === 'number') return isNaN(v) ? 0 : v;
+    const n = parseFloat(String(v).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+    return isNaN(n) ? 0 : n;
+}
+
+// Converte 'YYYY-MM-DD' (ou ISO) em Date LOCAL à meia-noite — evita erro de 1 dia por fuso
+function rcDataLocal(data) {
+    if (!data) return null;
+    const s = String(data);
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const d = new Date(s);
+    return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+// Hoje à meia-noite, horário local (America/Sao_Paulo no navegador do usuário)
+function rcHoje() {
+    const h = new Date();
+    return new Date(h.getFullYear(), h.getMonth(), h.getDate());
+}
+
+// Dias de atraso em relação a hoje (negativo = ainda vai vencer)
+function rcDiasAtraso(dataVencimento) {
+    const venc = rcDataLocal(dataVencimento);
+    if (!venc) return 0;
+    return Math.round((rcHoje() - venc) / 86400000);
+}
+
+// Multa (2%) + juros de mora (0,15% ao dia) de UMA parcela em aberto e vencida
+function rcEncargosConta(conta) {
+    const valor = rcNum(conta.valor);
+    const dias = rcDiasAtraso(conta.data_vencimento);
+    if (conta.data_pagamento || dias <= 0 || valor <= 0) {
+        return { multa: 0, juros: 0, dias: dias > 0 ? dias : 0 };
+    }
+    return {
+        multa: valor * RC_MULTA,
+        juros: valor * RC_JUROS_DIA * dias,
+        dias: dias
+    };
+}
+
+// Habilita o botão de Resumo só quando há consulta na tela
+function atualizarBotaoResumo() {
+    const btn = document.getElementById('btnResumoContas');
+    if (btn) btn.disabled = !contasExibidas || contasExibidas.length === 0;
+}
+
+// Núcleo do cálculo — devolve todos os totalizadores
+function calcularResumoContas(contas) {
+    const r = {
+        qtdTotal: 0,
+        // recebidas
+        totalRecebido: 0, qtdRecebidas: 0, valorOriginalRecebido: 0,
+        // em aberto
+        totalAberto: 0, qtdAbertas: 0, totalAbertoCorrigido: 0, multa: 0, juros: 0,
+        // vencidas
+        qtdVencidas: 0, valorVencido: 0, somaDias: 0, somaDiasPonderada: 0,
+        atrasoMedio: 0, atrasoPonderado: 0, maiorAtraso: 0,
+        vencMaisAntiga: null, vencMaisRecente: null,
+        // a vencer
+        qtdAVencer: 0, valorAVencer: 0
+    };
+
+    (contas || []).forEach(conta => {
+        r.qtdTotal++;
+        const valor = rcNum(conta.valor);
+
+        if (conta.data_pagamento) {
+            // RECEBIDA: o que entrou está no campo [Total]
+            r.qtdRecebidas++;
+            r.totalRecebido += rcNum(conta.pago);
+            r.valorOriginalRecebido += valor;
+            return;
+        }
+
+        // EM ABERTO
+        r.qtdAbertas++;
+        r.totalAberto += valor;
+
+        const enc = rcEncargosConta(conta);
+        r.multa += enc.multa;
+        r.juros += enc.juros;
+        r.totalAbertoCorrigido += valor + enc.multa + enc.juros;
+
+        const dias = rcDiasAtraso(conta.data_vencimento);
+        if (dias > 0) {
+            // VENCIDA
+            r.qtdVencidas++;
+            r.valorVencido += valor;
+            r.somaDias += dias;
+            r.somaDiasPonderada += dias * valor;
+            if (dias > r.maiorAtraso) r.maiorAtraso = dias;
+
+            const venc = rcDataLocal(conta.data_vencimento);
+            if (!r.vencMaisAntiga || venc < r.vencMaisAntiga) r.vencMaisAntiga = venc;
+            if (!r.vencMaisRecente || venc > r.vencMaisRecente) r.vencMaisRecente = venc;
+        } else {
+            r.qtdAVencer++;
+            r.valorAVencer += valor;
+        }
+    });
+
+    // Prazo médio de atraso: simples (por parcela) e ponderado (pelo valor)
+    r.atrasoMedio = r.qtdVencidas > 0 ? r.somaDias / r.qtdVencidas : 0;
+    r.atrasoPonderado = r.valorVencido > 0 ? r.somaDiasPonderada / r.valorVencido : 0;
+    r.diferencaRecebida = r.totalRecebido - r.valorOriginalRecebido;
+    r.encargos = r.multa + r.juros;
+
+    return r;
+}
+
+function rcMoeda(v) {
+    return 'R$ ' + formatarValor(v);
+}
+
+function rcDias(v) {
+    const n = Math.round(v);
+    return n === 1 ? '1 dia' : `${n} dias`;
+}
+
+function rcDataBR(d) {
+    if (!d) return '-';
+    return d.toLocaleDateString('pt-BR');
+}
+
+const RC_STATUS_TEXTO = {
+    vencidas: 'Vencidas (em aberto, vencimento anterior a hoje)',
+    abertas: 'Abertas (sem pagamento)',
+    quitadas: 'Quitadas (com pagamento)',
+    todas: 'Todas'
+};
+
+function abrirModalResumo() {
+    if (!contasExibidas || contasExibidas.length === 0) {
+        alert('Faça a consulta primeiro: o resumo soma as parcelas que estão na tela.');
+        return;
+    }
+
+    const r = calcularResumoContas(contasExibidas);
+    const set = (id, txt) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = txt;
+    };
+
+    // Contexto
+    set('rcCliente', clienteAtual
+        ? `${clienteAtual.Cliente_Nome || clienteAtual.nome || '-'} (${clienteAtual.Codigo})`
+        : '-');
+    const de = filtroContasAtual.dataDe ? formatarData(filtroContasAtual.dataDe) : 'sem data inicial';
+    const ate = filtroContasAtual.dataAte ? formatarData(filtroContasAtual.dataAte) : 'sem data final';
+    set('rcPeriodo', `${de} até ${ate}`);
+    set('rcStatus', RC_STATUS_TEXTO[filtroContasAtual.status] || filtroContasAtual.status || '-');
+    set('rcQtdTotal', String(r.qtdTotal));
+
+    // Recebido
+    set('rcTotalRecebido', rcMoeda(r.totalRecebido));
+    set('rcQtdRecebidas', String(r.qtdRecebidas));
+    set('rcNotaRecebidas', r.qtdRecebidas > 0
+        ? `ticket médio ${rcMoeda(r.totalRecebido / r.qtdRecebidas)}`
+        : 'nenhuma parcela quitada na consulta');
+    set('rcValorOriginalRecebido', rcMoeda(r.valorOriginalRecebido));
+    const sinal = r.diferencaRecebida >= 0 ? '+' : '−';
+    set('rcDiferencaRecebida', `${sinal} ${rcMoeda(Math.abs(r.diferencaRecebida))}`);
+
+    // Em aberto
+    set('rcTotalAberto', rcMoeda(r.totalAberto));
+    set('rcQtdAbertas', String(r.qtdAbertas));
+    set('rcNotaAbertas', r.qtdAbertas > 0
+        ? `${r.qtdVencidas} vencida(s) e ${r.qtdAVencer} a vencer (${rcMoeda(r.valorAVencer)})`
+        : 'nenhuma parcela em aberto na consulta');
+    set('rcTotalAbertoCorrigido', rcMoeda(r.totalAbertoCorrigido));
+    set('rcEncargos', rcMoeda(r.encargos));
+    set('rcEncargosDetalhe', `multa ${rcMoeda(r.multa)} + juros ${rcMoeda(r.juros)}`);
+
+    // Atraso
+    set('rcQtdVencidas', String(r.qtdVencidas));
+    set('rcValorVencido', rcMoeda(r.valorVencido));
+    set('rcAtrasoMedio', r.qtdVencidas > 0 ? rcDias(r.atrasoMedio) : '-');
+    set('rcAtrasoPonderado', r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-');
+    set('rcVencMaisAntiga', rcDataBR(r.vencMaisAntiga));
+    set('rcVencMaisRecente', rcDataBR(r.vencMaisRecente));
+    set('rcMaiorAtraso', r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-');
+
+    set('rcDataCalculo', rcHoje().toLocaleDateString('pt-BR'));
+
+    document.getElementById('modalResumoContas').classList.add('show');
+}
+
+function fecharModalResumo() {
+    document.getElementById('modalResumoContas').classList.remove('show');
+}
+
+// Texto do resumo para colar em WhatsApp, e-mail ou planilha
+function copiarResumoContas() {
+    const r = calcularResumoContas(contasExibidas);
+    const nome = clienteAtual ? (clienteAtual.Cliente_Nome || clienteAtual.nome || '') : '';
+    const de = filtroContasAtual.dataDe ? formatarData(filtroContasAtual.dataDe) : 'inicio';
+    const ate = filtroContasAtual.dataAte ? formatarData(filtroContasAtual.dataAte) : 'hoje';
+
+    const texto = [
+        `RESUMO CONTAS A RECEBER — ${nome}`,
+        `Periodo (vencimento): ${de} a ${ate} | Status: ${RC_STATUS_TEXTO[filtroContasAtual.status] || '-'}`,
+        `Parcelas na consulta: ${r.qtdTotal}`,
+        ``,
+        `RECEBIDO`,
+        `Total recebido: ${rcMoeda(r.totalRecebido)} em ${r.qtdRecebidas} parcela(s)`,
+        `Valor original das quitadas: ${rcMoeda(r.valorOriginalRecebido)}`,
+        ``,
+        `EM ABERTO`,
+        `Total em aberto: ${rcMoeda(r.totalAberto)} em ${r.qtdAbertas} parcela(s)`,
+        `Em aberto corrigido: ${rcMoeda(r.totalAbertoCorrigido)} (multa 2% + mora 0,15%/dia)`,
+        `Encargos: ${rcMoeda(r.encargos)} (multa ${rcMoeda(r.multa)} + juros ${rcMoeda(r.juros)})`,
+        ``,
+        `ATRASO DAS VENCIDAS`,
+        `Vencidas: ${r.qtdVencidas} parcela(s) — ${rcMoeda(r.valorVencido)}`,
+        `Prazo medio simples: ${r.qtdVencidas > 0 ? rcDias(r.atrasoMedio) : '-'}`,
+        `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
+        `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
+        ``,
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612080915`
+    ].join('\n');
+
+    const aviso = () => {
+        const btn = document.querySelector('#modalResumoContas .modal-footer .btn-modal-cancelar');
+        if (!btn) return;
+        const original = btn.textContent;
+        btn.textContent = '✅ Copiado!';
+        setTimeout(() => { btn.textContent = original; }, 2000);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(aviso).catch(() => alert(texto));
+    } else {
+        alert(texto);
+    }
 }
 
 function formatarData(data) {
@@ -1846,6 +2104,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2610300018');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612080915');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');
