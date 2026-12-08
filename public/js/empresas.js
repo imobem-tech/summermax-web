@@ -1,5 +1,5 @@
 // ============================================================
-// EMPRESAS (parametrização fiscal) — V.2612080858
+// EMPRESAS (parametrização fiscal) — V.2612081717
 // Tela /empresas.html — menu "Configurações → 🏢 Empresas".
 // Abas: Empresas · Centros de custo · Configurações globais.
 // ============================================================
@@ -72,9 +72,15 @@ function desenharEmpresas() {
   }
 
   $('corpoEmpresas').innerHTML = lista.map((e) => {
+    // Mesmo CNPJ em mais de um cadastro ativo não é erro: são estabelecimentos
+    // da mesma pessoa jurídica, cada um com sua numeração de nota.
+    const irmas = Number(e.irmas_mesmo_cnpj) || 0;
+    const selo = irmas > 0
+      ? ` <span class="emp-tag emp-tag-irma" title="Mesmo CNPJ de mais ${irmas} cadastro(s): estabelecimentos da mesma empresa">estabelecimento</span>`
+      : '';
     const cnpj = vazio(e.cnpj)
       ? '<span class="emp-tag emp-tag-falta">sem CNPJ</span>'
-      : `<span class="emp-cnpj ${cnpjFalso(e.cnpj) ? 'emp-falso' : ''}">${esc(e.cnpj)}${cnpjFalso(e.cnpj) ? ' ⚠️' : ''}</span>`;
+      : `<span class="emp-cnpj ${cnpjFalso(e.cnpj) ? 'emp-falso' : ''}">${esc(e.cnpj)}${cnpjFalso(e.cnpj) ? ' ⚠️' : ''}</span>${selo}`;
     const nfse = e.emite_nfse
       ? (e.nfse_ambiente === 'PRODUCAO'
           ? '<span class="emp-tag emp-tag-ok">produção</span>'
@@ -463,4 +469,4 @@ function ligarEventos() {
   }
 })();
 
-// V.2612080858
+// V.2612081717

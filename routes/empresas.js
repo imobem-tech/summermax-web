@@ -1,5 +1,5 @@
 // ============================================================
-// ROTAS DE EMPRESAS (parametrização fiscal) — V.2612080858
+// ROTAS DE EMPRESAS (parametrização fiscal) — V.2612081717
 //
 // Tela: /empresas.html — menu "Configurações → 🏢 Empresas".
 // Dona dos dados fiscais do emitente: mae_empresa.
@@ -149,7 +149,20 @@ router.get('/', autenticar, async (req, res) => {
              e.tipo, e.regime_tributario, e.emite_nfse, e.nfse_ambiente, e.ativo,
              e.end_municipio, e.end_uf, e.atualizado_em,
              g.nome AS nome_grupo,
-             COALESCE(cc.qtd, 0)::int AS centros_vinculados
+             COALESCE(cc.qtd, 0)::int AS centros_vinculados,
+             -- Quantos OUTROS cadastros ativos usam este mesmo CNPJ.
+             -- Maior que zero é legítimo: estabelecimentos da mesma pessoa
+             -- jurídica (ex.: SUMMER MENSALIDADES e SUMMER COMANDAS), cada um
+             -- com sua série e numeração de nota. A tela mostra isso como selo,
+             -- para não parecer cadastro duplicado.
+             (
+               SELECT COUNT(*)::int FROM public.mae_empresa x
+                WHERE x.ativo IS TRUE AND e.ativo IS TRUE
+                  AND x.id_empresa <> e.id_empresa
+                  AND e.cnpj IS NOT NULL AND e.cnpj <> ''
+                  AND regexp_replace(x.cnpj, '[^0-9A-Za-z]', '', 'g')
+                    = regexp_replace(e.cnpj, '[^0-9A-Za-z]', '', 'g')
+             ) AS irmas_mesmo_cnpj
       FROM public.mae_empresa e
       LEFT JOIN public.mae_grupo g ON g.id_grupo = e.id_grupo
       LEFT JOIN (
@@ -324,8 +337,9 @@ router.post('/', autenticar, async (req, res) => {
     res.status(201).json({ sucesso: true, mensagem: 'Empresa cadastrada.', empresa: r.rows[0] });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ sucesso: false, mensagem: e.mensagem });
-    if (e.code === '23505' || e.code === '23P01' || e.constraint === 'mae_empresa_cnpj_uk') {
-      return res.status(409).json({ sucesso: false, mensagem: 'Já existe outra empresa ativa com este CNPJ.' });
+    // CNPJ repetido é permitido (estabelecimentos da mesma PJ); o nome, não.
+    if (e.code === '23505' || e.code === '23P01' || e.constraint === 'mae_empresa_nome_uk') {
+      return res.status(409).json({ sucesso: false, mensagem: 'Já existe uma empresa ativa com este nome. Dois estabelecimentos do mesmo CNPJ precisam de nomes diferentes (ex.: SUMMER MENSALIDADES e SUMMER COMANDAS).' });
     }
     console.error('❌ Erro ao cadastrar empresa:', e);
     res.status(500).json({ sucesso: false, mensagem: 'Erro ao cadastrar a empresa.', erro: e.message });
@@ -357,8 +371,8 @@ router.put('/:id(\\d+)', autenticar, async (req, res) => {
     res.json({ sucesso: true, mensagem: 'Empresa atualizada.', empresa: r.rows[0] });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ sucesso: false, mensagem: e.mensagem });
-    if (e.code === '23505' || e.constraint === 'mae_empresa_cnpj_uk') {
-      return res.status(409).json({ sucesso: false, mensagem: 'Já existe outra empresa ativa com este CNPJ.' });
+    if (e.code === '23505' || e.constraint === 'mae_empresa_nome_uk') {
+      return res.status(409).json({ sucesso: false, mensagem: 'Já existe outra empresa ativa com este nome. Dois estabelecimentos do mesmo CNPJ precisam de nomes diferentes.' });
     }
     console.error('❌ Erro ao atualizar empresa:', e);
     res.status(500).json({ sucesso: false, mensagem: 'Erro ao atualizar a empresa.', erro: e.message });
