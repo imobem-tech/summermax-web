@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel TV - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/painel-tv.css?v=2612061300">
+</head>
+<!-- 📺 Painel TV — V.2612061300 (pedido do Ricardo, 06/12/2026)
+     Só leitura, sem botões: feito para ficar ligado na TV (Fire TV). Atualiza sozinho a cada minuto.
+     Três colunas: a sair (hoje e amanhã até 12h), na água e voltaram hoje. Coluna que não cabe rola sozinha. -->
+<body>
+    <header class="tv-topo">
+        <div class="tv-tit">⚓ Saídas <span id="tvData"></span></div>
+        <div class="tv-pilulas" id="tvPilulas"></div>
+        <div class="tv-hora" id="tvHora">--:--</div>
+    </header>
+    <main class="tv-colunas">
+        <section class="tv-col">
+            <h2>⚓ A sair <small>hoje e amanhã até 12h</small> <b id="nPend"></b></h2>
+            <div class="tv-lista" id="lPend"></div>
+        </section>
+        <section class="tv-col">
+            <h2>🌊 Na água <b id="nAgua"></b></h2>
+            <div class="tv-lista" id="lAgua"></div>
+        </section>
+        <section class="tv-col">
+            <h2>✅ Voltaram hoje <b id="nVolta"></b></h2>
+            <div class="tv-lista" id="lVolta"></div>
+        </section>
+    </main>
+    <footer class="tv-rodape" id="tvRodape"></footer>
+    <script src="/js/painel-tv.js?v=2612061300"></script>
+</body>
+</html>

@@ -132,6 +132,36 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
 });
 
 // ============================================================
+// 📺 PAINEL TV — V.2612061300 (pedido do Ricardo, 06/12/2026: tela na Fire TV com mais informação)
+// GET /api/saidas/hoje → as que VOLTARAM hoje (mais recente primeiro) e quantas SAÍRAM hoje. Só leitura.
+// (pendentes e "na água" o painel pega de /pendentes e /retornos)
+// ============================================================
+router.get('/hoje', autenticar, podeVer, async (req, res) => {
+    try {
+        const r = await pool.query(`
+            WITH agora AS (SELECT (now() AT TIME ZONE 'America/Sao_Paulo')::date AS d)
+            SELECT s."ID" AS id, ${TXT(LOCAL('s."Dt_Saída"'))} AS saida, ${TXT(LOCAL('s."Dt_Retorno"'))} AS retorno,
+                   s."Cod_Emb_PB" AS pb, ${NOME_EMB('e')} AS embarcacao, e."Tipo_Embar" AS tipo,
+                   COALESCE(c2."Cliente_Nome", c1."Cliente_Nome") AS autorizado, s."Grupo_Comp_letra" AS cota, s."Colab_Responsavel" AS colaborador
+            FROM public."P_BOAT_z_10_Saida_Emb" s
+            LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = s."Cod_Emb_PB"
+            LEFT JOIN public."Cliente" c1 ON c1."Codigo"::double precision = s."Cod_Proprietário"
+            LEFT JOIN public."Cliente" c2 ON c2."Codigo"::double precision = s."Cod_Autorizado"
+            WHERE s."Dt_Desistencia" IS NULL AND s."Dt_Cancela_saida" IS NULL
+              AND (${LOCAL('s."Dt_Retorno"')})::date = (SELECT d FROM agora)
+            ORDER BY s."Dt_Retorno" DESC`);
+        const n = (await pool.query(`
+            SELECT count(*) AS n FROM public."P_BOAT_z_10_Saida_Emb" s
+            WHERE s."Dt_Desistencia" IS NULL AND s."Dt_Cancela_saida" IS NULL
+              AND (${LOCAL('s."Dt_Saída"')})::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date`)).rows[0].n;
+        res.json({ sucesso: true, sairam_hoje: Number(n), voltaram: r.rows.map((x) => ({ ...x, id: Number(x.id), pb: x.pb === null ? null : Number(x.pb) })) });
+    } catch (erro) {
+        console.error('❌ Erro no painel de hoje:', erro);
+        res.status(500).json({ sucesso: false, mensagem: 'Erro ao listar as saídas de hoje' });
+    }
+});
+
+// ============================================================
 // 📅 SAÍDAS FUTURAS — V.2612031300 (pedido do Ricardo, 03/12/2026)
 // Todas as agendadas que ainda não saíram (nem foram canceladas), de hoje até ?dias (padrão 60, máx. 366)
 // GET /api/saidas/futuras?dias=60

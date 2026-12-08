@@ -1,6 +1,6 @@
 // ============================================================
 // SERVIDOR EXPRESS - SISTEMA WEB SUMMERMAX
-// V.2610301230
+// V.2612080858
 // + Sistema de orçamentos web estilo chat (shared/orcamentos-core.js)
 // + CORRIGIDO: Imports e rotas funcionando
 // ============================================================
@@ -20,6 +20,7 @@ import embarcacoesRoutes from './routes/embarcacoes.js';
 import clientesRoutes from './routes/clientes.js';
 import contasRoutes from './routes/contas.js';
 import usuariosRoutes from './routes/usuarios.js';
+import empresasRoutes from './routes/empresas.js';   // 🏢 empresas: dados fiscais, centros de custo, integrações e configurações
 import { porteiroApi, avisarForaDoCatalogo } from './config/acessos.js';
 import { verificarToken } from './config/jwt.js';
 import senhaRoutes from './routes/senha.js';   // 🔑 esqueci minha senha (código pelo WhatsApp)
@@ -27,6 +28,7 @@ import produtosRoutes from './routes/produtos.js';
 import mensalidadesRoutes from './routes/mensalidades.js';   // 📋 tabela de mensalidades e orçamento
 import pendenciasRoutes from './routes/pendencias.js';   // ⚠️ pendências do Operacional (hora motor ALLMAX)
 import estoqueRoutes from './routes/estoque.js';   // 📦 estoque: saldos, entrada, saída e contagem
+import rhRoutes from './routes/rh.js';   // 👥 RH: escala de funcionários e afastamentos
 import bancoRoutes from './routes/banco/index.js';
 import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
@@ -95,6 +97,9 @@ app.use('/api/contas', contasRoutes);
 // API de usuários
 app.use('/api/usuarios', usuariosRoutes);
 
+// API de empresas (dados fiscais, centros de custo, integrações e configurações globais)
+app.use('/api/empresas', empresasRoutes);
+
 // API de banco/extrato
 app.use('/api/banco', bancoRoutes);
 
@@ -109,6 +114,9 @@ app.use('/api/pendencias', pendenciasRoutes);
 
 // 📦 Estoque: saldos, entrada, saída e contagem
 app.use('/api/estoque', estoqueRoutes);
+
+// 👥 RH: escala de funcionários e afastamentos
+app.use('/api/rh', rhRoutes);
 
 // ===== ACESSO OPERACIONAL (funcionários) =====
 // API de comandas (consultar, lançar, receber, vale, baixa em folha)
@@ -147,6 +155,11 @@ app.get('/produtos.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'produtos.html'));
 });
 
+// 👥 RH: escala de funcionários (PROTEGIDO)
+app.get('/rh.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'rh.html'));
+});
+
 // 📦 Estoque (PROTEGIDO)
 app.get('/estoque.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'estoque.html'));
@@ -166,6 +179,10 @@ app.get('/embarcacoes.html', autenticarHTML, (req, res) => {
 app.get('/saidas.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'saidas.html'));
 });
+// 📺 Painel TV (Fire TV): pendentes, na água e voltaram hoje numa tela só — V.2612061300
+app.get('/painel-tv.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'painel-tv.html'));
+});
 
 // Comandas - consulta completa por cliente (PROTEGIDO)
 app.get('/comandas.html', autenticarHTML, (req, res) => {
@@ -180,6 +197,11 @@ app.get('/clientes.html', autenticarHTML, (req, res) => {
 // Usuários (PROTEGIDO)
 app.get('/usuarios.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'usuarios.html'));
+});
+
+// Empresas — parametrização fiscal (PROTEGIDO)
+app.get('/empresas.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'empresas.html'));
 });
 
 // Orçamentos (PROTEGIDO)

@@ -178,6 +178,14 @@ a.btn[hidden] { display: none; }
 .op-cmd-saldo { font-size: 16px; }
 .op-cc-tabela tr.op-cmd-pgto td { background: #F3FAF5; color: #1E6B35; }
 .op-cc-tabela tr.op-cmd-cred td { background: #FFF9EC; }
+/* V.2612062300: cancelar produto da comanda */
+.op-cc-tabela tr.op-cmd-cancelado td { color: #8a8a8a; text-decoration: line-through; }
+.op-cc-tabela tr.op-cmd-cancelado td small, .op-cmd-tag-canc { text-decoration: none; display: inline-block; }
+.op-cmd-tag-canc { font-size: 11px; background: #FDECEC; color: #B3261E; border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+.op-cmd-x-col { width: 28px; text-align: center; }
+.op-cmd-x { border: 1px solid #E5B3B0; background: #fff; color: #B3261E; border-radius: 6px; cursor: pointer; font-size: 12px; padding: 1px 6px; }
+.op-cmd-x:hover { background: #FDECEC; }
+.op-cmd-x:disabled { opacity: .5; cursor: default; }
 .op-cmd-vezes { display: inline-block; min-width: 24px; text-align: center; background: #E6EEF8; color: #2B4E78; border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 600; margin-right: 6px; }
 .op-cmd-fechadas { max-height: 360px; }
 .op-cmd-fechadas tr.op-cmd-fechada { cursor: pointer; }

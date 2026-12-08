@@ -1,5 +1,5 @@
 // ============================================================
-// ACESSO POR MENU — V.2612021500
+// ACESSO POR MENU — V.2612080858
 // Substitui o "nível do usuário" por permissões por menu e subitem:
 //   menu  -> 'ver' (consulta) ou 'alterar' (consulta + grava)
 //   ação  -> 'sim' (ações sensíveis, ex.: cancelar movimento do caixa)
@@ -35,6 +35,7 @@ export const CATALOGO = [
     { chave: 'op.clientes', titulo: '👥 Clientes (janela)', apis: ['/api/clientes'] },
     { chave: 'op.comandas', titulo: '🧾 Comandas', paginas: ['/comandas.html'], apis: ['/api/comandas'], acoes: [
       { chave: 'op.comandas.folha', titulo: 'Baixa em folha (funcionários)' },
+      { chave: 'op.comandas.cancelar_anteriores', titulo: 'Cancelar produto lançado em dias anteriores' },   // V.2612062300 (no mesmo dia, basta "alterar")
     ] },
     { chave: 'op.pdv', titulo: '🛒 PDV (venda de balcão)', apis: ['/api/comandas/pdv'] },
     { chave: 'op.caixa', titulo: '💰 Caixa', apis: ['/api/caixa'], acoes: [
@@ -61,7 +62,7 @@ export const CATALOGO = [
       { chave: 'op.os.fechar_lote', titulo: 'Fechar OS em lote' },
     ] },
     { chave: 'op.abastecimento', titulo: '⛽ Abastecimento', apis: ['/api/os/abastecimento', '/api/os/combustiveis', '/api/os/grupos'] },
-    { chave: 'op.saidas', titulo: '⚓ Saídas do dia e retornos', paginas: ['/saidas.html'], apis: ['/api/saidas', '/api/os/grupos'], acoes: [
+    { chave: 'op.saidas', titulo: '⚓ Saídas do dia e retornos', paginas: ['/saidas.html', '/painel-tv.html'], apis: ['/api/saidas', '/api/os/grupos'], acoes: [
       { chave: 'op.saidas.agendar', titulo: 'Agendar saída' },
       { chave: 'op.saidas.liberar_atraso', titulo: 'Liberar agendamento de quem tem conta atrasada' },
     ] },
@@ -73,7 +74,16 @@ export const CATALOGO = [
     { chave: 'fin.extrato', titulo: '📊 Extrato Bancário', paginas: ['/extrato-bancario.html'], apis: ['/api/banco'] },
     { chave: 'fin.gestao', titulo: '💵 Gestão Financeira', paginas: ['/gestao-financeira.html'], apis: ['/api/banco'] },
   ] },
+  // V.2612061800: RH (escala de funcionários), só no administrativo
+  { grupo: 'RH', itens: [
+    { chave: 'rh.escala', titulo: '📅 Escala de funcionários (RH)', paginas: ['/rh.html'], apis: ['/api/rh'] },
+  ] },
   { grupo: 'Configurações', itens: [
+    // V.2612080858: empresas (dados fiscais do emitente, vínculo com centro de custo,
+    // credenciais de integração e configurações globais). Base da emissão de nota fiscal.
+    { chave: 'cfg.empresas', titulo: '🏢 Empresas', paginas: ['/empresas.html'], apis: ['/api/empresas'], acoes: [
+      { chave: 'cfg.empresas.segredos', titulo: 'Alterar credenciais de integração (Asaas, NFS-e, certificado)' },
+    ] },
     { chave: 'cfg.usuarios', titulo: '👤 Usuários e acessos', paginas: ['/usuarios.html'], apis: ['/api/usuarios'] },
   ] },
 ];
@@ -107,6 +117,7 @@ export function acessosPadrao(nivel) {
     ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar', 'op.estoque.entrada', 'op.estoque.saida'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
+    r['cfg.empresas'] = 'ver';   // V.2612080858: consulta os dados fiscais; alterar e credenciais, não
     ['fin.contas_receber', 'fin.extrato', 'fin.gestao'].forEach((k) => { r[k] = 'alterar'; });
   } else if (nivel === 'CONSULTA') {
     MENUS.forEach((m) => { r[m.chave] = 'ver'; });

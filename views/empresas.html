@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empresas - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/empresas.css?v=2612080858">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/estoque.html" class="menu-item">📦 Estoque</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">RH</div>
+                <a href="/rh.html" class="menu-item">📅 Escala</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/empresas.html" class="menu-item active">🏢 Empresas</a>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content emp-content">
+            <div class="emp-topo">
+                <h2>🏢 Empresas</h2>
+                <p class="subtitle">Dados fiscais do emitente, centros de custo vinculados, integrações e configurações globais</p>
+            </div>
+            <div id="empAviso"></div>
+
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="lista" role="tab">🏢 Empresas</button>
+                <button class="aba" data-aba="centros" role="tab">🏦 Centros de custo</button>
+                <button class="aba" data-aba="config" role="tab">⚙️ Configurações globais</button>
+            </div>
+
+            <!-- ======================= 🏢 EMPRESAS ======================= -->
+            <section id="abaLista" class="emp-painel">
+                <div class="emp-barra">
+                    <input type="search" id="fBusca" class="campo" placeholder="Buscar por nome, razão social ou CNPJ...">
+                    <label class="campo-margem"><input type="checkbox" id="fInativas"> mostrar inativas</label>
+                    <span class="emp-espaco"></span>
+                    <button class="btn btn-pri" id="bNova" data-so-alterar>➕ Nova empresa</button>
+                </div>
+
+                <div class="emp-tabela-caixa">
+                    <table class="tabela" id="tabEmpresas">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Nome</th>
+                                <th>Razão social</th>
+                                <th>CNPJ</th>
+                                <th>Regime</th>
+                                <th>Município</th>
+                                <th class="num">Centros</th>
+                                <th>NFS-e</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoEmpresas">
+                            <tr><td colspan="9" class="vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ======================= 🏦 CENTROS DE CUSTO ======================= -->
+            <section id="abaCentros" class="emp-painel" hidden>
+                <div class="aviso aviso-info">
+                    Os centros de custo continuam valendo como são hoje — esta tela só diz
+                    <strong>a qual empresa cada um pertence</strong>. Nada mais da tabela
+                    <code>Centros_Custos</code> é alterado, porque o Access e o robô do WhatsApp leem dela.
+                </div>
+                <div class="emp-tabela-caixa">
+                    <table class="tabela" id="tabCentros">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Descrição</th>
+                                <th>CC do banco</th>
+                                <th>API Asaas</th>
+                                <th>Situação</th>
+                                <th>Empresa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoCentros">
+                            <tr><td colspan="6" class="vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ======================= ⚙️ CONFIGURAÇÕES GLOBAIS ======================= -->
+            <section id="abaConfig" class="emp-painel" hidden>
+                <div class="aviso aviso-alerta">
+                    <strong>O acesso ao banco não entra aqui.</strong> A conexão (<code>DATABASE_URL</code>)
+                    é o que a aplicação usa para <em>chegar</em> no banco — guardá-la dentro do próprio banco
+                    seria circular. Ela fica no <code>.env</code> e no Railway. Aqui ficam as configurações
+                    de uso do sistema; as credenciais de serviços externos ficam em cada empresa, na aba Empresas.
+                </div>
+                <div class="emp-barra">
+                    <span class="legenda-dica">Chave sem empresa = vale para todas.</span>
+                    <span class="emp-espaco"></span>
+                    <button class="btn btn-pri" id="bNovaConfig" data-so-alterar>➕ Nova configuração</button>
+                </div>
+                <div class="emp-tabela-caixa">
+                    <table class="tabela" id="tabConfig">
+                        <thead>
+                            <tr>
+                                <th>Chave</th>
+                                <th>Empresa</th>
+                                <th>Tipo</th>
+                                <th>Valor</th>
+                                <th>Descrição</th>
+                                <th>Alterado em</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoConfig">
+                            <tr><td colspan="7" class="vazio">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ======================= MODAL: EMPRESA ======================= -->
+    <div class="modal" id="mEmpresa" hidden>
+        <div class="modal-caixa emp-modal">
+            <div class="modal-topo">
+                <h3 id="mEmpTitulo">Empresa</h3>
+                <button class="modal-fechar" data-fechar="mEmpresa">✕</button>
+            </div>
+
+            <div class="abas emp-abas-modal" role="tablist">
+                <button class="aba active" data-sub="ident" role="tab">Identificação</button>
+                <button class="aba" data-sub="ender" role="tab">Endereço</button>
+                <button class="aba" data-sub="fiscal" role="tab">Emissão de nota</button>
+                <button class="aba" data-sub="integra" role="tab">Integrações</button>
+                <button class="aba" data-sub="cc" role="tab">Centros de custo</button>
+            </div>
+
+            <div class="modal-corpo">
+                <div id="mEmpPendencias"></div>
+
+                <!-- Identificação -->
+                <div class="emp-sub" data-painel="ident">
+                    <div class="emp-grade">
+                        <label class="emp-campo emp-c2">
+                            <span>Nome (como aparece no sistema) <b>*</b></span>
+                            <input type="text" class="campo" id="fNome" maxlength="100">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Razão social</span>
+                            <input type="text" class="campo" id="fRazao" maxlength="150">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Nome fantasia</span>
+                            <input type="text" class="campo" id="fFantasia" maxlength="120">
+                        </label>
+                        <label class="emp-campo">
+                            <span>CNPJ</span>
+                            <input type="text" class="campo" id="fCnpj" maxlength="18" placeholder="00.000.000/0000-00">
+                        </label>
+                        <label class="emp-campo">
+                            <span>CNAE principal</span>
+                            <input type="text" class="campo" id="fCnae" maxlength="10" placeholder="0000-0/00">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Inscrição municipal</span>
+                            <input type="text" class="campo" id="fIm" maxlength="30">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Inscrição estadual</span>
+                            <input type="text" class="campo" id="fIe" maxlength="30">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Regime tributário</span>
+                            <select class="campo" id="fRegime">
+                                <option value="">— não informado —</option>
+                                <option value="MEI">MEI</option>
+                                <option value="SIMPLES_NACIONAL">Simples Nacional</option>
+                                <option value="LUCRO_PRESUMIDO">Lucro Presumido</option>
+                                <option value="LUCRO_REAL">Lucro Real</option>
+                                <option value="IMUNE_ISENTA">Imune / Isenta</option>
+                            </select>
+                        </label>
+                        <label class="emp-campo">
+                            <span>Tipo de atividade</span>
+                            <input type="text" class="campo" id="fTipo" maxlength="40" placeholder="MARINA, GESTAO_COTAS...">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Telefone</span>
+                            <input type="text" class="campo" id="fTelefone" maxlength="20">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>E-mail</span>
+                            <input type="email" class="campo" id="fEmail" maxlength="120">
+                        </label>
+                        <div class="emp-campo emp-c4 emp-marcas">
+                            <label class="campo-margem"><input type="checkbox" id="fSimples"> Optante do Simples Nacional</label>
+                            <label class="campo-margem"><input type="checkbox" id="fIncentivo"> Possui incentivo fiscal</label>
+                            <label class="campo-margem"><input type="checkbox" id="fAtivo" checked> Empresa ativa</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Endereço -->
+                <div class="emp-sub" data-painel="ender" hidden>
+                    <div class="emp-grade">
+                        <label class="emp-campo emp-c3">
+                            <span>Logradouro</span>
+                            <input type="text" class="campo" id="fLogradouro" maxlength="150">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Número</span>
+                            <input type="text" class="campo" id="fNumero" maxlength="20">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Complemento</span>
+                            <input type="text" class="campo" id="fComplemento" maxlength="60">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Bairro</span>
+                            <input type="text" class="campo" id="fBairro" maxlength="80">
+                        </label>
+                        <label class="emp-campo">
+                            <span>CEP</span>
+                            <input type="text" class="campo" id="fCep" maxlength="9" placeholder="00000-000">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Município</span>
+                            <input type="text" class="campo" id="fMunicipio" maxlength="80">
+                        </label>
+                        <label class="emp-campo">
+                            <span>UF</span>
+                            <input type="text" class="campo" id="fUf" maxlength="2" style="text-transform:uppercase">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Código IBGE <b>*</b></span>
+                            <input type="text" class="campo" id="fIbge" maxlength="7" placeholder="7 dígitos">
+                            <small class="legenda-dica">Obrigatório na NFS-e nacional</small>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Emissão de nota -->
+                <div class="emp-sub" data-painel="fiscal" hidden>
+                    <div class="emp-grade">
+                        <label class="emp-campo">
+                            <span>Item da lista de serviço (LC 116)</span>
+                            <input type="text" class="campo" id="fItemLc" maxlength="10" placeholder="ex.: 14.01">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Código de tributação do município</span>
+                            <input type="text" class="campo" id="fCodTrib" maxlength="20">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Alíquota do ISS (%)</span>
+                            <input type="number" class="campo" id="fAliqIss" min="0" max="100" step="0.01">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Ambiente de emissão</span>
+                            <select class="campo" id="fAmbiente">
+                                <option value="RESTRITA">Produção restrita (testes)</option>
+                                <option value="PRODUCAO">Produção (nota com valor fiscal)</option>
+                            </select>
+                        </label>
+                        <label class="emp-campo">
+                            <span>Provedor / forma de envio</span>
+                            <input type="text" class="campo" id="fProvedor" maxlength="30" placeholder="EMISSOR_NACIONAL, PLUGNOTAS...">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Série</span>
+                            <input type="text" class="campo" id="fSerie" maxlength="5">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Próximo número</span>
+                            <input type="number" class="campo" id="fProxNum" min="1" step="1">
+                        </label>
+                        <label class="emp-campo emp-c2">
+                            <span>Certificado digital (arquivo)</span>
+                            <input type="text" class="campo" id="fCertArq" maxlength="200" placeholder="nome do arquivo .pfx">
+                        </label>
+                        <label class="emp-campo">
+                            <span>Validade do certificado</span>
+                            <input type="date" class="campo" id="fCertVal">
+                        </label>
+                        <label class="emp-campo emp-c4">
+                            <span>Observações fiscais</span>
+                            <textarea class="campo" id="fObsFiscais" rows="3"></textarea>
+                        </label>
+                        <div class="emp-campo emp-c4 emp-marcas">
+                            <label class="campo-margem"><input type="checkbox" id="fEmite"> <strong>Emitir NFS-e para esta empresa</strong></label>
+                            <small class="legenda-dica">Só liga quando o cadastro fiscal estiver completo.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Integrações -->
+                <div class="emp-sub" data-painel="integra" hidden>
+                    <div class="aviso aviso-alerta">
+                        Credenciais são gravadas e <strong>nunca mais devolvidas pela tela</strong> — aparecem
+                        só os 4 últimos caracteres. Deixe o campo em branco e grave para apagar a credencial.
+                    </div>
+                    <div id="empSegredos" class="emp-segredos"></div>
+                </div>
+
+                <!-- Centros de custo -->
+                <div class="emp-sub" data-painel="cc" hidden>
+                    <p class="legenda-dica">Marque os centros de custo desta empresa. Um centro pertence a uma empresa só — ao marcar aqui, ele sai de outra.</p>
+                    <div id="empCentrosMarca" class="emp-cc-lista"></div>
+                </div>
+            </div>
+
+            <div class="modal-rodape">
+                <span id="mEmpStatus" class="legenda-dica"></span>
+                <span class="emp-espaco"></span>
+                <button class="btn btn-sec" data-fechar="mEmpresa">Fechar</button>
+                <button class="btn btn-pri" id="bSalvarEmpresa" data-so-alterar>💾 Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================= MODAL: CONFIGURAÇÃO ======================= -->
+    <div class="modal" id="mConfig" hidden>
+        <div class="modal-caixa emp-modal-peq">
+            <div class="modal-topo">
+                <h3 id="mCfgTitulo">Configuração</h3>
+                <button class="modal-fechar" data-fechar="mConfig">✕</button>
+            </div>
+            <div class="modal-corpo">
+                <div class="emp-grade">
+                    <label class="emp-campo emp-c2">
+                        <span>Chave <b>*</b></span>
+                        <input type="text" class="campo" id="cChave" maxlength="60" placeholder="ex.: cobranca.hora_envio">
+                        <small class="legenda-dica">minúsculas, números, ponto e sublinhado</small>
+                    </label>
+                    <label class="emp-campo">
+                        <span>Tipo</span>
+                        <select class="campo" id="cTipo">
+                            <option value="STRING">Texto</option>
+                            <option value="NUMBER">Número</option>
+                            <option value="BOOLEAN">Sim / Não</option>
+                            <option value="JSON">JSON</option>
+                        </select>
+                    </label>
+                    <label class="emp-campo">
+                        <span>Empresa</span>
+                        <select class="campo" id="cEmpresa"><option value="">Todas</option></select>
+                    </label>
+                    <label class="emp-campo emp-c4">
+                        <span>Valor</span>
+                        <textarea class="campo" id="cValor" rows="3"></textarea>
+                    </label>
+                    <label class="emp-campo emp-c4">
+                        <span>Descrição</span>
+                        <input type="text" class="campo" id="cDescricao" maxlength="200">
+                    </label>
+                </div>
+            </div>
+            <div class="modal-rodape">
+                <span id="mCfgStatus" class="legenda-dica"></span>
+                <span class="emp-espaco"></span>
+                <button class="btn btn-sec" data-fechar="mConfig">Fechar</button>
+                <button class="btn btn-pri" id="bSalvarConfig" data-so-alterar>💾 Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/empresas.js?v=2612080858"></script>
+    <script src="/js/menu.js?v=2612021500"></script>   <!-- esconde do menu as telas que o usuário não pode ver -->
+</body>
+<!-- V.2612080858 -->
+</html>

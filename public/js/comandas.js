@@ -212,8 +212,10 @@ function agruparPorItem(linhas) {
         if (l.data) g.datas.push(l.data);
         g.vezes += 1;
     }
-    return [...grupos.values()].sort((a, b) => b.total - a.total || String(a.descricao).localeCompare(String(b.descricao), 'pt-BR'));
+    return [...grupos.values()].sort((a, b) => ultimoLanc(b).localeCompare(ultimoLanc(a)) || b.total - a.total);
 }
+const ultimoLanc = (g) => g.datas.reduce((m, d) => (d > m ? d : m), '');   // agrupado: item lançado por último primeiro (pedido do Ricardo, 06/12/2026)
+
 
 function linhasAgrupadas(linhas) {
     const itens = agruparPorItem(linhas).map((g) => {
