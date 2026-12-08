@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clientes - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
-    <link rel="stylesheet" href="/css/clientes.css?v=2612081214">
+    <link rel="stylesheet" href="/css/clientes.css?v=2612081242">
 </head>
 <body>
     <div class="main-container">
@@ -952,28 +952,48 @@
                     <div><span class="rc-ctx-label">Parcelas na consulta</span><span id="rcQtdTotal">-</span></div>
                 </div>
 
-                <!-- RECEBIDO -->
-                <h4 class="rc-sub">✅ Recebido</h4>
-                <div class="rc-cards">
-                    <div class="rc-card rc-verde">
-                        <span class="rc-label">Total Recebido</span>
-                        <span class="rc-valor" id="rcTotalRecebido">R$ 0,00</span>
-                        <small class="rc-nota">soma do campo [Total]</small>
+                <!-- RECEBIDO e BAIXADAS, lado a lado -->
+                <div class="rc-duplo">
+                    <div class="rc-grupo">
+                        <h4 class="rc-sub">✅ Recebido <span class="rc-sub-nota">pagamento acima de R$ 1,00</span></h4>
+                        <div class="rc-cards">
+                            <div class="rc-card rc-verde">
+                                <span class="rc-label">Total Recebido</span>
+                                <span class="rc-valor" id="rcTotalRecebido">R$ 0,00</span>
+                                <small class="rc-nota">soma do campo [Total]</small>
+                            </div>
+                            <div class="rc-card">
+                                <span class="rc-label">Parcelas pagas</span>
+                                <span class="rc-valor" id="rcQtdRecebidas">0</span>
+                                <small class="rc-nota" id="rcNotaRecebidas">&nbsp;</small>
+                            </div>
+                            <div class="rc-card">
+                                <span class="rc-label">Valor original das pagas</span>
+                                <span class="rc-valor" id="rcValorOriginalRecebido">R$ 0,00</span>
+                                <small class="rc-nota">soma do campo [Valor]</small>
+                            </div>
+                            <div class="rc-card">
+                                <span class="rc-label">Diferença</span>
+                                <span class="rc-valor" id="rcDiferencaRecebida">R$ 0,00</span>
+                                <small class="rc-nota">[Total] − [Valor]: encargos ou desconto</small>
+                            </div>
+                        </div>
                     </div>
-                    <div class="rc-card">
-                        <span class="rc-label">Parcelas recebidas</span>
-                        <span class="rc-valor" id="rcQtdRecebidas">0</span>
-                        <small class="rc-nota" id="rcNotaRecebidas">&nbsp;</small>
-                    </div>
-                    <div class="rc-card">
-                        <span class="rc-label">Valor original recebido</span>
-                        <span class="rc-valor" id="rcValorOriginalRecebido">R$ 0,00</span>
-                        <small class="rc-nota">soma do campo [Valor] das quitadas</small>
-                    </div>
-                    <div class="rc-card">
-                        <span class="rc-label">Diferença recebida</span>
-                        <span class="rc-valor" id="rcDiferencaRecebida">R$ 0,00</span>
-                        <small class="rc-nota">[Total] − [Valor]: encargos ou desconto</small>
+
+                    <div class="rc-grupo">
+                        <h4 class="rc-sub">📋 Baixadas <span class="rc-sub-nota">quitadas sem dinheiro</span></h4>
+                        <div class="rc-cards">
+                            <div class="rc-card rc-ambar">
+                                <span class="rc-label">Valor baixado</span>
+                                <span class="rc-valor" id="rcValorBaixado">R$ 0,00</span>
+                                <small class="rc-nota">soma do campo [Valor]</small>
+                            </div>
+                            <div class="rc-card">
+                                <span class="rc-label">Parcelas baixadas</span>
+                                <span class="rc-valor" id="rcQtdBaixadas">0</span>
+                                <small class="rc-nota" id="rcNotaBaixadas">&nbsp;</small>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1003,7 +1023,7 @@
                 </div>
 
                 <!-- ============================================================
-                     SIMULAR REPARCELAMENTO DO QUE ESTÁ EM ABERTO — V.2612081214
+                     SIMULAR REPARCELAMENTO DO QUE ESTÁ EM ABERTO — V.2612081242
                      Desconto incide sobre os ENCARGOS; o principal não muda.
                      ============================================================ -->
                 <div class="rp-bloco" id="rpBloco">
@@ -1075,15 +1095,11 @@
                 </div>
 
                 <div class="rc-extremos">
-                    <div><span class="rc-ctx-label">Vencida mais antiga</span><span id="rcVencMaisAntiga">-</span></div>
-                    <div><span class="rc-ctx-label">Vencida mais recente</span><span id="rcVencMaisRecente">-</span></div>
-                    <div><span class="rc-ctx-label">Maior atraso</span><span id="rcMaiorAtraso">-</span></div>
-                </div>
-
-                <div class="rc-rodape">
-                    ℹ️ Os números somam <strong>apenas as parcelas listadas na consulta atual</strong>.
-                    Encargos calculados em <strong id="rcDataCalculo">-</strong> com a mesma regra da
-                    coluna <strong>Atual</strong> da tabela: multa de 2% + mora de 0,15% por dia de atraso.
+                    <span><b>Vencida mais antiga:</b> <span id="rcVencMaisAntiga">-</span></span>
+                    <span><b>Mais recente:</b> <span id="rcVencMaisRecente">-</span></span>
+                    <span><b>Maior atraso:</b> <span id="rcMaiorAtraso">-</span></span>
+                    <span class="rc-rodape-inline">ℹ️ Soma só as parcelas da consulta · encargos em
+                        <b id="rcDataCalculo">-</b>: multa 2% + mora 0,15%/dia</span>
                 </div>
             </div>
 
@@ -1095,11 +1111,11 @@
     </div>
 
     <script src="/js/modo.js?v=2612021200"></script>
-    <script src="/js/clientes.js?v=2612081214"></script>
+    <script src="/js/clientes.js?v=2612081242"></script>
     <script src="/js/contas_gerar.js?v=2612031640"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>
 
-<!-- V.2612081214 -->
+<!-- V.2612081242 -->
 

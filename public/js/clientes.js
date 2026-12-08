@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612081214
+// CLIENTES.JS - V.2612081242
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -15,6 +15,20 @@ let filtroContasAtual = { dataDe: '', dataAte: '', status: '' };
 // Regra de encargos (a mesma da coluna "Atual" da tabela)
 const RC_MULTA = 0.02;      // 2% de multa sobre o valor
 const RC_JUROS_DIA = 0.0015; // 0,15% de juros de mora por dia de atraso
+
+// PAGA x BAIXADA: a baixa administrativa usa os MESMOS campos do pagamento
+// (Data_Pagamento preenchida), mas com o campo Total zerado, nulo ou com
+// centavos simbólicos. Não existe coluna que marque a baixa, então o valor
+// de Total é o único critério: acima de R$ 1,00 houve dinheiro de verdade.
+// Até R$ 1,00 (inclusive), nulo ou zero, a parcela foi BAIXADA e o Total
+// dela não soma como pagamento.
+const RC_MIN_PAGO = 1;
+function rcFoiPaga(conta) {
+    return !!conta.data_pagamento && rcNum(conta.pago) > RC_MIN_PAGO;
+}
+function rcFoiBaixada(conta) {
+    return !!conta.data_pagamento && rcNum(conta.pago) <= RC_MIN_PAGO;
+}
 
 // ============================================================
 // INICIALIZAÇÃO
@@ -573,8 +587,10 @@ function atualizarBotaoResumo() {
 function calcularResumoContas(contas) {
     const r = {
         qtdTotal: 0,
-        // recebidas
+        // recebidas de verdade (Total > R$ 1,00)
         totalRecebido: 0, qtdRecebidas: 0, valorOriginalRecebido: 0,
+        // baixadas (quitadas sem dinheiro)
+        qtdBaixadas: 0, valorBaixado: 0,
         // em aberto
         totalAberto: 0, qtdAbertas: 0, totalAbertoCorrigido: 0, multa: 0, juros: 0,
         // vencidas
@@ -589,11 +605,19 @@ function calcularResumoContas(contas) {
         r.qtdTotal++;
         const valor = rcNum(conta.valor);
 
-        if (conta.data_pagamento) {
-            // RECEBIDA: o que entrou está no campo [Total]
+        if (rcFoiPaga(conta)) {
+            // PAGA de verdade: o dinheiro que entrou está no campo [Total]
             r.qtdRecebidas++;
             r.totalRecebido += rcNum(conta.pago);
             r.valorOriginalRecebido += valor;
+            return;
+        }
+
+        if (rcFoiBaixada(conta)) {
+            // BAIXADA: quitada sem dinheiro (repactuação, perdão, acerto).
+            // O [Total] simbólico dela NÃO soma como pagamento.
+            r.qtdBaixadas++;
+            r.valorBaixado += valor;
             return;
         }
 
@@ -676,15 +700,23 @@ function abrirModalResumo() {
     set('rcStatus', RC_STATUS_TEXTO[filtroContasAtual.status] || filtroContasAtual.status || '-');
     set('rcQtdTotal', String(r.qtdTotal));
 
-    // Recebido
+    // Recebido (só o que teve dinheiro: Total > R$ 1,00)
     set('rcTotalRecebido', rcMoeda(r.totalRecebido));
     set('rcQtdRecebidas', String(r.qtdRecebidas));
     set('rcNotaRecebidas', r.qtdRecebidas > 0
         ? `ticket médio ${rcMoeda(r.totalRecebido / r.qtdRecebidas)}`
-        : 'nenhuma parcela quitada na consulta');
+        : 'nenhuma parcela paga na consulta');
     set('rcValorOriginalRecebido', rcMoeda(r.valorOriginalRecebido));
     const sinal = r.diferencaRecebida >= 0 ? '+' : '−';
     set('rcDiferencaRecebida', `${sinal} ${rcMoeda(Math.abs(r.diferencaRecebida))}`);
+
+    // Baixadas (quitadas sem dinheiro)
+    set('rcQtdBaixadas', String(r.qtdBaixadas));
+    set('rcValorBaixado', rcMoeda(r.valorBaixado));
+    const quitadas = r.qtdRecebidas + r.qtdBaixadas;
+    set('rcNotaBaixadas', quitadas > 0
+        ? `${Math.round(r.qtdBaixadas / quitadas * 100)}% das quitadas saíram sem entrar dinheiro`
+        : 'nenhuma parcela quitada na consulta');
 
     // Em aberto
     set('rcTotalAberto', rcMoeda(r.totalAberto));
@@ -719,7 +751,7 @@ function fecharModalResumo() {
 
 // ============================================================
 // SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
-// V.2612081214
+// V.2612081242
 // O desconto incide SOBRE OS ENCARGOS; o principal não muda.
 // Total a reparcelar = principal + (encargos − desconto),
 // que é o mesmo que "Em aberto corrigido" − desconto, porque o
@@ -943,9 +975,12 @@ function copiarResumoContas() {
         `Periodo (vencimento): ${de} a ${ate} | Status: ${RC_STATUS_TEXTO[filtroContasAtual.status] || '-'}`,
         `Parcelas na consulta: ${r.qtdTotal}`,
         ``,
-        `RECEBIDO`,
+        `RECEBIDO (parcelas com pagamento acima de R$ 1,00)`,
         `Total recebido: ${rcMoeda(r.totalRecebido)} em ${r.qtdRecebidas} parcela(s)`,
-        `Valor original das quitadas: ${rcMoeda(r.valorOriginalRecebido)}`,
+        `Valor original das pagas: ${rcMoeda(r.valorOriginalRecebido)}`,
+        ``,
+        `BAIXADAS (quitadas sem entrada de dinheiro)`,
+        `Valor baixado: ${rcMoeda(r.valorBaixado)} em ${r.qtdBaixadas} parcela(s)`,
         ``,
         `EM ABERTO`,
         `Total em aberto: ${rcMoeda(r.totalAberto)} em ${r.qtdAbertas} parcela(s)`,
@@ -958,7 +993,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081214`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081242`
     ].join('\n');
 
     const aviso = () => {
@@ -2331,6 +2366,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612081214');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081242');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');
