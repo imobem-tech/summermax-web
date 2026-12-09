@@ -74,6 +74,7 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
                 SELECT json_agg(json_build_object(
                            'os', o."Código",
                            'litros', substring(o."OS_obs" from '⛽ - [*]([0-9.,]+) litros'),
+                           'completar', o."OS_obs" LIKE '%⛽ - *Completar tanque*%',
                            'tipo', substring(o."OS_obs" from 'Abastecer [*]([^*]+)[*]'),
                            'quando', ${TXT(LOCAL('o."OS_Dt"'))},
                            'concluida_em', ${TXT(LOCAL('o."OS_Dt_Fechamento"'))},
@@ -102,6 +103,7 @@ router.get('/pendentes', autenticar, podeVer, async (req, res) => {
                    COALESCE(o."OS_obs_Fechamento" LIKE '%DESISTÊNCIA DO ABASTECIMENTO%', false) AS cancelado,
                    substring(o."OS_obs_Fechamento" from 'Abastecidos ([0-9.,]+) L de') AS litros_reais,
                    substring(o."OS_obs" from '⛽ - [*]([0-9.,]+) litros') AS litros,
+                   o."OS_obs" LIKE '%⛽ - *Completar tanque*%' AS completar,
                    substring(o."OS_obs" from 'Abastecer [*]([^*]+)[*]') AS combustivel,
                    substring(o."OS_obs" from '🙋 \`\`\`([^\`]+)\`\`\`') AS quem,
                    substring(o."OS_obs" from 'Cota n[ºo°] ?([A-Za-z0-9-]+)[)]') AS cota,
@@ -384,14 +386,15 @@ router.get('/controle', autenticar, podeVer, async (req, res) => {
         if (abast) {
             ab = (await pool.query(`
                 SELECT o."Num_Emb_PB" AS pb, ${NOME_EMB('e')} AS nome,
-                       substring(o."OS_obs" from '⛽ - [*]([0-9.,]+) litros') AS litros, substring(o."OS_obs" from 'Abastecer [*]([^*]+)[*]') AS tipo
+                       substring(o."OS_obs" from '⛽ - [*]([0-9.,]+) litros') AS litros, substring(o."OS_obs" from 'Abastecer [*]([^*]+)[*]') AS tipo,
+                       o."OS_obs" LIKE '%⛽ - *Completar tanque*%' AS completar
                 FROM public."P_BOAT_9_OS" o LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = o."Num_Emb_PB"
                 WHERE o."OS_Dt_Fechamento" IS NULL AND o."Tipo" = 'OS' AND o."OS_obs" LIKE '%⛽%' ORDER BY o."OS_Dt"`)).rows;
         }
         const partes = ['🚜_CONTROLE_DE_ATIVIDADES', ''];
         if (blocos.length) partes.push(blocos.join('\n\n'));
         else partes.push('_Nenhuma saída pendente para listar._');
-        if (ab.length) partes.push('', '⛽ *ABASTECIMENTOS PENDENTES*', ...ab.map((a) => `*${Number(a.pb)}* ${String(a.nome || '').trim()} · ${a.litros || '?'} L ${a.tipo || ''}`.trim()));
+        if (ab.length) partes.push('', '⛽ *ABASTECIMENTOS PENDENTES*', ...ab.map((a) => `*${Number(a.pb)}* ${String(a.nome || '').trim()} · ${a.completar ? 'completar tanque' : (a.litros || '?') + ' L'} ${a.tipo || ''}`.trim()));
         res.json({ sucesso: true, grupo: GRUPO_CONTROLE.nome, mensagem: partes.join('\n'), saidas: blocos.length, total_pendentes: r.rows.length, abastecimentos: ab.length });
     } catch (erro) {
         console.error('❌ Erro ao montar o CONTROLE:', erro);
@@ -783,8 +786,24 @@ async function infoConfirmarSaida(db, id, travar = false) {
     const cota = String(s.cota || '').trim().toUpperCase();
     const grupos = cota ? (await db.query(`SELECT grupowppid AS id, nomegrupowpp AS nome FROM public.wpp_grupos_agenda
         WHERE pb = $1 AND UPPER(COALESCE(cota, '')) = $2 AND COALESCE(grupowppid, '') <> '' ORDER BY nomegrupowpp`, [s.pb, cota])).rows : [];
+    // V.2612092000: último HM de retorno da embarcação (mesma consulta do robô, buscarUltimoHMRetorno)
+    const ult = (await db.query(`
+        SELECT s2."ID" AS id, s2."Hora_Motor_Retorno" AS hm, to_char(${LOCAL('s2."Dt_Agendamento"')}, 'DD/MM/YYYY') AS dia, s2."Grupo_Comp_letra" AS cota
+          FROM public."P_BOAT_z_10_Saida_Emb" s2
+         WHERE s2."Cod_Emb_PB" = $1 AND s2."Dt_Desistencia" IS NULL AND s2."Dt_Cancela_saida" IS NULL AND s2."Hora_Motor_Retorno" IS NOT NULL
+         ORDER BY s2."Dt_Agendamento" DESC LIMIT 1`, [s.pb])).rows[0];
     return { ...s, id: Number(s.id), pb: Number(s.pb), dono: Number(s.dono), hm_saida: s.hm_saida === null ? null : Number(s.hm_saida),
-             allmax: Number(s.dono) === COD_ALLMAX, grupos };
+             allmax: Number(s.dono) === COD_ALLMAX, grupos,
+             ultimo_hm: ult ? { id: Number(ult.id), hm: Number(ult.hm), dia: ult.dia, cota: ult.cota } : null };
+}
+// Crítica da HM de saída — igual ao robô (criticarHMSaida, hora_motor.js V.2606251045):
+// a HM de saída tem de ficar entre o último HM de retorno e ele + 0,1; fora disso o registro é bloqueado (aviso só na tela, sem WhatsApp).
+const fmtHM = (v) => Number(v).toFixed(1).replace('.', ',');
+function criticarHMSaida(s, hm) {
+    if (hm === null || !s.ultimo_hm) return null;
+    const ant = s.ultimo_hm.hm, diff = Number((hm - ant).toFixed(1));
+    if (diff >= 0 && diff <= 0.1) return null;
+    return { ant, diff, ate: Number((ant + 0.1).toFixed(1)) };
 }
 function msgSaidaConfirmada(s, quandoBr, colaborador, hm) {
     return `*Saída confirmada* — ${quandoBr}\n\n*${s.pb}-${s.cota || ''}*\n` + (String(s.embarcacao || '').trim() ? `${String(s.embarcacao).trim()}\n` : '') +
@@ -831,6 +850,13 @@ router.post('/:id/confirmar-saida', autenticar, podeVer, async (req, res) => {
             : (s.allmax && hm === null && s.hm_saida === null) ? 'Embarcação ALLMAX: informe a Hora Motor de Saída (formato 000,0).'
             : null;
         if (recusa) { await client.query('ROLLBACK'); return res.status(409).json({ sucesso: false, mensagem: recusa }); }
+        const crit = criticarHMSaida(s, hm);
+        if (crit) {
+            // bloqueia (nada da saída é gravado); o aviso fica só na tela (pedido do Ricardo, 09/12/2026: sem alerta no WhatsApp)
+            await client.query('ROLLBACK');
+            console.log(`🔴 HM de saída bloqueada (PB ${s.pb}, saída ${s.id}): ${hm} × último retorno ${crit.ant} — ${req.usuario.email}`);
+            return res.status(409).json({ sucesso: false, hm_bloqueada: true, mensagem: `⚠️ Hora Motor de Saída não aceita: ${fmtHM(hm)}. O último HM de retorno desta embarcação é ${fmtHM(crit.ant)} (${s.ultimo_hm.dia}); o esperado é entre ${fmtHM(crit.ant)} e ${fmtHM(crit.ate)}. Confira o horímetro. Nada foi gravado.` });
+        }
 
         const quandoBr = (await client.query(`SELECT to_char(now() AT TIME ZONE 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI:SS') AS t`)).rows[0].t;
         await client.query(`
@@ -846,10 +872,12 @@ router.post('/:id/confirmar-saida', autenticar, podeVer, async (req, res) => {
         const hmFinal = hm ?? s.hm_saida;
         const mensagem = msgSaidaConfirmada(s, quandoBr, colaborador, hmFinal);
         const enviar = req.body?.enviar_grupo !== false && s.grupos.length > 0;
-        if (enviar) for (const g of s.grupos) await enfileirarWpp(client, g.id, mensagem);
+        // V.2612092000: confirmação do valor da HM no grupo, com o texto do robô
+        const msgHM = hm !== null ? `✅ *Hora Motor de Saída registrada: ${fmtHM(hm)}*\n\nEmb: ${s.pb} / Grupo: ${s.cota || '-'}` : '';
+        if (enviar) for (const g of s.grupos) { await enfileirarWpp(client, g.id, mensagem); if (msgHM) await enfileirarWpp(client, g.id, msgHM); }
         await client.query('COMMIT');
         console.log(`🚤 Saída ${id} (PB ${s.pb}) confirmada pelo site por ${req.usuario.email} · colaborador ${colaborador}${hmFinal !== null ? ' · HM ' + hmFinal : ''}${enviar ? ' · aviso no grupo' : ''}`);
-        res.json({ sucesso: true, id, quando: quandoBr, grupos: enviar ? s.grupos.length : 0, mensagem });
+        res.json({ sucesso: true, id, quando: quandoBr, grupos: enviar ? s.grupos.length : 0, mensagem: msgHM ? `${mensagem}\n\n${msgHM}` : mensagem, hm_confirmada: msgHM ? fmtHM(hm) : null });
     } catch (erro) {
         if (client) await client.query('ROLLBACK').catch(() => {});
         if (erro.code === '25006') return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Use SAIDAS_LIBERAR_GRAVACAO=sim no .env.' });

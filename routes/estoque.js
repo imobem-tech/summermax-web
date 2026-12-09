@@ -42,6 +42,7 @@ const podeAcao = (u, acao) => pode(u, 'op.estoque', 'alterar') && pode(u, 'op.es
 const podeEntrada = (u) => podeAcao(u, 'entrada');
 const podeSaida = (u) => podeAcao(u, 'saida');
 const podeAjuste = (u) => podeAcao(u, 'ajuste');
+const podeAtivar = (u) => podeAcao(u, 'ativar');   // V.2612081000
 
 function erroGravacao(res, erro, oque) {
   if (erro.code === '25006') {
@@ -117,7 +118,7 @@ router.get('/', async (req, res) => {
     [LOCAL, Object.keys(GRUPOS).map(Number), FORA, CLIS_ESTOQUE, CLI.entrada, CLI.ajuste]);
     res.json({
       sucesso: true, local: LOCAL, grupos: GRUPOS, motivos_saida: MOTIVOS_SAIDA,
-      pode_entrada: podeEntrada(req.usuario), pode_saida: podeSaida(req.usuario), pode_ajuste: podeAjuste(req.usuario),
+      pode_entrada: podeEntrada(req.usuario), pode_saida: podeSaida(req.usuario), pode_ajuste: podeAjuste(req.usuario), pode_ativar: podeAtivar(req.usuario),
       produtos: r.rows.map((p) => ({
         codigo: num(p.codigo), descricao: p.descricao, grupo: num(p.grupo), sub_grupo: num(p.sub_grupo), preco: num(p.preco), custo: num(p.custo),
         minimo: num(p.minimo), inativo: p.inativo, barras: p.barras, saldo: r2(p.saldo), vendas_30d: num(p.vendas_30d),
@@ -282,6 +283,42 @@ router.post('/contagem', async (req, res) => {
   } catch (e) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     erroGravacao(res, e, 'gravar a contagem');
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// ============================================================
+// ⏻ ATIVAR / DESATIVAR PRODUTO — V.2612081000 (pedido do Ricardo, 08/12/2026, na aba Contagem)
+// POST /api/estoque/ativo  { produto, ativo: true|false }
+// Grava Produto."Inativo" (o mesmo campo do Access e da tela de Produtos) e "Modificado".
+// O cadastro tem códigos repetidos: muda todas as linhas do código nos grupos de estoque, para não ficarem diferentes.
+// Produto inativo some da busca de "Lançar produto" nas comandas e do PDV; o saldo e o histórico não mudam.
+// ============================================================
+router.post('/ativo', async (req, res) => {
+  if (!podeAtivar(req.usuario)) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode ativar ou desativar produtos.' });
+  const produto = Number(req.body?.produto), ativo = req.body?.ativo;
+  if (!Number.isInteger(produto) || typeof ativo !== 'boolean') return res.status(400).json({ sucesso: false, mensagem: 'Pedido inválido.' });
+  let client;
+  try {
+    client = await getClient();
+    await client.query(LIBERAR ? 'BEGIN READ WRITE' : 'BEGIN');
+    const r = await client.query(`
+      UPDATE public."Produto" SET "Inativo" = $2, "Modificado" = now()
+       WHERE "Codigo" = $1 AND "Grupo" = ANY($3::int[]) AND NOT ("Codigo" = ANY($4::int[])) AND COALESCE("Inativo", false) <> $2
+       RETURNING "ID", "descrição" AS descricao`, [produto, !ativo, Object.keys(GRUPOS).map(Number), FORA]);
+    if (!r.rowCount) {
+      const existe = (await client.query(`SELECT 1 FROM public."Produto" WHERE "Codigo" = $1 AND "Grupo" = ANY($2::int[]) AND NOT ("Codigo" = ANY($3::int[]))`,
+        [produto, Object.keys(GRUPOS).map(Number), FORA])).rowCount;
+      await client.query('ROLLBACK');
+      return res.status(existe ? 409 : 404).json({ sucesso: false, mensagem: existe ? `O produto já estava ${ativo ? 'ativo' : 'inativo'}. Atualize a tela.` : 'Produto não encontrado entre os produtos de estoque.' });
+    }
+    await client.query('COMMIT');
+    console.log(`⏻ Estoque: produto ${produto} (${r.rows[0].descricao}) ${ativo ? 'ATIVADO' : 'DESATIVADO'} — ${r.rowCount} linha(s) — ${req.usuario.email}`);
+    res.json({ sucesso: true, produto, ativo, descricao: r.rows[0].descricao, linhas: r.rowCount });
+  } catch (e) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    erroGravacao(res, e, ativo ? 'ativar o produto' : 'desativar o produto');
   } finally {
     if (client) client.release();
   }

@@ -299,6 +299,7 @@ a.btn[hidden] { display: none; }
 /* ===== Janela Embarcações — V.2612010230 ===== */
 .op-emb-filtros { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--cor-texto-claro); margin-top: 6px; }
 .op-emb-filtros label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.op-emb-local { font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--cor-borda, #ccc); border-radius: 6px; background: #fff; color: var(--cor-texto, #222); cursor: pointer; }
 .op-emb-lista tbody tr[data-emb-pb] { cursor: pointer; }
 .op-emb-lista tbody tr[data-emb-pb]:hover { background: var(--op-cor-clara); }
 .op-emb-lista td small, .op-cc-tabela td small { display: block; color: var(--cor-texto-claro); font-size: 12px; }
@@ -520,3 +521,52 @@ body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }
 
 /* Comandas: coluna Data/Lançamentos só com a largura do conteúdo (pedido do Ricardo, 02/12/2026) */
 .tab-itens th:first-child, .tab-itens td:first-child { width: 1%; white-space: nowrap; }
+
+/* Janela "Comandas" — V.2612081500 (pedido do Ricardo, 08/12/2026):
+   mais larga, botões ao lado do nome; nome do cliente e barra da comanda (Lançar produto / Receber) fixos ao rolar */
+#modalComandas .op-cmd-caixa { width: min(1120px, 100%); }
+#cmdCorpo { position: relative; }
+#cmdCorpo .op-cli-cab { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap; margin-bottom: 0; box-shadow: 0 6px 0 #fff; }
+#cmdCorpo .op-cli-cab .c-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#cmdCorpo .op-cli-cab .op-cmd-chip, #cmdCorpo .op-cli-cab .c-cod { flex-shrink: 0; }
+#cmdCorpo .op-cmd-acoes { flex-wrap: nowrap; flex-shrink: 0; }
+#cmdCorpo .op-cmd-acoes .btn { white-space: nowrap; }
+#cmdCorpo .op-cmd-bloco { overflow: clip; }
+#cmdCorpo .op-cmd-fixo { position: sticky; top: calc(var(--cmd-cab-h, 60px) + 6px); z-index: 2; background: #fff; }
+@media (max-width: 800px) { #cmdCorpo .op-cli-cab { flex-wrap: wrap; } #cmdCorpo .op-cmd-acoes { flex-wrap: wrap; } }
+
+/* Janela "Embarcações" — V.2612091400 (pedido do Ricardo, 09/12/2026): mesma dimensão da janela de comandas; lista ocupa a altura */
+#modalEmb .op-cmd-caixa { width: min(1120px, 100%); height: 90vh; }
+#modalEmb #embCorpo { flex: 1; }
+#modalEmb .op-emb-lista { max-height: calc(90vh - 270px); }
+
+/* Botão 🟢 WhatsApp na lista de comandas abertas — V.2612091500: copia a mensagem de cobrança */
+.op-cmd-wpp-col { width: 34px; text-align: center; }
+.op-cmd-wpp { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid #BFE5CB; border-radius: 6px; background: #F1FBF4; color: #1FA855; cursor: pointer; }
+.op-cmd-wpp:hover { background: #25D366; color: #fff; border-color: #25D366; }
+.op-cmd-wpp.copiado { background: #25D366; color: #fff; border-color: #25D366; }
+.op-cmd-wpp.falhou { background: #FDE2E2; color: #B71C1C; border-color: #F3B4B4; }
+
+/* 📣 Disparo nos grupos do WhatsApp — V.2612091600 */
+#modalDisp .op-cmd-caixa { width: min(1120px, 100%); height: 90vh; }
+#modalDisp #dpCorpo { flex: 1; }
+.op-dp-grade { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+.op-dp-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.op-dp-acoes { display: flex; gap: 8px; }
+.op-dp-lista { max-height: calc(90vh - 330px); }
+.op-dp-lista tbody tr { cursor: pointer; }
+.op-dp-lista tbody tr:hover td { background: var(--op-cor-clara); }
+.op-dp-lista tr.op-dp-marcado td { background: #EAF7EE; }
+.op-dp-texto { min-height: 150px; resize: vertical; font: inherit; font-size: 14px; }
+.op-dp-previa { border: 1px solid #D7E9DC; background: #F3FBF5; border-radius: 8px; padding: 10px 12px; font-size: 14px; white-space: normal; max-height: 220px; overflow: auto; }
+.op-dp-previa small { display: block; color: #6B7785; font-size: 11px; margin-bottom: 4px; }
+.op-dp-envio { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.op-dp-and { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; margin-bottom: 10px; border-radius: 8px; background: #FFF8EC; border: 1px solid #F3DDB0; font-size: 13px; }
+.op-dp-and.fim { background: #EEF7F0; border-color: #CFE6D5; }
+.op-dp-and .btn { margin-left: auto; }
+.op-dp-and .erro { color: var(--cor-erro, #C62828); }
+@media (max-width: 800px) { .op-dp-grade { grid-template-columns: 1fr; } }
+.op-dp-semaut { color: #B26A00; font-weight: 600; }
+/* ⛽ Completar tanque — V.2612091900 */
+.op-ab-completar { white-space: nowrap; }
+.op-ab-completar.ativo { background: #FFF3C4; border-color: #E0B000; color: #6D4C00; font-weight: 700; }
