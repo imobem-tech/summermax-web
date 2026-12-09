@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contratos - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/contratos.css?v=2612090621">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/estoque.html" class="menu-item">📦 Estoque</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/contratos.html" class="menu-item active">📜 Contratos</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">RH</div>
+                <a href="/rh.html" class="menu-item">📅 Escala</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/empresas.html" class="menu-item">🏢 Empresas</a>
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content ctr-content">
+            <div class="ctr-topo">
+                <h2>📜 Contratos e competências fiscais</h2>
+                <p class="subtitle">
+                    A nota fiscal nasce do <strong>contrato + competência</strong>, não do recebimento.
+                    O contrato diz o que foi vendido; a competência diz em que mês aquilo vira fato gerador.
+                </p>
+            </div>
+            <div id="ctrAviso"></div>
+
+            <div class="abas" role="tablist">
+                <button class="aba active" data-aba="lista" role="tab">📜 Contratos</button>
+                <button class="aba" data-aba="novo" role="tab">➕ Novo contrato</button>
+                <button class="aba" data-aba="agenda" role="tab">🗓️ Agenda fiscal</button>
+            </div>
+
+            <!-- ======================= 📜 LISTA ======================= -->
+            <section id="abaLista" class="ctr-painel">
+                <div class="ctr-barra">
+                    <input type="search" id="fBusca" class="campo" placeholder="Buscar por número do contrato ou cliente...">
+                    <select id="fEmpresa" class="campo"><option value="">Todas as empresas</option></select>
+                    <select id="fStatus" class="campo">
+                        <option value="">Todos os status</option>
+                        <option value="RASCUNHO">Rascunho</option>
+                        <option value="ATIVO">Ativo</option>
+                        <option value="QUITADO">Quitado</option>
+                        <option value="RESCINDIDO">Rescindido</option>
+                        <option value="CANCELADO">Cancelado</option>
+                    </select>
+                    <select id="fConferido" class="campo">
+                        <option value="">Conferidos e não conferidos</option>
+                        <option value="nao">Só os não conferidos</option>
+                        <option value="sim">Só os conferidos</option>
+                    </select>
+                    <button class="btn btn-sec" id="bRecarregar">🔄 Atualizar</button>
+                </div>
+                <div id="ctrResumoLista" class="ctr-resumo"></div>
+                <div class="tabela-wrap">
+                    <table class="tabela" id="tContratos">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Empresa</th><th>Cliente</th><th>Contrato</th>
+                                <th>Embarcação</th><th>Assinatura</th><th class="num">Valor</th>
+                                <th class="num">A emitir</th><th>Status</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td colspan="10" class="vazio">Carregando...</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ======================= ➕ NOVO ======================= -->
+            <section id="abaNovo" class="ctr-painel oculto">
+                <div class="ctr-modelos">
+                    <span>Partir de um modelo:</span>
+                    <button class="btn btn-sec" data-modelo="ALLMAX">🚤 Cota ALLMAX</button>
+                    <button class="btn btn-sec" data-modelo="GUARDA">⚓ Guarda de embarcação</button>
+                    <button class="btn btn-sec" data-modelo="LOTE">🏞️ Venda de lote</button>
+                    <button class="btn btn-sec" data-modelo="LIMPAR">🧹 Limpar</button>
+                </div>
+
+                <div class="ctr-colunas">
+                    <div class="ctr-form">
+                        <fieldset class="ctr-bloco">
+                            <legend>Quem e quando</legend>
+                            <label>Empresa
+                                <select id="cEmpresa" class="campo"><option value="">Selecione...</option></select>
+                            </label>
+                            <label>Cliente
+                                <input type="search" id="cClienteBusca" class="campo" placeholder="Nome, código ou CPF/CNPJ..." autocomplete="off">
+                                <div id="cClienteLista" class="ctr-sugestoes oculto"></div>
+                                <small id="cClienteEscolhido" class="ctr-ajuda"></small>
+                            </label>
+                            <div class="ctr-linha">
+                                <label>Número do contrato
+                                    <input type="text" id="cNumero" class="campo" placeholder="ex.: ZATH 01" maxlength="40">
+                                </label>
+                                <label>Data de assinatura
+                                    <input type="date" id="cAssinatura" class="campo">
+                                </label>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class="ctr-bloco" id="blocoEmbarcacao">
+                            <legend>Embarcação e cota</legend>
+                            <label>Embarcação
+                                <select id="cEmbarcacao" class="campo"><option value="">Nenhuma</option></select>
+                            </label>
+                            <div class="ctr-linha">
+                                <label>Cota
+                                    <input type="text" id="cCota" class="campo" placeholder="ex.: Cota_1" maxlength="20">
+                                </label>
+                                <label>TNU deste contrato
+                                    <input type="number" id="cQtdTnu" class="campo" step="0.001" min="0" placeholder="1">
+                                </label>
+                                <label>TNU da embarcação
+                                    <input type="number" id="cTnuTotal" class="campo" step="1" min="1" value="16">
+                                </label>
+                            </div>
+                            <small class="ctr-ajuda" id="cPercentual"></small>
+                        </fieldset>
+
+                        <fieldset class="ctr-bloco">
+                            <legend>Valor e prazo</legend>
+                            <div class="ctr-linha">
+                                <label>Valor total do contrato
+                                    <input type="text" id="cValorTotal" class="campo" placeholder="209.000,00">
+                                </label>
+                                <label>Prazo (meses)
+                                    <input type="number" id="cPrazo" class="campo" step="1" min="1" placeholder="60">
+                                </label>
+                            </div>
+                            <label>Início da fruição do grupo
+                                <input type="date" id="cInicioFruicao" class="campo">
+                            </label>
+                            <small class="ctr-ajuda">
+                                Data em que a <strong>primeira cota daquela embarcação</strong> começou. É ela que define o divisor:
+                                quem assina no 30º mês dilui em 30 meses, não em 60. Em branco, o prazo conta da assinatura.
+                            </small>
+                            <div class="ctr-linha">
+                                <label>Status
+                                    <select id="cStatus" class="campo">
+                                        <option value="RASCUNHO">Rascunho</option>
+                                        <option value="ATIVO">Ativo</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label>Observação
+                                <textarea id="cObservacao" class="campo" rows="2" maxlength="2000"></textarea>
+                            </label>
+                        </fieldset>
+
+                        <fieldset class="ctr-bloco">
+                            <legend>O que está sendo vendido</legend>
+                            <div id="cItens"></div>
+                            <button class="btn btn-sec" id="bAddItem" type="button">➕ Adicionar item</button>
+                            <small class="ctr-ajuda">
+                                Cada item vira um documento fiscal diferente. No contrato da ALLMAX são três:
+                                a cessão de uso (locação de bem móvel, sem ISS), a administração (serviço com ISS)
+                                e a hora/motor.
+                            </small>
+                        </fieldset>
+                    </div>
+
+                    <div class="ctr-previa">
+                        <h3>Prévia</h3>
+                        <div id="cPrevia" class="ctr-previa-corpo">
+                            <p class="vazio">Preencha o formulário para ver as competências.</p>
+                        </div>
+                        <div class="ctr-acoes">
+                            <button class="btn btn-sec" id="bPrevia" type="button">🔍 Calcular</button>
+                            <button class="btn btn-pri" id="bGravar" type="button" data-so-alterar>💾 Gravar contrato</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ======================= 🗓️ AGENDA ======================= -->
+            <section id="abaAgenda" class="ctr-painel oculto">
+                <div class="ctr-barra">
+                    <label class="ctr-inline">Competência
+                        <input type="month" id="aCompetencia" class="campo">
+                    </label>
+                    <button class="btn btn-pri" id="bAgenda">🔍 Ver o que emitir</button>
+                </div>
+                <div id="aResumo" class="ctr-resumo"></div>
+                <div class="tabela-wrap">
+                    <table class="tabela" id="tAgenda">
+                        <thead>
+                            <tr>
+                                <th>Empresa</th><th>Cliente</th><th>Contrato</th><th>Item</th>
+                                <th>Documento</th><th>ISS</th><th class="num">Valor</th><th>Situação</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td colspan="8" class="vazio">Escolha uma competência.</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ======================= DETALHE ======================= -->
+    <div class="modal oculto" id="mDetalhe">
+        <div class="modal-caixa modal-largo">
+            <div class="modal-topo">
+                <h3 id="dTitulo">Contrato</h3>
+                <button class="modal-x" data-fechar="mDetalhe">×</button>
+            </div>
+            <div class="modal-corpo" id="dCorpo"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" id="bConferir" data-so-alterar>✔️ Marcar como conferido</button>
+                <span class="ctr-espaco"></span>
+                <button class="btn btn-sec" data-fechar="mDetalhe">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/contratos.js?v=2612090621"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+<!-- V.2612090621 -->
+</html>

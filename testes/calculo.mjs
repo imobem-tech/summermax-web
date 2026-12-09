@@ -70,7 +70,9 @@ ok('J quinzenal nao empurra', r.parcelas[2].vencimentoBR==='30/01/2027' && r.par
 
 // validacoes
 ok('sem descricao recusa', calcularParcelas({ ...base, descricao:'', valorBase:100, qtdParcelas:2, dataPrimeira:'2027-01-10' }).ok === false);
-ok('121 parcelas recusa', calcularParcelas({ ...base, valorBase:100, qtdParcelas:121, dataPrimeira:'2027-01-10' }).ok === false);
+// limite subiu de 120 para 360 parcelas (30 anos) em 08/12/2026 — ver LIMITES em shared/contas-parcelas.js
+ok('360 parcelas aceita', calcularParcelas({ ...base, valorBase:100, qtdParcelas:360, dataPrimeira:'2027-01-10' }).ok === true);
+ok('361 parcelas recusa', calcularParcelas({ ...base, valorBase:100, qtdParcelas:361, dataPrimeira:'2027-01-10' }).ok === false);
 ok('valor zero recusa', calcularParcelas({ ...base, valorBase:0, qtdParcelas:2, dataPrimeira:'2027-01-10' }).ok === false);
 ok('data invalida recusa', calcularParcelas({ ...base, valorBase:100, qtdParcelas:2, dataPrimeira:'2027-02-31' }).ok === false);
 ok('reajuste sem data-base recusa', calcularParcelas({ ...base, valorBase:100, qtdParcelas:2, dataPrimeira:'2027-01-10', percentual:5, dataBase:'', proximoReajuste:'' }).ok === false);

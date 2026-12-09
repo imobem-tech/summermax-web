@@ -1,5 +1,5 @@
 // ============================================================
-// ACESSO POR MENU — V.2612080858
+// ACESSO POR MENU — V.2612082142
 // Substitui o "nível do usuário" por permissões por menu e subitem:
 //   menu  -> 'ver' (consulta) ou 'alterar' (consulta + grava)
 //   ação  -> 'sim' (ações sensíveis, ex.: cancelar movimento do caixa)
@@ -71,6 +71,10 @@ export const CATALOGO = [
   ] },
   { grupo: 'Financeiro', itens: [
     { chave: 'fin.contas_receber', titulo: '💰 Contas a Receber', paginas: ['/contas-receber.html'], apis: ['/api/contas'] },
+    // V.2612082142: contratos — de onde a nota fiscal nasce (contrato + competência, não recebimento)
+    { chave: 'fin.contratos', titulo: '📜 Contratos e competências fiscais', paginas: ['/contratos.html'], apis: ['/api/contratos'], acoes: [
+      { chave: 'fin.contratos.conferir', titulo: 'Conferir contrato importado (libera para virar nota)' },
+    ] },
     { chave: 'fin.extrato', titulo: '📊 Extrato Bancário', paginas: ['/extrato-bancario.html'], apis: ['/api/banco'] },
     { chave: 'fin.gestao', titulo: '💵 Gestão Financeira', paginas: ['/gestao-financeira.html'], apis: ['/api/banco'] },
   ] },
@@ -119,6 +123,7 @@ export function acessosPadrao(nivel) {
     r.dashboard = 'ver'; r['cad.clientes'] = 'ver';
     r['cfg.empresas'] = 'ver';   // V.2612080858: consulta os dados fiscais; alterar e credenciais, não
     ['fin.contas_receber', 'fin.extrato', 'fin.gestao'].forEach((k) => { r[k] = 'alterar'; });
+    r['fin.contratos'] = 'alterar';   // V.2612082142: cadastra contrato; conferir é ação à parte
   } else if (nivel === 'CONSULTA') {
     MENUS.forEach((m) => { r[m.chave] = 'ver'; });
   }

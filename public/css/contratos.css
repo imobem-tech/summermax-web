@@ -1,0 +1,157 @@
+/* ============================================================
+   CONTRATOS E COMPETÊNCIAS FISCAIS — V.2612082142
+   Tela /contratos.html. Reaproveita dashboard.css e produtos.css;
+   aqui só o que é próprio da tela (prefixo .ctr-).
+   ============================================================ */
+
+.ctr-content { padding-bottom: 40px; }
+
+.ctr-topo h2 { margin: 0 0 4px; }
+.ctr-topo .subtitle { color: #5A6472; margin: 0 0 16px; font-size: 13px; line-height: 1.5; }
+
+.oculto { display: none !important; }
+
+/* ---------- barras e filtros ---------- */
+.ctr-barra {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px;
+}
+.ctr-barra .campo { min-width: 160px; }
+.ctr-barra input[type="search"] { flex: 1 1 240px; }
+.ctr-inline { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+.ctr-resumo {
+  background: #F4F7FB; border: 1px solid #DCE4EE; border-radius: 6px;
+  padding: 8px 12px; margin-bottom: 12px; font-size: 13px; color: #35404F;
+}
+.ctr-alerta { color: #B4541B; font-weight: 600; }
+
+/* ---------- etiquetas ---------- */
+.ctr-tag {
+  display: inline-block; padding: 1px 7px; border-radius: 10px;
+  font-size: 11px; font-weight: 600; background: #E8F0FE; color: #1A4D8F; vertical-align: middle;
+}
+.ctr-tag-ok      { background: #E4F5E9; color: #1D6B36; }
+.ctr-tag-alerta  { background: #FDECE2; color: #A8471A; }
+.ctr-tag-iss     { background: #FFF3DC; color: #8A5A10; }
+.ctr-tag-sem-iss { background: #EDE9FB; color: #51359B; }
+
+.ctr-status { font-weight: 600; font-size: 12px; }
+.ctr-status-RASCUNHO   { color: #7A8495; }
+.ctr-status-ATIVO      { color: #1D6B36; }
+.ctr-status-QUITADO    { color: #1A4D8F; }
+.ctr-status-RESCINDIDO,
+.ctr-status-CANCELADO  { color: #A8471A; }
+
+/* ---------- formulário ---------- */
+.ctr-modelos {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-bottom: 14px; font-size: 13px; color: #5A6472;
+}
+
+.ctr-colunas {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start;
+}
+@media (max-width: 1100px) { .ctr-colunas { grid-template-columns: 1fr; } }
+
+.ctr-bloco {
+  border: 1px solid #DCE4EE; border-radius: 8px; padding: 12px 14px 14px; margin-bottom: 14px;
+}
+.ctr-bloco legend { font-weight: 600; font-size: 13px; color: #35404F; padding: 0 6px; }
+.ctr-bloco label { display: block; margin-bottom: 10px; font-size: 13px; color: #35404F; }
+.ctr-bloco label .campo { margin-top: 3px; width: 100%; }
+
+.ctr-linha { display: flex; gap: 10px; flex-wrap: wrap; }
+.ctr-linha > label { flex: 1 1 150px; }
+
+.ctr-ajuda { display: block; font-size: 12px; color: #6B7686; line-height: 1.45; margin-top: 2px; }
+
+/* busca de cliente */
+.ctr-sugestoes {
+  border: 1px solid #DCE4EE; border-radius: 6px; max-height: 220px; overflow-y: auto;
+  background: #fff; margin-top: 2px;
+}
+.ctr-sugestoes button {
+  display: block; width: 100%; text-align: left; padding: 7px 10px;
+  border: 0; background: none; cursor: pointer; font-size: 13px;
+}
+.ctr-sugestoes button:hover { background: #F0F5FC; }
+
+/* itens do contrato */
+.ctr-item {
+  border: 1px solid #E2E8F1; border-left: 3px solid #1A4D8F; border-radius: 6px;
+  padding: 10px; margin-bottom: 10px; background: #FBFCFE;
+}
+.ctr-item-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.ctr-item-topo select { flex: 1; }
+.ctr-item .campo { width: 100%; margin-bottom: 6px; }
+.ctr-mini { font-size: 12px; color: #5A6472; }
+.btn-remover { background: #FDECE2; color: #A8471A; font-weight: 700; line-height: 1; }
+.ctr-nota-item { display: block; font-size: 11px; color: #6B7686; margin-top: 2px; }
+
+/* ---------- prévia ---------- */
+.ctr-previa {
+  border: 1px solid #DCE4EE; border-radius: 8px; padding: 14px;
+  background: #F8FAFD; position: sticky; top: 12px;
+}
+.ctr-previa h3 { margin: 0 0 10px; font-size: 15px; }
+.ctr-previa-corpo { max-height: 60vh; overflow-y: auto; }
+.ctr-previa-item { margin-bottom: 14px; }
+.ctr-previa-item h4 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.ctr-resumo-item { font-size: 12px; color: #35404F; margin: 2px 0 6px; }
+.ctr-nota { font-size: 12px; color: #6B7686; line-height: 1.45; margin: 4px 0; }
+.ctr-nota-prazo {
+  background: #FFF3DC; border-left: 3px solid #D9A441; border-radius: 4px;
+  padding: 6px 9px; color: #6B5212;
+}
+
+.ctr-totais {
+  display: flex; gap: 14px; flex-wrap: wrap; border-top: 1px solid #DCE4EE;
+  padding-top: 10px; margin-top: 6px;
+}
+.ctr-totais div { flex: 1 1 120px; }
+.ctr-totais span { display: block; font-size: 11px; color: #6B7686; }
+.ctr-totais strong { font-size: 15px; color: #1A4D8F; }
+
+.ctr-acoes { display: flex; gap: 8px; margin-top: 12px; }
+
+/* ---------- tabelas ---------- */
+.tabela-mini { font-size: 12px; width: 100%; }
+.tabela-mini td, .tabela-mini th { padding: 3px 6px; }
+.ctr-dispensada { color: #96A0AF; font-style: italic; }
+.ctr-reticencia { text-align: center; color: #AAB3C0; letter-spacing: 2px; }
+.num { text-align: right; }
+.vazio { text-align: center; color: #8A94A3; padding: 14px; font-size: 13px; }
+
+/* ---------- detalhe ---------- */
+.modal-largo .modal-caixa, .modal-caixa.modal-largo { max-width: 900px; width: 92vw; }
+.ctr-ficha {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px; margin-bottom: 14px;
+}
+.ctr-ficha div { background: #F6F9FD; border-radius: 6px; padding: 7px 10px; }
+.ctr-ficha span { display: block; font-size: 11px; color: #6B7686; }
+.ctr-ficha strong { font-size: 13px; color: #27313E; }
+
+.ctr-obs {
+  font-size: 13px; color: #35404F; background: #FBFCFE;
+  border-left: 3px solid #DCE4EE; padding: 8px 10px; margin-bottom: 14px;
+}
+
+.ctr-item-detalhe {
+  border: 1px solid #E2E8F1; border-radius: 8px; padding: 12px; margin-bottom: 12px;
+}
+.ctr-item-detalhe h4 { margin: 0 0 4px; font-size: 14px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+.ctr-espaco { flex: 1; }
+.btn-mini { padding: 2px 8px; font-size: 12px; }
+
+/* V.2612090621 */
+
+/* ---------- base de cálculo reduzida à comissão (V.2612090621) ---------- */
+.ctr-tag-comissao { background: #FDE9D6; color: #8A4A10; }
+.ctr-bruto { color: #8A94A3; }
+.ctr-nota-risco {
+  background: #FDECE2; border-left: 3px solid #D97B45; border-radius: 4px;
+  padding: 7px 10px; color: #6E3A1A;
+}
