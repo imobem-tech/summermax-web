@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combustível - SUMMERMAX</title>
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/produtos.css">
+    <link rel="stylesheet" href="/css/estoque.css?v=2612081000">
+    <link rel="stylesheet" href="/css/combustivel.css?v=2612092200">
+</head>
+<body>
+    <!-- ⛽ Controle de combustível CTG / Graciosa — V.2612092100 -->
+    <header class="header">
+        <div class="header-left">
+            <h1 class="logo">SUMMERMAX</h1>
+        </div>
+        <div class="header-right">
+            <span id="nomeUsuario" class="user-name">Carregando...</span>
+            <button id="btnLogout" class="btn-logout">Sair</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <aside class="sidebar">
+            <nav class="menu">
+                <a href="/dashboard.html" class="menu-item">📊 Dashboard</a>
+                <div class="menu-section">Cadastros</div>
+                <a href="/clientes.html" class="menu-item">👥 Clientes</a>
+                <a href="/produtos.html" class="menu-item">📦 Produtos e Preços</a>
+                <a href="/estoque.html" class="menu-item">📦 Estoque</a>
+                <a href="/embarcacoes.html" class="menu-item">🚤 Embarcações</a>
+                <a href="/mensalidades.html" class="menu-item">📋 Mensalidades</a>
+                <a href="/fornecedores.html" class="menu-item">🚚 Fornecedores</a>
+                <div class="menu-section">Operacional</div>
+                <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
+                <a href="/saidas.html" class="menu-item">⚓ Saídas do dia</a>
+                <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/combustivel.html" class="menu-item active">⛽ Combustível</a>
+                <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
+                <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
+                <div class="menu-section">Financeiro</div>
+                <a href="/contas-receber.html" class="menu-item">💰 Contas a Receber</a>
+                <a href="/extrato-bancario.html" class="menu-item">📊 Extrato Bancário</a>
+                <a href="/gestao-financeira.html" class="menu-item">💵 Gestão Financeira</a>
+                <div class="menu-section">RH</div>
+                <a href="/rh.html" class="menu-item">📅 Escala</a>
+                <div class="menu-section">Configurações</div>
+                <a href="/empresas.html" class="menu-item">🏢 Empresas</a>   <!-- V.2612080858 -->
+                <a href="/usuarios.html" class="menu-item">👤 Usuários</a>
+            </nav>
+        </aside>
+
+        <main class="content prod-content es-content">
+            <div class="es-topo">
+                <h2>⛽ Controle de combustível</h2>
+                <p class="subtitle">Abastecimentos lançados pelo Operacional, separados entre CTG e Graciosa</p>
+            </div>
+
+            <div class="es-filtros cb-filtros">
+                <label>De <input type="date" id="cbDe" class="campo"></label>
+                <label>até <input type="date" id="cbAte" class="campo"></label>
+                <span class="cb-atalhos">
+                    <button class="btn btn-sec es-mini" data-per="mes">Este mês</button>
+                    <button class="btn btn-sec es-mini" data-per="ant">Mês passado</button>
+                    <button class="btn btn-sec es-mini" data-per="30">Últimos 30 dias</button>
+                    <button class="btn btn-sec es-mini" data-per="ano">Este ano</button>
+                </span>
+                <select id="cbTipo" class="campo"><option value="">Todos os combustíveis</option></select>
+            </div>
+            <div id="cbMsg"></div>
+
+            <!-- 🛢️ Tanques — V.2612092200 -->
+            <div class="cb-secao">
+                <h3>🛢️ Tanques agora</h3>
+                <div class="cb-tq-bot" id="tqBotoes" hidden>
+                    <button class="btn btn-pri es-mini" data-novo="leitura">📏 Lançar leitura</button>
+                    <button class="btn btn-sec es-mini" data-novo="compra">📥 Compra</button>
+                    <button class="btn btn-sec es-mini" data-novo="transferencia">🔁 Transferência</button>
+                </div>
+            </div>
+            <div id="tqCartoes" class="cb-cartoes"></div>
+
+            <div class="cb-secao"><h3>⛽ Abastecimentos no período</h3></div>
+            <div id="cbCartoes" class="cb-cartoes"></div>
+
+            <div class="cb-barra">
+                <div class="abas" role="tablist">
+                    <button class="aba active" data-aba="dia" role="tab">📅 Por dia</button>
+                    <button class="aba" data-aba="emb" role="tab">🚤 Por embarcação</button>
+                    <button class="aba" data-aba="lanc" role="tab">📋 Lançamentos</button>
+                    <button class="aba" data-aba="tanque" role="tab">🛢️ Tanques</button>
+                </div>
+                <div class="cb-direita">
+                    <select id="cbLocal" class="campo" title="Filtra as listas Por embarcação e Lançamentos">
+                        <option value="">📍 CTG e Graciosa</option><option value="CTG">📍 só CTG</option><option value="GRACIOSA">📍 só Graciosa</option>
+                    </select>
+                    <input type="search" id="cbBusca" class="campo" placeholder="Embarcação, PB, cliente ou OS" autocomplete="off">
+                    <button class="btn btn-sec es-mini" id="cbCsv" title="Baixa a lista que está na tela (abre no Excel)">⬇️ Planilha</button>
+                </div>
+            </div>
+            <div class="es-tabela-caixa cb-caixa"><table class="es-tabela" id="cbTabela"></table></div>
+            <p class="es-dica cb-nota">O local vem do <b>plano atual</b> da embarcação (plano terminado em “ctg” = CTG; os demais = Graciosa), a mesma regra das OS.
+                Saldo do tanque = última leitura + compras + transferências recebidas − enviadas − abastecimentos lançados do local desde a leitura; cada leitura nova mostra a diferença para esse saldo esperado.
+                Litros = abastecido menos o devolvido (abasteceu menos que o lançado, desistência). OS ainda aberta aparece marcada: os litros podem mudar na conclusão.</p>
+        </main>
+    </div>
+
+    <!-- formulário do tanque -->
+    <div id="tqModal" class="cb-modal" hidden>
+        <div class="cb-modal-caixa" role="dialog" aria-modal="true">
+            <div class="cb-modal-topo"><h3 id="tqTitulo"></h3><button class="cb-fechar" id="tqFechar" title="Fechar">×</button></div>
+            <div class="cb-form">
+                <label id="tqLocalRot"><small id="tqLocalTxt">Tanque</small><select id="tqLocal" class="campo"><option value="CTG">📍 CTG</option><option value="GRACIOSA">📍 Graciosa</option></select></label>
+                <label id="tqDestRot" hidden><small>Destino</small><input id="tqDest" class="campo" disabled></label>
+                <label><small>Combustível</small><select id="tqTipo" class="campo"></select></label>
+                <label><small id="tqLitrosTxt">Litros</small><input id="tqLitros" class="campo" inputmode="decimal" autocomplete="off"></label>
+                <label><small>Data e hora</small><input id="tqData" type="datetime-local" class="campo"></label>
+                <label class="tq-compra"><small>R$ por litro (opcional)</small><input id="tqVl" class="campo" inputmode="decimal" autocomplete="off"></label>
+                <label class="tq-compra"><small>Valor total R$ (opcional)</small><input id="tqTot" class="campo" inputmode="decimal" autocomplete="off"></label>
+                <label class="tq-compra"><small>Fornecedor</small><input id="tqForn" class="campo" maxlength="100"></label>
+                <label class="tq-compra"><small>Nota fiscal</small><input id="tqNota" class="campo" maxlength="40"></label>
+                <label class="cb-larga"><small>Observação</small><input id="tqObs" class="campo" maxlength="300"></label>
+            </div>
+            <div id="tqPrevia" class="cb-previa"></div>
+            <div class="es-botoes"><span id="tqMsg" class="es-msg"></span><button class="btn btn-sec" id="tqCancelar">Cancelar</button><button class="btn btn-pri" id="tqGravar">Gravar</button></div>
+        </div>
+    </div>
+
+    <script src="/js/combustivel.js?v=2612092200"></script>
+    <script src="/js/menu.js?v=2612021500"></script>
+</body>
+</html>

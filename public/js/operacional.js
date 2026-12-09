@@ -862,6 +862,10 @@ function abrirComandas(codigo = null, origem = null) {
 const fecharComandas = () => { $('modalComandas').hidden = true; };
 function msgComandas(t, erro = false) { $('cmdMsg').textContent = t; $('cmdMsg').classList.toggle('erro', erro); }
 
+// 🟢 Mensagem de cobrança para o WhatsApp — V.2612091500 (pedido do Ricardo, 09/12/2026): o botão só copia o texto
+const ICONE_WPP = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.03c-.24.68-1.42 1.3-1.96 1.35-.5.05-1.13.07-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.27-.29.58-.36.78-.36h.56c.18 0 .42-.07.66.5.24.58.82 2.01.89 2.16.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.5-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.42.29.14.46.12.62-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.27.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38Z"/></svg>';
+const textoCobranca = (saldo) => `Segue comanda em aberto para pagamento\n\nSUMMER MARINA: Valor: ${fmtBRL(saldo).replace(/\s/g, ' ')}\nPIX - CNPJ\n(SUMMER NAUTICA LTDA.)`;
+
 // Lista das comandas abertas de clientes (sem estoque e internos), mais recentes primeiro
 async function desenharAbertas() {
     cmd.codigo = null;
@@ -879,7 +883,7 @@ async function desenharAbertas() {
         <div class="op-cmd-sec-linha"><div class="op-cli-sec">Comandas abertas agora <span class="op-cli-so-ver">${lista.length} de clientes · a receber ${fmtBRL(soma)}</span></div>
             <span class="op-cmd-acoes">${btnVoltarCmd()}${pd('op.comandas.folha', 'sim') ? '<button type="button" class="btn btn-sec" id="cmdFolha">👷 Folha dos funcionários</button>' : ''}</span></div>
         <div class="op-cc-tabela op-cmd-lista"><table>
-            <thead><tr><th>Aberta em</th><th>Último lanç.</th><th>Cliente</th><th class="op-cmd-emb-col">Embarcação</th><th class="num">Comanda</th><th class="num">Saldo</th></tr></thead>
+            <thead><tr><th>Aberta em</th><th>Último lanç.</th><th>Cliente</th><th class="op-cmd-emb-col">Embarcação</th><th class="num">Comanda</th><th class="num">Saldo</th><th></th></tr></thead>
             <tbody>${lista.map((c) => `
                 <tr data-cliente="${c.cliente_cod}" title="Ver as comandas de ${esc(c.cliente_nome)}">
                     <td>${fmtData(c.desde)}</td>
@@ -888,7 +892,8 @@ async function desenharAbertas() {
                     <td class="op-cmd-emb-col" title="${esc(c.embarcacoes || '')}">${esc(c.embarcacoes || '')}</td>
                     <td class="num">${c.comanda ?? ''}</td>
                     <td class="num ${classeSaldo(c.saldo)}">${fmtBRL(c.saldo)}</td>
-                </tr>`).join('') || '<tr><td colspan="6">Nenhuma comanda aberta.</td></tr>'}</tbody>
+                    <td class="op-cmd-wpp-col">${c.saldo > 0.004 ? `<button type="button" class="op-cmd-wpp" data-cobrar="${c.saldo}" title="Copiar a mensagem de cobrança (${fmtBRL(c.saldo)}) para colar no WhatsApp">${ICONE_WPP}</button>` : ''}</td>
+                </tr>`).join('') || '<tr><td colspan="7">Nenhuma comanda aberta.</td></tr>'}</tbody>
         </table></div>
         <div class="op-cli-msg">Clique numa linha ou busque o cliente acima para ver os itens e o histórico.</div>`;
     box.hidden = false;
@@ -1000,13 +1005,13 @@ function totaisComanda(linhas) {
 
 function desenharComandasCliente() {
     const d = cmd.ficha, c = d.cliente;
-    const embs = d.embarcacoes.length
-        ? `<div class="op-cli-embs">${d.embarcacoes.map((e) => `<span class="op-cli-emb ${e.vinculo}" data-emb-pb="${e.numero}" title="Abrir a embarcação ${e.numero}">🚤 <b class="e-num">${e.numero}</b> ${esc(e.nome_exib || e.nome || 'sem nome')}<em>${nomeVinculo(e.vinculo)}</em></span>`).join('')}</div>` : '';
+    // V.2612081500: embarcações do cliente não aparecem mais nesta janela (pedido do Ricardo, 08/12/2026)
     const abertas = d.abertas.length ? d.abertas.map((k) => {
         const t = totaisComanda(k.linhas);
         const datas = k.linhas.map((l) => l.data).filter(Boolean).sort();
         const local = k.linhas.find((l) => l.local)?.local;
         return `<div class="op-cmd-bloco">
+            <div class="op-cmd-fixo">
             <div class="op-cmd-topo"><strong>Comanda ${k.comanda ?? '(sem nº)'}</strong>${local ? `<span class="op-cmd-chip">${esc(local)}</span>` : ''}
                 <span class="op-cli-msg">aberta em ${fmtData(datas[0])} · último lançamento ${fmtDataHora(datas[datas.length - 1])}</span></div>
             <div class="op-cmd-barra">
@@ -1021,6 +1026,7 @@ function desenharComandasCliente() {
                 </div>` : ''}
             </div>
             ${pd('op.comandas', 'alterar') ? `<div class="op-cmd-painel" id="painel-${k.comanda}" hidden></div>` : ''}
+            </div>
             <div class="op-cc-tabela op-cmd-itens"><table class="tab-itens">${cabecalhoComanda()}<tbody>${linhasComanda(k.linhas)}</tbody></table></div>
         </div>`;
     }).join('') : `<div class="op-cli-com"><span>🧾 Nenhuma comanda aberta.</span>
@@ -1047,7 +1053,6 @@ function desenharComandasCliente() {
                 <button type="button" class="btn btn-sec" id="cmdVerFicha" title="Abrir a ficha do cliente">👥 Ficha do cliente</button>
                 <button type="button" class="btn btn-sec" id="cmdVoltarLista" title="Voltar para a lista de comandas abertas">← Abertas</button>
             </span></div>
-        ${embs}
         <div class="op-cmd-sec-linha">
             <div class="op-cli-sec">Comandas abertas ${pd('op.comandas', 'alterar') ? '' : '<span class="op-cli-so-ver">só visualização</span>'}</div>
             <label class="op-cmd-agrupar"><input type="checkbox" id="cmdAgrupar" ${cmd.agrupar ? 'checked' : ''}> Agrupar por item</label>
@@ -1058,6 +1063,9 @@ function desenharComandasCliente() {
             ${cmd.verFechadas ? '' : '<small class="op-cmd-fech-dica">clique para ver</small>'}</div>
         <div id="cmdFechCorpo" ${cmd.verFechadas ? '' : 'hidden'}>${fechadas}</div>`;
     $('cmdCorpo').hidden = false;
+    // V.2612081500: nome do cliente e barra da comanda (Lançar produto, Receber...) ficam fixos ao rolar
+    const cab = $('cmdCorpo').querySelector('.op-cli-cab');
+    if (cab) $('cmdCorpo').style.setProperty('--cmd-cab-h', cab.offsetHeight + 'px');
     // depois de gravar, o painel volta aberto para o próximo lançamento
     if (cmd.painel && document.getElementById('painel-' + cmd.painel.comanda)) abrirPainel(cmd.painel.tipo, cmd.painel.comanda, true);
     else cmd.painel = null;
@@ -1488,8 +1496,9 @@ async function alternarFechadaCmd(tr) {
 }
 
 function ligarJanelaComandas() {
-    // Bloco "Comandas" e o número "comandas abertas" abrem a janela (sem tela completa: as páginas antigas têm a barra lateral)
-    for (const id of ['blocoComandas', 'numComandas']) {
+    // O número "comandas abertas" abre a janela (sem tela completa: as páginas antigas têm a barra lateral)
+    // V.2612091430: o bloco "Comandas" saiu da tela inicial (pedido do Ricardo)
+    for (const id of ['numComandas']) {
         $(id).addEventListener('click', (ev) => {
             ev.preventDefault();
             abrirComandas();
@@ -1500,7 +1509,16 @@ function ligarJanelaComandas() {
         const b = ev.target.closest('[data-ver-comandas]');
         if (b) abrirComandas(Number(b.dataset.verComandas), { tipo: 'ficha', codigo: Number(b.dataset.verComandas) });
     });
-    $('cmdCorpo').addEventListener('click', (ev) => {
+    $('cmdCorpo').addEventListener('click', async (ev) => {
+        const wpp = ev.target.closest('[data-cobrar]');
+        if (wpp) {
+            const ok = await copiarTexto(textoCobranca(Number(wpp.dataset.cobrar)));
+            wpp.classList.add(ok ? 'copiado' : 'falhou');
+            wpp.title = ok ? 'Mensagem copiada: é só colar no WhatsApp' : 'Não foi possível copiar';
+            msgComandas(ok ? `✔ Mensagem de cobrança (${fmtBRL(Number(wpp.dataset.cobrar))}) copiada. É só colar no WhatsApp.` : 'Não foi possível copiar a mensagem.', !ok);
+            setTimeout(() => wpp.classList.remove('copiado', 'falhou'), 2500);
+            return;
+        }
         const linha = ev.target.closest('.op-cmd-lista tr[data-cliente]');
         if (linha) { carregarComandasCliente(Number(linha.dataset.cliente)); return; }
         const f = ev.target.closest('tr.op-cmd-fechada');
@@ -1649,6 +1667,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     ligarJanelaSaidas();
     if ($('blocoMensalidade')) ligarJanelaMens();
     if ($('blocoEstoque')) ligarJanelaEstoque();
+    if ($('blocoDisparos')) ligarDisparos();
     ligarPendencias();
     ligarIdeias();
     ligarRotinaOS();
@@ -2054,11 +2073,27 @@ async function listarEmb() {
         if (seq === emb.seq) $('embCorpo').innerHTML = `<div class="op-cli-msg erro">Erro: ${esc(e.message)}</div>`;
     }
 }
+// Local pelo plano (mesma regra das OS): plano terminado em _ctg = CTG; os demais = Graciosa. V.2612090800
+const localEmb = (e) => (/_ctg$/i.test(String(e.plano || '')) ? 'CTG' : 'GRACIOSA');
+// Filtro por tipo (V.2612091400): opções tiradas da própria lista, com a quantidade de cada tipo no local escolhido
+const tipoEmb = (e) => String(e.tipo || '').trim().toUpperCase() || 'SEM TIPO';
+function opcoesTipoEmb(lista) {
+    const sel = $('embTipo'), atual = sel.value, cont = new Map();
+    for (const e of lista) cont.set(tipoEmb(e), (cont.get(tipoEmb(e)) || 0) + 1);
+    if (atual && !cont.has(atual)) cont.set(atual, 0);
+    sel.innerHTML = `<option value="">🚤 Todos os tipos (${lista.length})</option>`
+        + [...cont].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).map(([t, n]) => `<option value="${esc(t)}">${esc(t)} (${n})</option>`).join('');
+    sel.value = atual;
+}
 function desenharListaEmb() {
-    const soAgua = $('embNaAgua').checked, soVenc = $('embVencidas').checked;
-    const lista = emb.lista.filter((e) => (!soAgua || e.na_agua) && (!soVenc || e.ativ_vencidas > 0));
-    const nAgua = emb.lista.filter((e) => e.na_agua).length;
-    const nVenc = emb.lista.filter((e) => e.ativ_vencidas > 0).length;
+    const soAgua = $('embNaAgua').checked, soVenc = $('embVencidas').checked, local = $('embLocal').value;
+    const doLocal = local ? emb.lista.filter((e) => localEmb(e) === local) : emb.lista;
+    opcoesTipoEmb(doLocal);
+    const tipo = $('embTipo').value;
+    const base = tipo ? doLocal.filter((e) => tipoEmb(e) === tipo) : doLocal;
+    const lista = base.filter((e) => (!soAgua || e.na_agua) && (!soVenc || e.ativ_vencidas > 0));
+    const nAgua = base.filter((e) => e.na_agua).length;
+    const nVenc = base.filter((e) => e.ativ_vencidas > 0).length;
     const q = $('embBusca').value.trim();
     $('embCorpo').innerHTML = `
         <div class="op-cmd-sec-linha"><div class="op-cli-sec">${q ? 'Resultado da busca' : 'Embarcações'} <span class="op-cli-so-ver">${lista.length}${emb.lista.length >= 400 ? '+' : ''} · 🌊 ${nAgua} na água · ⚠️ ${nVenc} com atividade vencida</span></div>
@@ -2375,6 +2410,13 @@ function ligarJanelaEmb() {
     $('embCorpo').addEventListener('input', (ev) => { if ((ev.target.id === 'eqItem' || ev.target.id === 'eqQtd') && $('eqMsg')?.classList.contains('erro')) msgEquip(''); });
     $('embNaAgua').addEventListener('change', () => { if (emb.atual?.tipo === 'lista') desenharListaEmb(); else listarEmb(); });
     $('embVencidas').addEventListener('change', () => { if (emb.atual?.tipo === 'lista') desenharListaEmb(); else listarEmb(); });
+    $('embTipo').addEventListener('change', () => { if (emb.atual?.tipo === 'lista') desenharListaEmb(); else listarEmb(); });
+    // Filtro CTG / Graciosa: lembrado neste navegador (cada balcão fica no seu local)
+    $('embLocal').value = localStorage.getItem('op.embLocal') || '';
+    $('embLocal').addEventListener('change', () => {
+        localStorage.setItem('op.embLocal', $('embLocal').value);
+        if (emb.atual?.tipo === 'lista') desenharListaEmb(); else listarEmb();
+    });
     $('embCorpo').addEventListener('click', (ev) => {
         const cli = ev.target.closest('[data-emb-cli]');
         if (cli) { ev.preventDefault(); const cod = Number(cli.dataset.embCli); fecharEmbarcacoes(); abrirCliente(); carregarFicha(cod); return; }
@@ -3080,6 +3122,170 @@ function ligarJanelaMens() {
     if (location.hash === '#mensalidade') abrirMensalidade();
 }
 
+// ---------- 📣 Disparo nos grupos do WhatsApp — V.2612091600 (pedido do Ricardo, 09/12/2026)
+// Escolhe os grupos (filtros por local, tipo e plano, ou um a um), escreve a mensagem e agenda: o servidor grava
+// uma mensagem por grupo na fila do robô, uma a cada 20 s. Dá para acompanhar e cancelar o que ainda não saiu.
+const dp = { grupos: null, marcados: new Set(), intervalo: 20, max: 300, ultimo: null, timer: null };
+const DP_GUARDA = 'op.disparo';
+const nomePlanoDp = (p) => (typeof nomePlano === 'function' ? nomePlano(p) : p) || 'sem plano';
+async function abrirDisparos() {
+    ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb', 'modalOS', 'modalSaidas', 'modalMens', 'modalEstoque'].forEach((m) => { if ($(m)) $(m).hidden = true; });
+    $('modalDisp').hidden = false;
+    try { dp.ultimo = JSON.parse(localStorage.getItem(DP_GUARDA) || 'null'); } catch { dp.ultimo = null; }
+    if (!dp.grupos) {
+        $('dpCorpo').innerHTML = '<div class="op-cli-msg">Carregando os grupos…</div>';
+        try {
+            const d = await buscar('/api/disparos/grupos');
+            dp.grupos = d.grupos; dp.intervalo = d.intervalo_s; dp.max = d.max_grupos;
+        } catch (e) { $('dpCorpo').innerHTML = `<div class="op-cli-msg erro">Erro: ${esc(e.message)}</div>`; return; }
+    }
+    desenharDisparos();
+    acompanharDisparo();
+}
+function fecharDisparos() { $('modalDisp').hidden = true; clearInterval(dp.timer); dp.timer = null; }
+function filtrosDp() {
+    return { local: $('dpLocal')?.value || '', tipo: $('dpTipo')?.value || '', plano: $('dpPlano')?.value || '', q: ($('dpBusca')?.value || '').trim().toLowerCase(),
+             soAut: $('dpSoAut') ? $('dpSoAut').checked : localStorage.getItem('op.dpSoAut') !== 'nao' };
+}
+function gruposFiltrados() {
+    const f = filtrosDp();
+    return dp.grupos.filter((g) => (!f.soAut || g.autorizados > 0) && (!f.local || g.local === f.local) && (!f.tipo || (g.tipo || 'SEM TIPO') === f.tipo) && (!f.plano || g.plano === f.plano)
+        && (!f.q || `${g.pb} ${g.nome} ${g.embarcacao} ${g.cota}`.toLowerCase().includes(f.q)));
+}
+const tempoDp = (n) => { const s = Math.max(0, n - 1) * dp.intervalo; return s < 60 ? 'na hora' : `cerca de ${Math.ceil(s / 60)} min`; };
+function desenharDisparos() {
+    const f = filtrosDp();
+    const tipos = [...new Set(dp.grupos.map((g) => g.tipo || 'SEM TIPO'))].sort();
+    const planos = [...new Set(dp.grupos.map((g) => g.plano))].sort();
+    const opc = (lista, atual, nomeF = (x) => x) => lista.map((x) => `<option value="${esc(x)}" ${x === atual ? 'selected' : ''}>${esc(nomeF(x))}</option>`).join('');
+    const texto = $('dpTexto')?.value ?? '';
+    $('dpCorpo').innerHTML = `
+        <div id="dpAndamento"></div>
+        <div class="op-dp-grade">
+            <div class="op-dp-col">
+                <div class="op-cli-sec">1. Grupos <span class="op-cli-so-ver" id="dpConta"></span></div>
+                <div class="op-emb-filtros">
+                    <select id="dpLocal" class="op-emb-local"><option value="">📍 CTG e Graciosa</option>${opc(['CTG', 'GRACIOSA'], f.local, (x) => (x === 'CTG' ? '📍 só CTG' : '📍 só Graciosa'))}</select>
+                    <select id="dpTipo" class="op-emb-local"><option value="">🚤 Todos os tipos</option>${opc(tipos, f.tipo)}</select>
+                    <select id="dpPlano" class="op-emb-local"><option value="">📋 Todos os planos</option>${opc(planos, f.plano, nomePlanoDp)}</select>
+                    <label title="Grupo com cota: a cota tem autorizado ativo. Grupo sem cota: a embarcação tem autorizado ativo."><input type="checkbox" id="dpSoAut" ${f.soAut ? 'checked' : ''}> 👤 só com autorizado ativo</label>
+                </div>
+                <input type="search" id="dpBusca" class="campo" placeholder="Filtrar por número, embarcação, cota ou nome do grupo" value="${esc(f.q)}">
+                <div class="op-dp-acoes"><button type="button" class="btn btn-sec" id="dpMarcarTodos">☑ Marcar os da lista</button>
+                    <button type="button" class="btn btn-sec" id="dpDesmarcar">☐ Desmarcar todos</button></div>
+                <div class="op-cc-tabela op-dp-lista" id="dpLista"></div>
+            </div>
+            <div class="op-dp-col">
+                <div class="op-cli-sec">2. Mensagem</div>
+                <textarea id="dpTexto" class="campo op-dp-texto" maxlength="3000" placeholder="Escreva a mensagem. Use *negrito* e _itálico_ como no WhatsApp.">${esc(texto)}</textarea>
+                <div class="op-cli-msg">Pode usar <code>{embarcacao}</code>, <code>{pb}</code> e <code>{cota}</code>: cada grupo recebe a sua. Mensagens diferentes também diminuem o risco de bloqueio.</div>
+                <div class="op-cli-sec">Prévia</div>
+                <div class="op-dp-previa" id="dpPrevia"></div>
+                <div class="op-dp-envio"><span id="dpResumo" class="op-cli-msg"></span>
+                    <button type="button" class="btn btn-pri" id="dpEnviar">📣 Disparar</button></div>
+            </div>
+        </div>`;
+    desenharListaDp();
+    previaDp();
+    desenharAndamento();
+}
+function desenharListaDp() {
+    const lista = gruposFiltrados();
+    $('dpLista').innerHTML = `<table><thead><tr><th></th><th class="num">Nº</th><th>Embarcação</th><th>Grupo</th><th>Plano</th></tr></thead><tbody>${lista.map((g) => `
+        <tr data-dp-id="${esc(g.id)}" class="${dp.marcados.has(g.id) ? 'op-dp-marcado' : ''}">
+            <td><input type="checkbox" data-dp-g="${esc(g.id)}" ${dp.marcados.has(g.id) ? 'checked' : ''}></td>
+            <td class="num"><b>${g.pb ?? ''}</b></td>
+            <td>${esc(g.embarcacao)}<small>${esc(g.tipo)}</small></td>
+            <td>${esc(g.nome)}<small>${g.cota ? `cota ${esc(g.cota)} · ` : 'grupo geral · '}${g.autorizados ? `👤 ${g.autorizados} autorizado(s)` : '<b class="op-dp-semaut">sem autorizado ativo</b>'}</small></td>
+            <td><span class="op-emb-plano p-${esc(String(g.plano || 'sem').toLowerCase())}">${esc(nomePlanoDp(g.plano))}</span></td>
+        </tr>`).join('') || '<tr><td colspan="5">Nenhum grupo com esses filtros.</td></tr>'}</tbody></table>`;
+    contarDp(lista.length);
+}
+function contarDp(naLista = gruposFiltrados().length) {
+    const n = dp.marcados.size;
+    $('dpConta').textContent = `${n} marcado(s) · ${naLista} na lista · ${dp.grupos.length} no total`;
+    $('dpResumo').textContent = n ? `${n} grupo(s), ${tempoDp(n)} até o último${n > dp.max ? ` · máximo ${dp.max} por disparo` : ''}` : 'Marque os grupos.';
+    $('dpEnviar').disabled = !n || n > dp.max;
+}
+function previaDp() {
+    const t = $('dpTexto').value;
+    const g = dp.grupos.find((x) => dp.marcados.has(x.id)) || dp.grupos[0] || {};
+    const txt = t.replace(/\{embarcacao\}/gi, g.embarcacao || '').replace(/\{pb\}/gi, g.pb ?? '').replace(/\{cota\}/gi, g.cota || '');
+    $('dpPrevia').innerHTML = t.trim() ? `<small>como fica no grupo ${esc(g.nome || '')}:</small>${esc(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>').replace(/\n/g, '<br>')}` : '<span class="op-cli-msg">A mensagem aparece aqui.</span>';
+}
+async function enviarDisparo() {
+    const ids = [...dp.marcados], mensagem = $('dpTexto').value.trim();
+    if (!mensagem) { alert('Escreva a mensagem.'); $('dpTexto').focus(); return; }
+    if (!confirm(`Disparar esta mensagem para ${ids.length} grupo(s) do WhatsApp?\n\nSai um a cada ${dp.intervalo} segundos (${tempoDp(ids.length)} até o último). Dá para cancelar o que ainda não saiu.`)) return;
+    $('dpEnviar').disabled = true;
+    try {
+        const d = await postar('/api/disparos', { mensagem, grupos: ids });
+        dp.ultimo = { ids: d.ids, total: d.total, quando: new Date().toISOString(), texto: mensagem.slice(0, 80) };
+        localStorage.setItem(DP_GUARDA, JSON.stringify(dp.ultimo));
+        dp.marcados.clear();
+        $('dpTexto').value = '';
+        desenharDisparos();
+        acompanharDisparo();
+    } catch (e) { alert('Não foi possível disparar: ' + e.message); contarDp(); }
+}
+async function desenharAndamento() {
+    const box = $('dpAndamento');
+    if (!box) return;
+    const u = dp.ultimo;
+    if (!u?.ids?.length) { box.innerHTML = ''; return; }
+    let s;
+    try { s = (await postar('/api/disparos/situacao', { ids: u.ids })).situacao; } catch (e) { box.innerHTML = `<div class="op-cli-msg erro">Não consegui ver o último disparo: ${esc(e.message)}</div>`; return; }
+    const n = (k) => s[k]?.n || 0;
+    const esperando = n('agendado'), naFila = n('pendente'), env = n('enviado'), erro = n('erro'), canc = n('cancelado');
+    const fim = !esperando && !naFila;
+    box.innerHTML = `<div class="op-dp-and ${fim ? 'fim' : ''}">
+        <span><b>${fim ? '✔ Último disparo concluído' : '⏳ Disparo em andamento'}</b> · ${new Date(u.quando).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · “${esc(u.texto)}${u.texto.length >= 80 ? '…' : ''}”</span>
+        <span>✅ ${env} enviada(s)${naFila ? ` · 📤 ${naFila} saindo` : ''}${esperando ? ` · ⏳ ${esperando} esperando (até ${s.agendado.ate})` : ''}${erro ? ` · <b class="erro">⚠️ ${erro} com erro</b>` : ''}${canc ? ` · ✖ ${canc} cancelada(s)` : ''}</span>
+        ${esperando ? '<button type="button" class="btn btn-sec" id="dpCancelar">✖ Cancelar as que faltam</button>' : ''}
+    </div>`;
+    if (fim && dp.timer) { clearInterval(dp.timer); dp.timer = null; }
+}
+function acompanharDisparo() {
+    clearInterval(dp.timer);
+    dp.timer = dp.ultimo?.ids?.length ? setInterval(desenharAndamento, 10000) : null;
+}
+async function cancelarDisparo() {
+    if (!confirm('Cancelar as mensagens deste disparo que ainda não saíram?')) return;
+    try { const d = await postar('/api/disparos/cancelar', { ids: dp.ultimo.ids }); alert(`${d.canceladas} mensagem(ns) cancelada(s).`); } catch (e) { alert('Erro: ' + e.message); }
+    desenharAndamento();
+}
+function ligarDisparos() {
+    $('blocoDisparos').addEventListener('click', (ev) => { ev.preventDefault(); abrirDisparos(); });
+    const m = $('modalDisp');
+    m.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-fechar]')) { fecharDisparos(); return; }
+        if (ev.target.closest('#dpEnviar')) { enviarDisparo(); return; }
+        if (ev.target.closest('#dpCancelar')) { cancelarDisparo(); return; }
+        if (ev.target.closest('#dpMarcarTodos')) { gruposFiltrados().forEach((g) => dp.marcados.add(g.id)); desenharListaDp(); previaDp(); return; }
+        if (ev.target.closest('#dpDesmarcar')) { dp.marcados.clear(); desenharListaDp(); previaDp(); return; }
+        const tr = ev.target.closest('tr[data-dp-id]');
+        if (tr) {
+            const id = tr.dataset.dpId;
+            if (dp.marcados.has(id)) dp.marcados.delete(id); else dp.marcados.add(id);
+            tr.classList.toggle('op-dp-marcado', dp.marcados.has(id));
+            tr.querySelector('input').checked = dp.marcados.has(id);
+            contarDp(); previaDp();
+        }
+    });
+    m.addEventListener('change', (ev) => {
+        if (ev.target.id === 'dpSoAut') {
+            localStorage.setItem('op.dpSoAut', ev.target.checked ? 'sim' : 'nao');
+            // desligou o filtro? os marcados sem autorizado continuam; ligou? tira os que saíram da lista
+            if (ev.target.checked) dp.grupos.filter((g) => !g.autorizados).forEach((g) => dp.marcados.delete(g.id));
+            desenharListaDp(); previaDp(); return;
+        }
+        if (['dpLocal', 'dpTipo', 'dpPlano'].includes(ev.target.id)) desenharListaDp();
+    });
+    m.addEventListener('input', (ev) => { if (ev.target.id === 'dpBusca') desenharListaDp(); else if (ev.target.id === 'dpTexto') previaDp(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !m.hidden) fecharDisparos(); });
+    if (location.hash === '#disparos') abrirDisparos();
+}
+
 // ---------- 📦 Estoque — V.2612031100
 // Mostra a tela /estoque.html no modo embutido (?embed=op). O que aparece depende do acesso (op.estoque e op.estoque.ajuste).
 function abrirEstoque() {
@@ -3131,7 +3337,7 @@ async function abrirAbastecimento(pb = null, origem = null, modo = 'abast') {
     ['modalCliente', 'modalComandas', 'modalCaixa', 'modalEmb'].forEach((m) => { $(m).hidden = true; });
     $('modalOS').hidden = false;
     osEst.seq++;   // descarta uma busca da lista que ainda esteja chegando
-    ab.origem = origem; ab.pb = null; ab.ficha = null; ab.modo = modo;
+    ab.origem = origem; ab.pb = null; ab.ficha = null; ab.modo = modo; ab.completar = false;
     const novaOS = modo === 'os';
     $('osFiltros').hidden = true;
     msgOS('');
@@ -3156,6 +3362,7 @@ async function abrirAbastecimento(pb = null, origem = null, modo = 'abast') {
                     ${ab.precos.map((c) => `<option value="${esc(c.tipo)}" data-preco="${c.preco}" ${/^gasolina$/i.test(c.tipo) ? 'selected' : ''}>${esc(c.tipo)} · ${brl(c.preco)}/L</option>`).join('')}</select></label>
                 <label class="op-ed-campo"><small>Litros</small><input class="campo" id="abLitros" inputmode="decimal" maxlength="8" placeholder="ex.: 20"></label>
                 <label class="op-ed-campo"><small>ou valor em R$</small><input class="campo" id="abValor" inputmode="decimal" maxlength="10" placeholder="ex.: 150,00"></label>
+                <div class="op-ed-campo"><small>ou</small><button type="button" class="btn btn-sec op-ab-completar" id="abCompletar" aria-pressed="false" title="Não sabe quantos litros: a OS fica aberta e, ao concluir, os litros abastecidos vão para a comanda">⛽ Completar tanque</button></div>
             </div>
             <label class="op-ed-campo"><small>Observação (opcional)</small><input class="campo" id="abObs" maxlength="300" placeholder="ex.: completar tanque antes da saída das 14h"></label>`}
             <div id="abWppLinha">${linhaWpp('ab', [], '', true)}</div>
@@ -3200,6 +3407,7 @@ function calculoAbast() {
     if (!$('abTipo')) return { campo: null };
     const opt = $('abTipo').selectedOptions[0];
     const preco = Number(opt?.dataset.preco || 0);
+    if (ab.completar) return { tipo: opt?.value, preco, litros: NaN, total: NaN, campo: 'completar' };   // V.2612091900
     const l = numBR($('abLitros').value), v = numBR($('abValor').value);
     let litros = NaN, total = NaN, campo = null;
     if (!Number.isNaN(l)) { litros = l; total = Math.round(l * preco * 100) / 100; campo = 'litros'; }
@@ -3250,8 +3458,9 @@ function resumoAbast() {
     const c = calculoAbast();
     const pessoa = $('abPessoa').selectedOptions[0];
     const w = pedidoWpp('ab');
-    const ok = ab.pb && pessoa?.value && c.campo && c.litros > 0 && c.total > 0 && !w.falta;
-    $('abResumo').innerHTML = !c.campo ? 'Informe os litros ou o valor.'
+    const ok = ab.pb && pessoa?.value && c.campo && (c.campo === 'completar' || (c.litros > 0 && c.total > 0)) && !w.falta;
+    $('abResumo').innerHTML = !c.campo ? 'Informe os litros ou o valor, ou use ⛽ Completar tanque.'
+        : c.campo === 'completar' ? `<b>⛽ Completar tanque</b> de ${esc(c.tipo)} (${brl(c.preco)}/L). A OS fica <b>aberta</b> no painel de saídas; ao concluir, informe os litros abastecidos: o valor entra na comanda${pessoa?.value ? ` de <b>${esc(pessoa.textContent.replace(/\s*\(.*$/, ''))}</b>` : ''} e a OS fecha.${w.falta ? ' <span class="erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>' : w.enviar_wpp ? ' 📲 A mensagem vai para o grupo.' : ''}`
         : !(c.litros > 0) ? '<span class="erro">Quantidade inválida.</span>'
         : `<b>${fmtQtd(c.litros)} L</b> de ${esc(c.tipo)} × ${brl(c.preco)} = <b>${brl(c.total)}</b>${pessoa?.value ? ` → comanda de <b>${esc(pessoa.textContent.replace(/\s*\(.*$/, ''))}</b>` : ''}. A OS fica <b>aberta</b> e aparece no painel de saídas.${w.falta ? ' <span class="erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>' : w.enviar_wpp ? ' 📲 A mensagem vai para o grupo.' : ''}`;
     $('abGravar').disabled = !ok;
@@ -3261,14 +3470,22 @@ async function gravarAbastecimento() {
     if (ab.modo === 'os') { gravarNovaOS(); return; }
     const c = calculoAbast();
     const pessoa = $('abPessoa').selectedOptions[0];
-    if (!ab.pb || !pessoa?.value || !(c.litros > 0)) return;
+    if (!ab.pb || !pessoa?.value || (c.campo !== 'completar' && !(c.litros > 0))) return;
     const e = ab.ficha.embarcacao;
     const w = pedidoWpp('ab');
     if (w.falta) { resumoAbast(); return; }
-    if (!window.confirm(`Registrar abastecimento?\n\nEmbarcação: ${e.pb} ${e.nome || ''}\n${fmtQtd(c.litros)} L de ${c.tipo} = ${brl(c.total)}\nComanda de: ${pessoa.textContent}\nWhatsApp: ${w.enviar_wpp ? 'enviar no grupo ' + w.nome : 'NÃO enviar'}\n\nA OS fica aberta. Grava no banco.`)) return;
+    if (c.campo === 'completar' && !window.confirm(`Pedir COMPLETAR TANQUE?
+
+Embarcação: ${e.pb} ${e.nome || ''}
+Combustível: ${c.tipo} (${brl(c.preco)}/L)
+Comanda de: ${pessoa.textContent}
+WhatsApp: ${w.enviar_wpp ? 'enviar no grupo ' + w.nome : 'NÃO enviar'}
+
+A OS fica aberta. Os litros e o valor na comanda entram na conclusão.`)) return;
+    if (c.campo !== 'completar' && !window.confirm(`Registrar abastecimento?\n\nEmbarcação: ${e.pb} ${e.nome || ''}\n${fmtQtd(c.litros)} L de ${c.tipo} = ${brl(c.total)}\nComanda de: ${pessoa.textContent}\nWhatsApp: ${w.enviar_wpp ? 'enviar no grupo ' + w.nome : 'NÃO enviar'}\n\nA OS fica aberta. Grava no banco.`)) return;
     const btn = $('abGravar'); btn.disabled = true; btn.textContent = 'Registrando…';
     const corpo = { pb: ab.pb, cliente: Number(pessoa.value), tipo: c.tipo, obs: $('abObs').value.trim(), enviar_wpp: w.enviar_wpp, grupo_id: w.grupo_id };
-    corpo[c.campo] = String(c.bruto);
+    if (c.campo === 'completar') corpo.completar = true; else corpo[c.campo] = String(c.bruto);
     try {
         const r = await fetch('/api/os/abastecimento', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
         if (r.status === 401) { window.location.href = '/'; return; }
@@ -3277,7 +3494,8 @@ async function gravarAbastecimento() {
         osEst.origem = ab.origem;
         await carregarOS(d.os);
         const copiou = d.mensagem ? await copiarTexto(d.mensagem) : false;
-        msgOS(`✅ OS ${d.os} aberta · ${fmtQtd(d.litros)} L de ${esc(d.tipo)} = ${brl(d.total)} lançado na comanda ${d.comanda}${d.comanda_nova ? ' (nova)' : ''}.` +
+        msgOS((d.completar ? `✅ OS ${d.os} aberta · ⛽ completar tanque de ${esc(d.tipo)}: os litros e o valor entram na comanda ao concluir (painel de saídas).`
+            : `✅ OS ${d.os} aberta · ${fmtQtd(d.litros)} L de ${esc(d.tipo)} = ${brl(d.total)} lançado na comanda ${d.comanda}${d.comanda_nova ? ' (nova)' : ''}.`) +
               (d.wpp_enviado ? ' 📲 Mensagem na fila do robô: chega no grupo em instantes.' : copiou ? ' 📋 Mensagem do WhatsApp copiada: é só colar no grupo.' : ' Use "📋 Copiar mensagem" abaixo para o WhatsApp.'));
         if (copiou && $('osWppMsg')) $('osWppMsg').textContent = '✅ Copiada';
         osEst.lista = [];
@@ -3293,6 +3511,14 @@ function ligarAbastecimento() {
         if (ev.target.closest('#osNovoAbast')) { abrirAbastecimento(); return; }
         if (ev.target.closest('#osNovaOS')) { abrirAbastecimento(null, null, 'os'); return; }
         if (ev.target.closest('#abGravar')) { gravarAbastecimento(); return; }
+        if (ev.target.closest('#abCompletar')) {   // V.2612091900: liga/desliga o "completar tanque" (litros e valor ficam de lado)
+            ab.completar = !ab.completar;
+            $('abCompletar').setAttribute('aria-pressed', String(ab.completar));
+            $('abCompletar').classList.toggle('ativo', ab.completar);
+            $('abLitros').disabled = ab.completar; $('abValor').disabled = ab.completar;
+            if (ab.completar) { $('abLitros').value = ''; $('abValor').value = ''; }
+            resumoAbast(); return;
+        }
         if (ev.target.closest('#abVoltar')) {
             const o = ab.origem; ab.origem = null;
             if (o?.tipo === 'emb') { fecharOS(); abrirEmbarcacoes(o.pb); } else if (osEst.lista.length) desenharListaOS(); else listarOS();
@@ -4010,7 +4236,7 @@ function ligarNovaEmb() {
 // 🔐 Esconde os quadros e números da tela principal que o usuário não pode ver (V.2612021500)
 function aplicarAcessosTela() {
     const por = { '#saidas': 'op.saidas', '#retornos': 'op.saidas', '#comandas': 'op.comandas', '#clientes': 'op.clientes', '#caixa': 'op.caixa',
-                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os', '#mensalidade': 'op.mensalidades', '#pendencias': 'op.pendencias', '#estoque': 'op.estoque' };
+                  '#embarcacoes': 'op.embarcacoes', '#pdv': 'op.pdv', '#os': 'op.os', '#mensalidade': 'op.mensalidades', '#pendencias': 'op.pendencias', '#estoque': 'op.estoque', '#disparos': 'op.disparos' };
     document.querySelectorAll('.op-bloco, .op-num').forEach((a) => {
         const k = por[a.getAttribute('href')];
         if (k && !pd(k)) a.remove();

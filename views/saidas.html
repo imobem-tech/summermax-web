@@ -37,6 +37,7 @@
                 <a href="/operacional.html" class="menu-item">⚓ Operacional</a>
                 <a href="/saidas.html" class="menu-item active">⚓ Saídas do dia</a>
                 <a href="/comandas.html" class="menu-item">🧾 Comandas</a>
+                <a href="/combustivel.html" class="menu-item">⛽ Combustível</a>
                 <a href="/orcamentos.html" class="menu-item">📝 Orçamentos</a>
                 <a href="/orcamentos" class="menu-item">💬 Orçamentos (Chat)</a>
                 <div class="menu-section">Financeiro</div>
@@ -95,13 +96,6 @@
             <div id="telaPend">
             <div class="sd-resumo" id="resumo"></div>
 
-            <!-- Abastecimentos pendentes: OS de abastecimento abertas, com ou sem saída (V.2612011930) -->
-            <section class="sd-bloco" id="blocoAbast" hidden>
-                <h3 class="sd-titulo">⛽ Abastecimentos pendentes <span class="sd-titulo-data">OS de abastecimento abertas · clique no ⛽ para concluir</span> <span id="nAbast" class="sd-n"></span>
-                    <button type="button" class="btn btn-sec sd-ocultar" id="btnOcultarAbast" title="Esconder esta seção (o selo ⛽ continua nos cartões das saídas)">🙈 Ocultar</button></h3>
-                <div id="listaAbast" class="sd-grade"></div>
-            </section>
-
             <section class="sd-bloco">
                 <h3 class="sd-titulo">Hoje <span id="tituloHoje" class="sd-titulo-data"></span> <span id="nHoje" class="sd-n"></span></h3>
                 <div id="listaHoje" class="sd-grade"><div class="sd-vazio">Carregando…</div></div>
@@ -110,6 +104,14 @@
             <section class="sd-bloco">
                 <h3 class="sd-titulo">Amanhã até as 12h <span id="tituloAmanha" class="sd-titulo-data"></span> <span id="nAmanha" class="sd-n"></span></h3>
                 <div id="listaAmanha" class="sd-grade"></div>
+            </section>
+
+            <!-- Abastecimentos pendentes: OS de abastecimento abertas, com ou sem saída (V.2612011930)
+                 V.2612091800: passou para depois das saídas (pedido do Ricardo, 09/12/2026) -->
+            <section class="sd-bloco" id="blocoAbast" hidden>
+                <h3 class="sd-titulo">⛽ Abastecimentos pendentes <span class="sd-titulo-data">OS de abastecimento abertas · clique no ⛽ para concluir</span> <span id="nAbast" class="sd-n"></span>
+                    <button type="button" class="btn btn-sec sd-ocultar" id="btnOcultarAbast" title="Esconder esta seção (o selo ⛽ continua nos cartões das saídas)">🙈 Ocultar</button></h3>
+                <div id="listaAbast" class="sd-grade"></div>
             </section>
 
             <p class="sd-rodape">Clique em "Em preparação" para marcar como pronta · atualiza sozinho a cada minuto · ✅ Pronta = check de saída feito (no Access: "OK")</p>
@@ -235,7 +237,7 @@
     <div id="toast" class="toast" hidden></div>
 
     <script src="/js/modo.js?v=2612021200"></script>
-    <script src="/js/saidas.js?v=2612031330"></script>
+    <script src="/js/saidas.js?v=2612092000"></script>
     <script src="/js/menu.js?v=2612021500"></script>
 </body>
 </html>
