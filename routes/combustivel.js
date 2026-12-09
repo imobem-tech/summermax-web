@@ -6,6 +6,7 @@
 //   Quant > 0 com PB     -> devolução / estorno (abasteceu menos que o lançado, desistência)
 //   Quant > 0 sem PB (0) -> entrada de combustível (compra; o Access parou de lançar em 2019)
 // Local: pelo plano ATUAL da embarcação, mesma regra das OS (plano terminado em _ctg = CTG; os demais = Graciosa).
+// V.2612092110: exceção por OS na tabela comb_local_ajuste (db/migrations/2026-12-09_comb_local_ajuste.sql).
 // Datas: o Dt_OS guarda a hora local marcada como UTC (padrão do Access).
 // Acesso: menu op.combustivel (config/acessos.js), conferido pelo porteiro da API.
 //
@@ -40,8 +41,11 @@ const r2 = (v) => Math.round(Number(v) * 100) / 100;
 const agoraLocal = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16);   // Brasília (sem horário de verão)
 const tiposComb = async (db) => (await db.query(`SELECT DISTINCT trim("Tipo") AS t FROM public."P_BOAT_7_Combistivel" WHERE COALESCE(trim("Tipo"), '') <> '' ORDER BY 1`)).rows.map((x) => x.t);
 const LOC = (c) => `to_char(${c} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI')`;
+// V.2612092110: comb_local_ajuste (por OS) tem prioridade sobre o plano — abastecimento feito no outro local
 const LOCAL = `CASE WHEN COALESCE(m."Cod_Emb_PB", 0) = 0 THEN 'ENTRADA'
+                    WHEN aj.local IS NOT NULL THEN aj.local
                     WHEN lower(right(COALESCE(e."Plano_Contrato", ''), 3)) = 'ctg' THEN 'CTG' ELSE 'GRACIOSA' END`;
+const JOIN_AJUSTE = `LEFT JOIN public.comb_local_ajuste aj ON aj.num_os = m."Num_OS"`;
 
 // GET /api/combustivel?de=AAAA-MM-DD&ate=AAAA-MM-DD
 router.get('/', async (req, res) => {
@@ -60,6 +64,7 @@ router.get('/', async (req, res) => {
       LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = m."Cod_Emb_PB"
       LEFT JOIN public."Cliente" c ON c."Codigo"::double precision = m."Cod_proprietario"
       LEFT JOIN public."P_BOAT_9_OS" o ON o."Código" = m."Num_OS"
+      ${JOIN_AJUSTE}
       WHERE (m."Dt_OS" AT TIME ZONE 'UTC')::date BETWEEN $1::date AND $2::date
         AND COALESCE(m."Quant", 0) <> 0
       ORDER BY m."Dt_OS" DESC, m."Código" DESC
@@ -101,9 +106,10 @@ async function calcularTanques(db) {
   // abastecimentos (líquidos de devolução) desde a primeira leitura, com o local da embarcação
   const abast = ini ? (await db.query(`
     SELECT to_char(m."Dt_OS" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') AS data, m."Tipo_comb" AS tipo, -m."Quant" AS litros,
-           CASE WHEN lower(right(COALESCE(e."Plano_Contrato", ''), 3)) = 'ctg' THEN 'CTG' ELSE 'GRACIOSA' END AS local
+           ${LOCAL} AS local
     FROM public."P_BOAT_8_Combistivel_Mov" m
     LEFT JOIN public."P_BOAT_1_Embarcacao" e ON e."Num_PB" = m."Cod_Emb_PB"
+    ${JOIN_AJUSTE}
     WHERE (m."Dt_OS" AT TIME ZONE 'UTC') >= $1::timestamp AND COALESCE(m."Cod_Emb_PB", 0) <> 0 AND COALESCE(m."Quant", 0) <> 0`, [ini])).rows : [];
 
   const tanques = [];
