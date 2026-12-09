@@ -1,4 +1,4 @@
-// V.2612080858 — teste de ponta a ponta das rotas /api/empresas
+// V.2612081717 — teste de ponta a ponta das rotas /api/empresas
 // Cria uma empresa de teste, exercita os caminhos e APAGA o que criou.
 import 'dotenv/config';
 import pg from 'pg';
@@ -79,8 +79,22 @@ try {
   ok(nova.d.empresa?.end_uf === 'PR', `UF normalizada em maiuscula: ${nova.d.empresa?.end_uf}`);
   ok(nova.d.empresa?.end_cep === '80010-000', `CEP formatado: ${nova.d.empresa?.end_cep}`);
 
-  const dup = await req('POST', '/api/empresas', { nome: 'ZZ TESTE CLAUDE 2', cnpj: '19.131.243/0001-97' });
-  ok(dup.status === 409, `CNPJ repetido entre ativas recusado -> ${dup.status}: ${dup.d.mensagem}`);
+  // CNPJ repetido com NOME diferente é legítimo: estabelecimentos da mesma
+  // pessoa jurídica (SUMMER MENSALIDADES / SUMMER COMANDAS), cada um com sua
+  // numeração de nota. O que não pode repetir é o nome.
+  const irma = await req('POST', '/api/empresas', { nome: 'ZZ TESTE CLAUDE 2', cnpj: '19.131.243/0001-97' });
+  ok(irma.status === 201, `CNPJ repetido com outro nome aceito -> ${irma.status}: ${irma.d.mensagem}`);
+  const idIrma = irma.d.empresa?.id_empresa;
+
+  const listaIrmas = await req('GET', '/api/empresas');
+  const marcadas = (listaIrmas.d.empresas || []).filter((e) => e.irmas_mesmo_cnpj > 0).map((e) => e.nome);
+  ok(marcadas.includes('ZZ TESTE CLAUDE') && marcadas.includes('ZZ TESTE CLAUDE 2'),
+     `lista marca os dois como mesmo CNPJ: ${marcadas.join(', ')}`);
+
+  const dupNome = await req('POST', '/api/empresas', { nome: 'zz teste claude' });
+  ok(dupNome.status === 409, `nome repetido recusado -> ${dupNome.status}: ${dupNome.d.mensagem}`);
+
+  if (idIrma) await pool.query('DELETE FROM public.mae_empresa WHERE id_empresa = $1', [idIrma]);
 
   const alt = await req('PUT', `/api/empresas/${idTeste}`, { nome_fantasia: 'TESTE FANTASIA', aliquota_iss: 3 });
   ok(alt.status === 200 && alt.d.empresa?.nome_fantasia === 'TESTE FANTASIA', `PUT altera -> ${alt.status}`);
@@ -124,7 +138,12 @@ try {
 } finally {
   console.log('\n--- LIMPEZA ---');
   await pool.query(`UPDATE public."Centros_Custos" SET "id_empresa" = NULL WHERE "id_empresa" = $1`, [idTeste]);
-  const d1 = await pool.query(`DELETE FROM public.mae_empresa WHERE id_empresa = $1 AND nome = 'ZZ TESTE CLAUDE'`, [idTeste]);
+  // Apaga pelo prefixo, não só pelo id: um teste que falhe no meio pode ter
+  // deixado a segunda empresa ("ZZ TESTE CLAUDE 2") para trás — e isto roda
+  // contra o banco de PRODUÇÃO, onde lixo não pode ficar.
+  await pool.query(`UPDATE public."Centros_Custos" SET "id_empresa" = NULL
+                     WHERE "id_empresa" IN (SELECT id_empresa FROM public.mae_empresa WHERE nome LIKE 'ZZ TESTE%')`);
+  const d1 = await pool.query(`DELETE FROM public.mae_empresa WHERE nome LIKE 'ZZ TESTE%'`);
   console.log('  empresa de teste removida: ' + d1.rowCount);
   const d2 = await pool.query(`DELETE FROM public.mae_config WHERE chave = 'zz.teste_claude'`);
   console.log('  configuracao de teste removida: ' + d2.rowCount);

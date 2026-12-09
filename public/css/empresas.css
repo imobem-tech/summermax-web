@@ -1,5 +1,5 @@
 /* ============================================================
-   EMPRESAS (parametrização fiscal) — V.2612080858
+   EMPRESAS (parametrização fiscal) — V.2612081717
    Reaproveita .btn, .campo, .abas, .tabela, .modal-* de produtos.css.
    Aqui fica só o que é próprio da tela.
    ============================================================ */
@@ -23,6 +23,11 @@
 .emp-tag-nao   { background: #F1F1F1; color: #777; }
 .emp-tag-teste { background: #FFF6E5; color: #6B4A00; }
 .emp-tag-falta { background: #FDE2E2; color: #8A1F1F; }
+/* mesmo CNPJ em mais de um cadastro: estabelecimento, não duplicata */
+.emp-tag-irma  { background: #E8F0FE; color: #1A4D8F; }
+
+/* texto de apoio sob um campo do formulário */
+.emp-ajuda { display: block; margin-top: 4px; font-size: 11px; line-height: 1.45; color: #666; }
 
 .emp-cnpj { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .emp-falso { color: #B00; font-weight: 600; }
@@ -78,4 +83,4 @@
 /* ---------- avisos da tela ---------- */
 #empAviso:empty { display: none; }
 
-/* V.2612080858 */
+/* V.2612081717 */

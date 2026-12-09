@@ -1,5 +1,5 @@
 // ============================================================
-// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612031640
+// GERAR CONTAS DO CLIENTE (parcelas em Contas_Receber) — V.2612081709
 // Modal aberto pela aba "Contas a Receber" da ficha do cliente.
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
@@ -15,6 +15,11 @@
     let tempo = null;           // debounce
     let gravando = false;
 
+    // Quando vem do botão Reparcelar do modal de Resumo, o mesmo formulário
+    // trabalha em MODO REPARCELAMENTO: além de gerar as parcelas, a gravação
+    // baixa as antigas. Fora desse modo isto fica null e nada muda.
+    let reparcelamento = null;  // { codigosBaixar, bloco, asaas, descricaoSugerida }
+
     const $ = (id) => document.getElementById(id);
     const token = () => localStorage.getItem('token');
     // clienteAtual é declarado com let em clientes.js: existe no escopo global, mas não em window
@@ -27,12 +32,87 @@
         const cli = clienteSelecionado();
         if (!cli) { alert('Selecione um cliente primeiro.'); return; }
 
+        reparcelamento = null;
         $('gcClienteNome').textContent = `${cli.Codigo} — ${cli.Cliente_Nome || ''}`;
         $('gcModal').classList.add('show');
 
         if (!opcoes) await carregarOpcoes();
         limpar();
+        aplicarModo();
         $('gcDescricao').focus();
+    }
+
+    // ---------- modo reparcelamento
+
+    /**
+     * Abre o MESMO formulário já preenchido com o que o simulador decidiu.
+     * `dados` vem de POST /api/contas/reparcelar/dados e traz o bloco que será
+     * baixado; `plano` traz quantidade e valor de cada parcela nova.
+     * Nada é gravado aqui: o formulário ainda pode ser fechado sem efeito.
+     */
+    async function abrirReparcelamento({ dados, plano, observacao }) {
+        const cli = clienteSelecionado();
+        if (!cli) { alert('Selecione um cliente primeiro.'); return; }
+
+        $('gcClienteNome').textContent = `${cli.Codigo} — ${cli.Cliente_Nome || ''}`;
+        $('gcModal').classList.add('show');
+        if (!opcoes) await carregarOpcoes();
+
+        reparcelamento = null;     // limpar() não pode ver o modo ainda
+        limpar();
+        reparcelamento = {
+            codigosBaixar: dados.parcelas.map(p => p.codigo),
+            bloco: dados.bloco,
+            asaas: dados.asaas,
+        };
+
+        // o que o simulador já decidiu
+        $('gcDescricao').value = dados.descricaoSugerida || '';
+        modoValor = 'parcela';                       // valor da parcela manda: todas iguais
+        $('gcValorBase').value = moeda(plano.valor);
+        $('gcValorTotal').value = '';
+        $('gcQtd').value = plano.n;
+        $('gcPercentual').value = '0';               // reparcelamento não nasce reajustado
+        if (observacao) $('gcObservacao').value = observacao;
+
+        // empresa: só quando todas as parcelas baixadas vêm da mesma
+        if (dados.empresaUnica !== null && dados.empresaUnica !== undefined) {
+            $('gcEmpresa').value = String(dados.empresaUnica);
+        }
+
+        marcarModo();
+        aoMudarEmpresa();
+        aplicarEstadoReajuste();
+        aplicarModo();
+
+        // data da 1ª parcela fica em branco, de propósito: é a decisão que falta
+        $('gcDataPrimeira').focus();
+        agendarPrevia();
+    }
+
+    // Faixa no topo do modal dizendo o que a gravação vai fazer além de gerar
+    function aplicarModo() {
+        const faixa = $('gcModo');
+        const rep = !!reparcelamento;
+        if (faixa) {
+            faixa.style.display = rep ? '' : 'none';
+            if (rep) {
+                const b = reparcelamento.bloco;
+                const cobr = reparcelamento.asaas?.comCobranca || 0;
+                faixa.innerHTML = `
+                    🔁 <strong>Reparcelamento</strong> — ao confirmar, além de gerar as parcelas novas,
+                    serão <strong>baixadas ${b.qtd} parcela(s)</strong>
+                    (principal R$ ${moeda(b.principal)} + encargos R$ ${moeda(b.encargos)} =
+                    <strong>R$ ${moeda(b.corrigido)}</strong>)${cobr > 0
+                        ? ` · <span class="gc-modo-aviso">${cobr} cobrança(s) no Asaas será(ão) cancelada(s)</span>`
+                        : ''}`;
+            }
+        }
+        const btn = $('gcBtnGravar');
+        if (btn) btn.textContent = rep ? '🔁 Confirmar reparcelamento' : '✅ Confirmar gravação';
+
+        const modal = $('gcModal');
+        if (modal) modal.classList.toggle('gc-reparcelando', rep);
     }
 
     // Há algo digitado que se perderia ao fechar?
@@ -48,8 +128,13 @@
     // E, com o formulário preenchido, ainda pergunta antes de descartar.
     function fechar(forcar = false) {
         if (gravando) return;
-        if (!forcar && temDados() && !confirm('Fechar sem gerar as parcelas? O que você preencheu será perdido.')) return;
+        const aviso = reparcelamento
+            ? 'Fechar sem reparcelar? Nada foi gravado: as parcelas antigas continuam em aberto.'
+            : 'Fechar sem gerar as parcelas? O que você preencheu será perdido.';
+        if (!forcar && temDados() && !confirm(aviso)) return;
         $('gcModal').classList.remove('show');
+        reparcelamento = null;
+        aplicarModo();
     }
 
     async function carregarOpcoes() {
@@ -136,6 +221,9 @@
     function corpo() {
         const emp = $('gcEmpresa');
         return {
+            // no modo reparcelamento isto vai junto: são as parcelas que a
+            // gravação baixa na MESMA transação em que cria as novas
+            ...(reparcelamento ? { codigosBaixar: reparcelamento.codigosBaixar } : {}),
             codigoCliente: clienteSelecionado()?.Codigo,
             empresa: emp.value === '' ? null : Number(emp.value),
             descricao: $('gcDescricao').value,
@@ -345,6 +433,36 @@
 
     // ---------- gravação
 
+    // Última porta de saída: mostra o estrago antes de fazer.
+    // Até aqui nada foi gravado; depois do OK, não há desfazer.
+    function confirmarReparcelamento() {
+        const b = reparcelamento.bloco;
+        const cobr = reparcelamento.asaas?.comCobranca || 0;
+        const linhas = [
+            'Confirmar o reparcelamento?',
+            '',
+            `VAI BAIXAR  ${b.qtd} parcela(s) — R$ ${moeda(b.principal)} de principal`,
+            `            + encargos R$ ${moeda(b.encargos)} = R$ ${moeda(b.corrigido)}`,
+        ];
+        if (cobr > 0) {
+            linhas.push(`            ${cobr} cobrança(s) ativa(s) no Asaas será(ão) CANCELADA(S)`);
+        }
+        linhas.push(
+            '',
+            `VAI CRIAR   ${previa.parcelas.length} parcela(s) de R$ ${moeda(previa.base)} — total R$ ${moeda(previa.total)}`,
+            `            1º vencimento ${previa.parcelas[0].vencimentoBR}`,
+            `            ${$('gcDescricao').value.trim()}`,
+        );
+        const dif = Math.round((b.corrigido - previa.total) * 100) / 100;
+        if (dif !== 0) {
+            linhas.push('', dif > 0
+                ? `DESCONTO    R$ ${moeda(dif)}`
+                : `ACRÉSCIMO   R$ ${moeda(-dif)}`);
+        }
+        linhas.push('', 'Isto não tem desfazer.');
+        return confirm(linhas.join('\n'));
+    }
+
     async function gravar(confirmarDuplicado = false) {
         if (gravando) return;
         if (!previa || assinaturaPrevia !== JSON.stringify(corpo())) {
@@ -352,12 +470,14 @@
             await calcularPrevia(false);
             return;
         }
+        if (reparcelamento && !confirmarDuplicado && !confirmarReparcelamento()) return;
+
         gravando = true;
         $('gcBtnGravar').disabled = true;
         $('gcBtnGravar').textContent = 'Gravando...';
 
         try {
-            const r = await fetch(`${API}/gerar`, {
+            const r = await fetch(`${API}${reparcelamento ? '/reparcelar' : '/gerar'}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
                 body: JSON.stringify({ ...corpo(), confirmarDuplicado }),
@@ -371,7 +491,29 @@
             }
             if (!d.sucesso) { alert(d.mensagem || 'Não foi possível gerar as parcelas.'); return; }
 
-            alert(`✅ ${d.qtdParcelas} parcela(s) gerada(s).\n\nLote ${d.lote} (códigos ${d.codigoInicial} a ${d.codigoFinal})\nTotal R$ ${moeda(d.total)}`);
+            if (reparcelamento) {
+                const partes = [
+                    `✅ ${d.qtdParcelas} parcela(s) gerada(s) e ${d.baixadas.length} baixada(s).`,
+                    '',
+                    `Lote ${d.lote} (códigos ${d.codigoInicial} a ${d.codigoFinal})`,
+                    `Total R$ ${moeda(d.total)}`,
+                ];
+                if (d.asaas.canceladas) partes.push(`${d.asaas.canceladas} cobrança(s) cancelada(s) no Asaas.`);
+                if (d.asaas.pendentes.length) {
+                    // o banco está correto; o risco é o cliente pagar boleto que não vale mais
+                    partes.push(
+                        '',
+                        `⚠️ ${d.asaas.pendentes.length} cobrança(s) NÃO foram canceladas no Asaas:`,
+                        ...d.asaas.pendentes.slice(0, 8).map(p => `   • conta ${p.codigo}: ${p.motivo}`),
+                        '',
+                        'Cancele essas cobranças no Asaas manualmente. O ADM já foi avisado.'
+                    );
+                }
+                alert(partes.join('\n'));
+            } else {
+                alert(`✅ ${d.qtdParcelas} parcela(s) gerada(s).\n\nLote ${d.lote} (códigos ${d.codigoInicial} a ${d.codigoFinal})\nTotal R$ ${moeda(d.total)}`);
+            }
+
             gravando = false;     // libera o fechamento (o finally refaz isso logo adiante)
             fechar(true);         // já gravou: fecha direto, sem perguntar
 
@@ -387,7 +529,7 @@
         } finally {
             gravando = false;
             $('gcBtnGravar').disabled = false;
-            $('gcBtnGravar').textContent = '✅ Confirmar gravação';
+            $('gcBtnGravar').textContent = reparcelamento ? '🔁 Confirmar reparcelamento' : '✅ Confirmar gravação';
         }
     }
 
@@ -452,6 +594,10 @@
             if (ev.key === 'Escape' && $('gcModal').classList.contains('show')) fechar();
         });
     });
+
+    // Única porta de entrada do modal vinda de fora (o botão Reparcelar, em
+    // clientes.js). O resto do módulo continua fechado.
+    window.abrirGerarContasReparcelamento = abrirReparcelamento;
 })();
 
-// V.2612031640
+// V.2612081709

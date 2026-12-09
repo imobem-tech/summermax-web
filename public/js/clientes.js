@@ -1,5 +1,5 @@
 // ============================================================
-// CLIENTES.JS - V.2612080915
+// CLIENTES.JS - V.2612081950
 // JavaScript da tela de clientes
 // ============================================================
 
@@ -12,9 +12,29 @@ let timeoutBusca = null;
 let contasExibidas = [];
 let filtroContasAtual = { dataDe: '', dataAte: '', status: '' };
 
+// SELEÇÃO: cada linha da tabela tem caixa de marcação. Ao filtrar, TODAS
+// nascem marcadas; o operador desmarca o que não quer. O Resumo, a simulação
+// e o reparcelamento trabalham só sobre o que está marcado — e é a mesma
+// seleção que vai servir para a baixa em lote.
+let contasSelecionadas = new Set();   // códigos (número) marcados
+
 // Regra de encargos (a mesma da coluna "Atual" da tabela)
 const RC_MULTA = 0.02;      // 2% de multa sobre o valor
 const RC_JUROS_DIA = 0.0015; // 0,15% de juros de mora por dia de atraso
+
+// PAGA x BAIXADA: a baixa administrativa usa os MESMOS campos do pagamento
+// (Data_Pagamento preenchida), mas com o campo Total zerado, nulo ou com
+// centavos simbólicos. Não existe coluna que marque a baixa, então o valor
+// de Total é o único critério: acima de R$ 1,00 houve dinheiro de verdade.
+// Até R$ 1,00 (inclusive), nulo ou zero, a parcela foi BAIXADA e o Total
+// dela não soma como pagamento.
+const RC_MIN_PAGO = 1;
+function rcFoiPaga(conta) {
+    return !!conta.data_pagamento && rcNum(conta.pago) > RC_MIN_PAGO;
+}
+function rcFoiBaixada(conta) {
+    return !!conta.data_pagamento && rcNum(conta.pago) <= RC_MIN_PAGO;
+}
 
 // ============================================================
 // INICIALIZAÇÃO
@@ -436,6 +456,9 @@ function mostrarContas(contas) {
 
     // Guarda o que foi listado para o modal de Resumo
     contasExibidas = Array.isArray(contas) ? contas : [];
+
+    // Toda consulta nova nasce com tudo marcado
+    contasSelecionadas = new Set(contasExibidas.map(c => Number(c.Codigo)));
     atualizarBotaoResumo();
 
     if (!contas || contas.length === 0) {
@@ -444,10 +467,21 @@ function mostrarContas(contas) {
     }
 
     let html = `
+        <div class="sel-barra">
+            <span class="sel-contador" id="selContador"></span>
+            <div class="sel-acoes">
+                <button type="button" class="btn-sel" onclick="marcarTodasContas(true)">☑ Marcar todas</button>
+                <button type="button" class="btn-sel" onclick="marcarTodasContas(false)">☐ Desmarcar todas</button>
+            </div>
+        </div>
         <div class="tabela-contas-container">
             <table class="tabela-contas">
                 <thead>
                     <tr>
+                        <th class="col-sel">
+                            <input type="checkbox" id="chkTodasContas" title="Marcar ou desmarcar todas"
+                                   onchange="marcarTodasContas(this.checked)">
+                        </th>
                         <th>Conta</th>
                         <th>Descrição</th>
                         <th>Vencimento</th>
@@ -478,8 +512,13 @@ function mostrarContas(contas) {
             ? `R$ ${formatarValor(conta.pago)}`
             : '-';
 
+        const cod = Number(conta.Codigo);
         html += `
-            <tr>
+            <tr class="linha-conta" data-conta="${cod}">
+                <td class="col-sel">
+                    <input type="checkbox" class="chk-conta" value="${cod}" checked
+                           onchange="alternarContaSelecionada(${cod}, this.checked)">
+                </td>
                 <td>${conta.Codigo}</td>
                 <td>${conta.descricao || '-'}</td>
                 <td>${formatarData(conta.data_vencimento)}</td>
@@ -500,19 +539,85 @@ function mostrarContas(contas) {
     `;
 
     container.innerHTML = html;
+    atualizarContadorSelecao();
+}
+
+// ============================================================
+// SELEÇÃO DE PARCELAS NA TABELA — V.2612081950
+// Tudo o que totaliza (Resumo, simulação, reparcelamento) usa rcContasMarcadas().
+// ============================================================
+
+// As parcelas marcadas, na ordem em que estão na tela
+function rcContasMarcadas() {
+    if (!Array.isArray(contasExibidas)) return [];
+    return contasExibidas.filter(c => contasSelecionadas.has(Number(c.Codigo)));
+}
+
+function alternarContaSelecionada(codigo, marcado) {
+    const cod = Number(codigo);
+    if (marcado) contasSelecionadas.add(cod);
+    else contasSelecionadas.delete(cod);
+    atualizarContadorSelecao();
+}
+
+function marcarTodasContas(marcado) {
+    contasSelecionadas = marcado
+        ? new Set(contasExibidas.map(c => Number(c.Codigo)))
+        : new Set();
+    document.querySelectorAll('.chk-conta').forEach(chk => { chk.checked = marcado; });
+    atualizarContadorSelecao();
+}
+
+// Contador, estado da caixa-mestra e linhas apagadas
+function atualizarContadorSelecao() {
+    const total = contasExibidas.length;
+    const marcadas = rcContasMarcadas().length;
+
+    const contador = document.getElementById('selContador');
+    if (contador) {
+        contador.textContent = marcadas === total
+            ? `${total} parcela(s) — todas marcadas`
+            : `${marcadas} de ${total} parcela(s) marcada(s)`;
+        contador.classList.toggle('sel-parcial', marcadas !== total);
+    }
+
+    // caixa-mestra: marcada / vazia / traço quando é seleção parcial
+    const mestre = document.getElementById('chkTodasContas');
+    if (mestre) {
+        mestre.checked = marcadas > 0 && marcadas === total;
+        mestre.indeterminate = marcadas > 0 && marcadas < total;
+    }
+
+    // linha desmarcada fica apagada, para a seleção ser visível de relance
+    document.querySelectorAll('.linha-conta').forEach(tr => {
+        const cod = Number(tr.dataset.conta);
+        tr.classList.toggle('linha-fora', !contasSelecionadas.has(cod));
+    });
+
+    atualizarBotaoResumo();
 }
 
 // ============================================================
 // RESUMO / TOTALIZADORES DA CONSULTA DE CONTAS A RECEBER
-// V.2612080915
+// V.2612081135
 // Soma exatamente as parcelas listadas na consulta atual.
 // ============================================================
 
-// Número seguro (aceita null, '', '1.234,56' e 1234.56)
+// Número seguro.
+// ATENÇÃO: o PostgreSQL devolve NUMERIC como TEXTO com ponto decimal ("269.24").
+// Só tratar como formato brasileiro (1.234,56) quando houver vírgula — apagar
+// o ponto de "269.24" multiplicaria o valor por 100.
 function rcNum(v) {
     if (v === null || v === undefined || v === '') return 0;
     if (typeof v === 'number') return isNaN(v) ? 0 : v;
-    const n = parseFloat(String(v).replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
+
+    let s = String(v).trim().replace(/\s/g, '').replace(/R\$/i, '');
+    if (s.includes(',')) {
+        // formato brasileiro: ponto separa milhar, virgula e o decimal
+        s = s.replace(/\./g, '').replace(',', '.');
+    }
+    // sem virgula: ja vem com ponto decimal (banco ou JS)
+    const n = parseFloat(s);
     return isNaN(n) ? 0 : n;
 }
 
@@ -553,18 +658,25 @@ function rcEncargosConta(conta) {
     };
 }
 
-// Habilita o botão de Resumo só quando há consulta na tela
+// Habilita o botão de Resumo só quando há pelo menos uma parcela MARCADA
 function atualizarBotaoResumo() {
     const btn = document.getElementById('btnResumoContas');
-    if (btn) btn.disabled = !contasExibidas || contasExibidas.length === 0;
+    if (!btn) return;
+    const marcadas = rcContasMarcadas().length;
+    btn.disabled = marcadas === 0;
+    btn.title = marcadas === 0
+        ? 'Marque ao menos uma parcela para ver o resumo'
+        : `Totalizadores de ${marcadas} parcela(s) marcada(s)`;
 }
 
 // Núcleo do cálculo — devolve todos os totalizadores
 function calcularResumoContas(contas) {
     const r = {
         qtdTotal: 0,
-        // recebidas
+        // recebidas de verdade (Total > R$ 1,00)
         totalRecebido: 0, qtdRecebidas: 0, valorOriginalRecebido: 0,
+        // baixadas (quitadas sem dinheiro)
+        qtdBaixadas: 0, valorBaixado: 0,
         // em aberto
         totalAberto: 0, qtdAbertas: 0, totalAbertoCorrigido: 0, multa: 0, juros: 0,
         // vencidas
@@ -579,11 +691,19 @@ function calcularResumoContas(contas) {
         r.qtdTotal++;
         const valor = rcNum(conta.valor);
 
-        if (conta.data_pagamento) {
-            // RECEBIDA: o que entrou está no campo [Total]
+        if (rcFoiPaga(conta)) {
+            // PAGA de verdade: o dinheiro que entrou está no campo [Total]
             r.qtdRecebidas++;
             r.totalRecebido += rcNum(conta.pago);
             r.valorOriginalRecebido += valor;
+            return;
+        }
+
+        if (rcFoiBaixada(conta)) {
+            // BAIXADA: quitada sem dinheiro (repactuação, perdão, acerto).
+            // O [Total] simbólico dela NÃO soma como pagamento.
+            r.qtdBaixadas++;
+            r.valorBaixado += valor;
             return;
         }
 
@@ -640,7 +760,8 @@ function rcDataBR(d) {
 const RC_STATUS_TEXTO = {
     vencidas: 'Vencidas (em aberto, vencimento anterior a hoje)',
     abertas: 'Abertas (sem pagamento)',
-    quitadas: 'Quitadas (com pagamento)',
+    quitadas: 'Quitadas (com pagamento, inclui as canceladas)',
+    canceladas: 'Canceladas (quitadas sem entrada de dinheiro)',
     todas: 'Todas'
 };
 
@@ -650,7 +771,14 @@ function abrirModalResumo() {
         return;
     }
 
-    const r = calcularResumoContas(contasExibidas);
+    // Só o que está MARCADO entra na conta
+    const marcadas = rcContasMarcadas();
+    if (marcadas.length === 0) {
+        alert('Nenhuma parcela marcada. Marque ao menos uma para ver o resumo.');
+        return;
+    }
+
+    const r = calcularResumoContas(marcadas);
     const set = (id, txt) => {
         const el = document.getElementById(id);
         if (el) el.textContent = txt;
@@ -664,17 +792,28 @@ function abrirModalResumo() {
     const ate = filtroContasAtual.dataAte ? formatarData(filtroContasAtual.dataAte) : 'sem data final';
     set('rcPeriodo', `${de} até ${ate}`);
     set('rcStatus', RC_STATUS_TEXTO[filtroContasAtual.status] || filtroContasAtual.status || '-');
-    set('rcQtdTotal', String(r.qtdTotal));
+    // deixa explícito quando o operador desmarcou alguma coisa
+    set('rcQtdTotal', marcadas.length === contasExibidas.length
+        ? String(r.qtdTotal)
+        : `${r.qtdTotal} (de ${contasExibidas.length} na consulta)`);
 
-    // Recebido
+    // Recebido (só o que teve dinheiro: Total > R$ 1,00)
     set('rcTotalRecebido', rcMoeda(r.totalRecebido));
     set('rcQtdRecebidas', String(r.qtdRecebidas));
     set('rcNotaRecebidas', r.qtdRecebidas > 0
         ? `ticket médio ${rcMoeda(r.totalRecebido / r.qtdRecebidas)}`
-        : 'nenhuma parcela quitada na consulta');
+        : 'nenhuma parcela paga na consulta');
     set('rcValorOriginalRecebido', rcMoeda(r.valorOriginalRecebido));
     const sinal = r.diferencaRecebida >= 0 ? '+' : '−';
     set('rcDiferencaRecebida', `${sinal} ${rcMoeda(Math.abs(r.diferencaRecebida))}`);
+
+    // Baixadas (quitadas sem dinheiro)
+    set('rcQtdBaixadas', String(r.qtdBaixadas));
+    set('rcValorBaixado', rcMoeda(r.valorBaixado));
+    const quitadas = r.qtdRecebidas + r.qtdBaixadas;
+    set('rcNotaBaixadas', quitadas > 0
+        ? `${Math.round(r.qtdBaixadas / quitadas * 100)}% das quitadas saíram sem entrar dinheiro`
+        : 'nenhuma parcela quitada na consulta');
 
     // Em aberto
     set('rcTotalAberto', rcMoeda(r.totalAberto));
@@ -697,6 +836,9 @@ function abrirModalResumo() {
 
     set('rcDataCalculo', rcHoje().toLocaleDateString('pt-BR'));
 
+    // bloco de simulação de reparcelamento, sobre o que está em aberto E marcado
+    rpIniciar(r, marcadas);
+
     document.getElementById('modalResumoContas').classList.add('show');
 }
 
@@ -704,9 +846,432 @@ function fecharModalResumo() {
     document.getElementById('modalResumoContas').classList.remove('show');
 }
 
+// ============================================================
+// SIMULAÇÃO DE REPARCELAMENTO DO QUE ESTÁ EM ABERTO
+// V.2612081950
+// O desconto incide SOBRE OS ENCARGOS; o principal não muda.
+// Total a reparcelar = principal + (encargos − desconto),
+// que é o mesmo que "Em aberto corrigido" − desconto, porque o
+// corrigido já contém os encargos (somá-los de novo contaria em dobro).
+// ============================================================
+
+let rpResumo = null;              // resumo da consulta aberta no modal
+let rpContasAbertas = [];         // as parcelas em aberto MARCADAS: as que serão baixadas
+let rpUltimoCampo = 'qtd';        // qual dos dois o usuário digitou por último
+let rpAtualizando = false;        // trava contra recursão entre os campos
+
+function rpEl(id) { return document.getElementById(id); }
+
+// Percentual de desconto digitado, limitado a 0..100
+function rpPercentualDesconto() {
+    const p = rcNum(rpEl('rpDesconto').value);
+    if (!isFinite(p) || p < 0) return 0;
+    return p > 100 ? 100 : p;
+}
+
+function rpEncargos()  { return rpResumo ? rpResumo.encargos : 0; }
+function rpPrincipal() { return rpResumo ? rpResumo.totalAberto : 0; }
+function rpValorDesconto() { return rpEncargos() * rpPercentualDesconto() / 100; }
+
+// O que sobra para reparcelar, já com o desconto aplicado
+function rpTotalReparcelar() {
+    const t = rpPrincipal() + rpEncargos() - rpValorDesconto();
+    return t > 0 ? t : 0;
+}
+
+// Teto de parcelas aceito pelo servidor (LIMITES.parcelas em shared/contas-parcelas.js)
+const RP_MAX_PARCELAS = 360;
+
+// Divide o total em N parcelas TODAS IGUAIS, trabalhando em CENTAVOS.
+// Sem compensação de arredondamento (decidido com o Diniz em 08/12/2026):
+// a última NÃO absorve a sobra, de modo que isto é exatamente o que a
+// gravação faz — o gerador recebe o valor da parcela e multiplica por N.
+// Por isso o total efetivo pode diferir do alvo em alguns centavos, e essa
+// diferença é mostrada na conferência em vez de ser escondida.
+function rpPlanoParcelas(total, n) {
+    const totalCent = Math.round(total * 100);
+    if (n < 1 || n > RP_MAX_PARCELAS || totalCent <= 0) return null;
+
+    const valorCent = Math.round(totalCent / n);   // half-up, igual ao servidor
+    if (valorCent <= 0) return null;
+
+    return montarPlano(n, valorCent / 100, total);
+}
+
+// Plano com parcelas iguais a partir do valor e da quantidade
+function montarPlano(n, valor, totalAlvo) {
+    const efetivo = Math.round(valor * 100) * n / 100;
+    return {
+        n: n,
+        valor: valor,
+        total: efetivo,                                  // o que realmente vai ser gerado
+        alvo: totalAlvo,
+        diferenca: Math.round((efetivo - totalAlvo) * 100) / 100
+    };
+}
+
+// Quantas parcelas de um valor dado cabem no total
+function rpQtdPorValor(total, valorParcela) {
+    const totalCent = Math.round(total * 100);
+    const valorCent = Math.round(valorParcela * 100);
+    if (totalCent <= 0 || valorCent <= 0) return 0;
+    const n = Math.ceil(totalCent / valorCent);
+    return n > RP_MAX_PARCELAS ? RP_MAX_PARCELAS : n;
+}
+
+// Recalcula tudo. origem: 'desconto' | 'qtd' | 'valor'
+function rpRecalcular(origem) {
+    if (rpAtualizando || !rpResumo) return;
+    rpAtualizando = true;
+
+    try {
+        const encargos = rpEncargos();
+        const desconto = rpValorDesconto();
+        const total = rpTotalReparcelar();
+
+        // 1. desconto
+        rpEl('rpDescontoNota').textContent =
+            `encargos ${rcMoeda(encargos)} − desconto ${rcMoeda(desconto)} = ${rcMoeda(encargos - desconto)}`;
+
+        // 2. total a reparcelar
+        rpEl('rpTotal').value = formatarValor(total);
+        rpEl('rpTotalNota').textContent =
+            `principal ${rcMoeda(rpPrincipal())} + encargos com desconto ${rcMoeda(encargos - desconto)}`;
+
+        // 3 e 4. parcelas <-> valor da parcela
+        if (origem === 'valor') rpUltimoCampo = 'valor';
+        if (origem === 'qtd') rpUltimoCampo = 'qtd';
+
+        let plano = null;
+
+        if (rpUltimoCampo === 'valor') {
+            const valorDigitado = rcNum(rpEl('rpValorParcela').value);
+            const n = rpQtdPorValor(total, valorDigitado);
+            if (n > 0) {
+                rpEl('rpQtd').value = n;
+                // mantém exatamente o valor digitado: todas as parcelas iguais a ele
+                plano = montarPlano(n, valorDigitado, total);
+            }
+        } else {
+            const n = parseInt(rpEl('rpQtd').value, 10);
+            plano = rpPlanoParcelas(total, n);
+            if (plano) rpEl('rpValorParcela').value = formatarValor(plano.valor);
+        }
+
+        rpDesenharPlano(plano);
+    } finally {
+        rpAtualizando = false;
+    }
+}
+
+function rpDesenharPlano(plano) {
+    const caixa = rpEl('rpPlano');
+    const btn = rpEl('btnReparcelar');
+
+    if (!plano || plano.n < 1 || plano.total <= 0) {
+        caixa.innerHTML = '<p class="rp-plano-vazio">Informe o número de parcelas ou o valor de cada uma.</p>';
+        rpEl('rpQtdNota').innerHTML = '&nbsp;';
+        if (btn) btn.disabled = true;
+        return;
+    }
+
+    if (btn) btn.disabled = false;
+
+    rpEl('rpQtdNota').textContent = 'todas as parcelas iguais';
+
+    // a diferença de centavos contra o total a reparcelar aparece, não é compensada
+    const dif = plano.diferenca || 0;
+    const notaDif = dif === 0
+        ? ''
+        : ` · <span class="rp-dif">${dif > 0 ? '+' : '−'} ${rcMoeda(Math.abs(dif))} ${dif > 0 ? 'acima' : 'abaixo'} do total a reparcelar</span>`;
+
+    caixa.innerHTML = `
+        <div class="rp-plano-linha"><strong>${plano.n} × ${rcMoeda(plano.valor)}</strong></div>
+        <div class="rp-plano-conferencia">
+            soma das parcelas: <strong>${rcMoeda(plano.total)}</strong>${notaDif} ·
+            desconto concedido: <strong>${rcMoeda(rpValorDesconto())}</strong>
+            (${formatarValor(rpPercentualDesconto())}% dos encargos) ·
+            parcelas em aberto marcadas: <strong>${rpResumo.qtdAbertas}</strong>
+        </div>
+    `;
+}
+
+// Prepara o bloco toda vez que o modal abre.
+// `marcadas` são as parcelas que entraram na conta; guardamos as EM ABERTO
+// porque são exatamente as que o reparcelamento vai baixar.
+function rpIniciar(resumo, marcadas) {
+    rpResumo = resumo;
+    rpUltimoCampo = 'qtd';
+    rpContasAbertas = (marcadas || []).filter(c => !c.data_pagamento);
+
+    const temAberto = resumo && resumo.qtdAbertas > 0 && resumo.totalAbertoCorrigido > 0;
+    rpEl('rpCampos').style.display = temAberto ? '' : 'none';
+    rpEl('rpVazio').style.display = temAberto ? 'none' : '';
+    rpEl('rpPlano').style.display = temAberto ? '' : 'none';
+    if (!temAberto) return;
+
+    rpEl('rpDesconto').value = '0';
+    rpEl('rpQtd').value = '1';
+    rpRecalcular('qtd');
+}
+
+// Botão Reparcelar — NÃO grava nada: leva o que foi simulado para o formulário
+// "Gerar contas", já preenchido. A gravação só acontece lá, no Confirmar.
+async function rpReparcelar() {
+    const n = parseInt(rpEl('rpQtd').value, 10);
+    const total = rpTotalReparcelar();
+    const plano = rpUltimoCampo === 'valor'
+        ? montarPlano(n, rcNum(rpEl('rpValorParcela').value), total)
+        : rpPlanoParcelas(total, n);
+
+    if (!plano || !plano.n) {
+        alert('Informe o número de parcelas ou o valor de cada uma.');
+        return;
+    }
+    if (!rpContasAbertas.length) {
+        alert('Nenhuma parcela em aberto marcada. Marque na tabela as parcelas que serão substituídas.');
+        return;
+    }
+    if (typeof window.abrirGerarContasReparcelamento !== 'function') {
+        alert('O formulário de geração de contas não está disponível nesta tela.');
+        return;
+    }
+
+    const btn = rpEl('btnReparcelar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
+
+    try {
+        // Empresa, centro de custo e cobrança no Asaas só são buscados AGORA,
+        // para não pesar cada consulta simples da aba.
+        const resposta = await fetch('/api/contas/reparcelar/dados', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual ? clienteAtual.Codigo : null,
+                codigos: rpContasAbertas.map(c => Number(c.Codigo))
+            })
+        });
+        const dados = await resposta.json();
+        if (!dados.sucesso) {
+            alert(dados.mensagem || 'Não foi possível carregar os dados das parcelas.');
+            return;
+        }
+
+        // o desconto combinado fica registrado na observação das duas pontas
+        const observacao = [
+            `Reparcelamento de ${dados.bloco.qtd} parcela(s).`,
+            `Principal ${rcMoeda(dados.bloco.principal)} + encargos ${rcMoeda(dados.bloco.encargos)} = ${rcMoeda(dados.bloco.corrigido)}.`,
+            rpPercentualDesconto() > 0
+                ? `Desconto de ${formatarValor(rpPercentualDesconto())}% sobre os encargos (${rcMoeda(rpValorDesconto())}).`
+                : 'Sem desconto nos encargos.'
+        ].join(' ');
+
+        fecharModalResumo();
+        await window.abrirGerarContasReparcelamento({ dados, plano, observacao });
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao preparar o reparcelamento.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔁 Reparcelar'; }
+    }
+}
+
+// ============================================================
+// CANCELAR EM GRUPO (baixa em lote) — V.2612081950
+//
+// Não gera parcela nenhuma: baixa as marcadas que estão EM ABERTO.
+// O que já está quitado entre as marcadas fica intacto — em especial o
+// Total de quem pagou de verdade. Decidido com o Diniz em 08/12/2026.
+// ============================================================
+
+let blDados = null;   // prévia devolvida pelo servidor
+
+function blEl(id) { return document.getElementById(id); }
+
+async function blAbrir() {
+    const marcadas = rcContasMarcadas();
+    if (!marcadas.length) {
+        alert('Nenhuma parcela marcada. Marque na tabela o que você quer cancelar.');
+        return;
+    }
+    if (!clienteAtual) {
+        alert('Abra a ficha de um cliente primeiro.');
+        return;
+    }
+
+    const btn = blEl('btnBaixaLote');
+    if (btn) { btn.disabled = true; btn.textContent = 'Carregando...'; }
+
+    try {
+        const resposta = await fetch('/api/contas/cancelar-lote/dados', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual.Codigo,
+                codigos: marcadas.map(c => Number(c.Codigo))
+            })
+        });
+        const d = await resposta.json();
+        if (!d.sucesso) {
+            alert(d.mensagem || 'Não foi possível carregar os dados das parcelas.');
+            return;
+        }
+        if (!d.qtdAbertas) {
+            alert(`Nenhuma das ${d.marcadas} parcela(s) marcadas está em aberto.\n\nA baixa em grupo só atinge parcela em aberto — o que já está quitado não é alterado.`);
+            return;
+        }
+
+        blDados = d;
+        blEl('blResumo').innerHTML = [
+            `<div class="bl-linha bl-forte"><span>Serão canceladas</span><b>${d.qtdAbertas} parcela(s)</b></div>`,
+            `<div class="bl-linha bl-forte"><span>Valor</span><b>${rcMoeda(d.total)}</b></div>`,
+            d.qtdIgnoradas
+                ? `<div class="bl-linha bl-ignorado"><span>Já quitadas, ficam de fora</span><b>${d.qtdIgnoradas} parcela(s)</b></div>`
+                : '',
+            `<div class="bl-linha"><span>Com cobrança no Asaas</span><b>${d.qtdComAsaas}</b></div>`,
+            d.gravacao === false
+                ? '<div class="bl-linha bl-travado"><span>⚠️ Gravação bloqueada neste ambiente</span><b>nada será alterado</b></div>'
+                : ''
+        ].filter(Boolean).join('');
+
+        const nota = blEl('blAsaasNota');
+        if (nota) {
+            nota.textContent = d.qtdComAsaas
+                ? `${d.qtdComAsaas} cobrança(s) serão canceladas no Asaas — isso não tem volta`
+                : 'nenhuma das parcelas tem cobrança no Asaas';
+        }
+        const chk = blEl('blAsaas');
+        if (chk) { chk.disabled = !d.qtdComAsaas; chk.checked = d.qtdComAsaas > 0; }
+
+        blEl('blMotivo').value = '';
+        blEl('modalBaixaLote').classList.add('show');
+        setTimeout(() => blEl('blMotivo').focus(), 50);
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação ao preparar o cancelamento em grupo.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🚫 Cancelar em grupo'; }
+    }
+}
+
+function blFechar() {
+    blEl('modalBaixaLote').classList.remove('show');
+    blDados = null;
+}
+
+async function blConfirmar() {
+    if (!blDados || !clienteAtual) { blFechar(); return; }
+
+    const motivo = blEl('blMotivo').value.trim();
+    if (!motivo) {
+        alert('Informe o motivo do cancelamento. Ele fica gravado na observação de todas as parcelas do grupo.');
+        blEl('blMotivo').focus();
+        return;
+    }
+
+    const cancelarAsaas = blEl('blAsaas').checked && blDados.qtdComAsaas > 0;
+
+    const texto = [
+        '⚠️ CANCELAR EM GRUPO',
+        '',
+        `VAI BAIXAR ${blDados.qtdAbertas} parcela(s), ${rcMoeda(blDados.total)}`,
+        blDados.qtdIgnoradas ? `NÃO MEXE em ${blDados.qtdIgnoradas} parcela(s) já quitada(s)` : null,
+        cancelarAsaas
+            ? `VAI CANCELAR ${blDados.qtdComAsaas} cobrança(s) no Asaas`
+            : 'NÃO mexe no Asaas',
+        '',
+        `Motivo: ${motivo}`,
+        '',
+        'Isto não tem desfazer. Confirma?'
+    ].filter(Boolean).join('\n');
+
+    if (!confirm(texto)) return;
+
+    const btn = blEl('blConfirmar');
+    if (btn) { btn.disabled = true; btn.textContent = 'Cancelando...'; }
+
+    try {
+        const resposta = await fetch('/api/contas/cancelar-lote', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                codigoCliente: clienteAtual.Codigo,
+                codigos: blDados.codigosAbertas,
+                motivo,
+                cancelarAsaas
+            })
+        });
+        const r = await resposta.json();
+
+        if (!r.sucesso) {
+            alert(r.mensagem || 'Não foi possível cancelar as parcelas.');
+            return;
+        }
+
+        const aviso = [
+            `✅ ${r.qtdBaixadas} parcela(s) cancelada(s) — ${rcMoeda(r.total)}`,
+            `Lote da baixa: Baixa_lote_${r.lote}`,
+            r.qtdIgnoradas ? `${r.qtdIgnoradas} já estavam quitadas e não foram tocadas.` : null,
+            r.asaas && r.asaas.solicitado
+                ? `Asaas: ${r.asaas.canceladas} cobrança(s) cancelada(s).`
+                : null,
+            r.asaas && r.asaas.pendentes && r.asaas.pendentes.length
+                ? `\n⚠️ ${r.asaas.pendentes.length} cobrança(s) NÃO foram canceladas no Asaas e seguem ativas:\n` +
+                  r.asaas.pendentes.slice(0, 10).map(p => `  • conta ${p.codigo}: ${p.motivo}`).join('\n') +
+                  '\n\nO banco já está correto. O ADM foi avisado.'
+                : null
+        ].filter(Boolean).join('\n');
+
+        alert(aviso);
+
+        blFechar();
+        fecharModalResumo();
+        // filtrarContas e não carregarContasReceber: este refaz a consulta
+        // mantendo o período e o status que o usuário escolheu.
+        await filtrarContas(clienteAtual.Codigo);
+    } catch (e) {
+        console.error(e);
+        alert('Erro de comunicação. Confira na tela se as parcelas foram canceladas antes de tentar de novo.');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🚫 Cancelar as parcelas'; }
+    }
+}
+
+// Liga os campos do reparcelamento assim que a página carrega
+document.addEventListener('DOMContentLoaded', () => {
+    const d = document.getElementById('rpDesconto');
+    const q = document.getElementById('rpQtd');
+    const v = document.getElementById('rpValorParcela');
+    if (!d || !q || !v) return;
+
+    d.addEventListener('input', () => rpRecalcular('desconto'));
+    q.addEventListener('input', () => rpRecalcular('qtd'));
+    v.addEventListener('input', () => rpRecalcular('valor'));
+
+    // ao sair do campo, normaliza o que foi digitado
+    v.addEventListener('blur', () => {
+        const n = rcNum(v.value);
+        if (n > 0) { v.value = formatarValor(n); }
+    });
+    d.addEventListener('blur', () => {
+        d.value = formatarValor(rpPercentualDesconto());
+        rpRecalcular('desconto');
+    });
+});
+
 // Texto do resumo para colar em WhatsApp, e-mail ou planilha
 function copiarResumoContas() {
-    const r = calcularResumoContas(contasExibidas);
+    const marcadas = rcContasMarcadas();
+    const r = calcularResumoContas(marcadas);
     const nome = clienteAtual ? (clienteAtual.Cliente_Nome || clienteAtual.nome || '') : '';
     const de = filtroContasAtual.dataDe ? formatarData(filtroContasAtual.dataDe) : 'inicio';
     const ate = filtroContasAtual.dataAte ? formatarData(filtroContasAtual.dataAte) : 'hoje';
@@ -714,11 +1279,14 @@ function copiarResumoContas() {
     const texto = [
         `RESUMO CONTAS A RECEBER — ${nome}`,
         `Periodo (vencimento): ${de} a ${ate} | Status: ${RC_STATUS_TEXTO[filtroContasAtual.status] || '-'}`,
-        `Parcelas na consulta: ${r.qtdTotal}`,
+        `Parcelas consideradas: ${r.qtdTotal}${marcadas.length === contasExibidas.length ? '' : ` (marcadas, de ${contasExibidas.length} na consulta)`}`,
         ``,
-        `RECEBIDO`,
+        `RECEBIDO (parcelas com pagamento acima de R$ 1,00)`,
         `Total recebido: ${rcMoeda(r.totalRecebido)} em ${r.qtdRecebidas} parcela(s)`,
-        `Valor original das quitadas: ${rcMoeda(r.valorOriginalRecebido)}`,
+        `Valor original das pagas: ${rcMoeda(r.valorOriginalRecebido)}`,
+        ``,
+        `BAIXADAS (quitadas sem entrada de dinheiro)`,
+        `Valor baixado: ${rcMoeda(r.valorBaixado)} em ${r.qtdBaixadas} parcela(s)`,
         ``,
         `EM ABERTO`,
         `Total em aberto: ${rcMoeda(r.totalAberto)} em ${r.qtdAbertas} parcela(s)`,
@@ -731,7 +1299,7 @@ function copiarResumoContas() {
         `Prazo medio ponderado pelo valor: ${r.qtdVencidas > 0 ? rcDias(r.atrasoPonderado) : '-'}`,
         `Maior atraso: ${r.qtdVencidas > 0 ? rcDias(r.maiorAtraso) : '-'}`,
         ``,
-        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612080915`
+        `Calculado em ${rcHoje().toLocaleDateString('pt-BR')} — V.2612081950`
     ].join('\n');
 
     const aviso = () => {
@@ -1533,70 +2101,19 @@ async function confirmarPagamento() {
 }
 
 // ============================================================
-// ADICIONAR OBSERVAÇÃO
+// ADICIONAR OBSERVAÇÃO — removido em 08/12/2026 (V.2612081950)
+//
+// Aqui existiam abrirModalObservacao(), fecharModalObservacao() e
+// salvarObservacao() para a observação de UMA CONTA, no modal #modalObservacao.
+// Os MESMOS três nomes são declarados mais abaixo para a observação do
+// CLIENTE (#modalAdicionarObservacao), e em script de navegador a última
+// declaração vence: estas aqui nunca chegavam a rodar. O modal que elas
+// abriam também saiu do HTML — ninguém o abria.
+//
+// A observação por conta continua existindo, pela aba "📝 Observações" do
+// modal de detalhes: adicionarObservacaoGeral() e adicionarObservacaoPagamento(),
+// logo abaixo. A rota POST /api/contas/:codigo/observacao segue no servidor.
 // ============================================================
-let contaAtualObservacao = null;
-
-function abrirModalObservacao() {
-    if (!contaAtual || !contaAtual.Codigo) {
-        alert('⚠️ Nenhuma conta selecionada!');
-        return;
-    }
-
-    contaAtualObservacao = { codigo: contaAtual.Codigo };
-    document.getElementById('obsTexto').value = '';
-    document.getElementById('modalObservacao').classList.add('show');
-}
-
-function fecharModalObservacao() {
-    document.getElementById('modalObservacao').classList.remove('show');
-    contaAtualObservacao = null;
-}
-
-async function salvarObservacao() {
-    try {
-        const obsTexto = document.getElementById('obsTexto').value.trim();
-
-        if (!obsTexto) {
-            alert('⚠️ Digite uma observação!');
-            return;
-        }
-
-        if (!contaAtualObservacao) {
-            alert('⚠️ Erro: conta não identificada!');
-            return;
-        }
-
-        if (!confirm('✅ Salvar esta observação?')) {
-            return;
-        }
-
-        const token = localStorage.getItem('token');
-        const response = await fetch(`/api/contas/${contaAtualObservacao.codigo}/observacao`, {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ observacao: obsTexto })
-        });
-
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.mensagem || 'Erro ao salvar observação');
-        }
-
-        alert('✅ Observação salva com sucesso!');
-        fecharModalObservacao();
-
-        if (contaAtual) {
-            await verDetalhesConta(contaAtual.Codigo);
-        }
-    } catch (error) {
-        console.error('Erro ao salvar observação:', error);
-        alert(`❌ Erro: ${error.message}`);
-    }
-}
 
 // ============================================================
 // ADICIONAR OBSERVAÇÕES (DIRETO NA ABA)
@@ -2104,6 +2621,6 @@ document.addEventListener('DOMContentLoaded', () => {
 // V.2610300018
 
 // Debug: Confirmar que funções foram carregadas
-console.log('✅ CLIENTES.JS CARREGADO - V.2612080915');
+console.log('✅ CLIENTES.JS CARREGADO - V.2612081950');
 console.log('✅ Função abrirModalObservacao existe?', typeof abrirModalObservacao === 'function');
 console.log('✅ Função salvarObservacao existe?', typeof salvarObservacao === 'function');

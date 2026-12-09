@@ -1,5 +1,5 @@
 // ============================================================
-// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612031640
+// GERAÇÃO DE PARCELAS EM CONTAS A RECEBER — NÚCLEO DE CÁLCULO — V.2612081709
 // Substitui o formulário Access "02-15-Gera_Conta_Dados".
 //
 // Só contas: sem banco, sem Express. A prévia da tela e o que é gravado
@@ -18,7 +18,7 @@
 // ============================================================
 
 export const LIMITES = {
-    parcelas: 120,
+    parcelas: 360,       // 30 anos de parcelas mensais (decidido com o Diniz em 08/12/2026)
     avisoParcelas: 60,
     descricao: 200,
     observacao: 500,
