@@ -1,4 +1,4 @@
-// V.2612090621 — teste de ponta a ponta das rotas /api/contratos
+// V.2612090641 — teste de ponta a ponta das rotas /api/contratos
 //
 // Cria um contrato de cota ALLMAX real (modelo do ZATH 01), confere as
 // competências geradas e APAGA tudo que criou. Roda contra o servidor local,
@@ -8,7 +8,8 @@ import 'dotenv/config';
 import pg from 'pg';
 import jwt from 'jsonwebtoken';
 
-const BASE = 'http://localhost:3977';
+// Porta vem do .env (PORT) para não ficar presa a um número; TESTE_BASE sobrepõe.
+const BASE = process.env.TESTE_BASE || `http://localhost:${process.env.PORT || 3000}`;
 const MARCA = 'ZZ TESTE CONTRATO';
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 
