@@ -1,0 +1,1804 @@
+[
+ {
+  "pasta": "-24-10-21-ZATH_02-RICARDO FERREIRA NOMINATO",
+  "arquivo": "Contrato_Zath_Ricardo_29_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 87312.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "DACAO",
+     "valor": 33924.8,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "R$ 33.924,80 (trinta e três mil, novecentos e vinte e quatro reais), através da dação em pagamento de uma embarcação usada, de propriedade do Cessionário, descrita como COBRA NÁUTICA, 1983, inscrição 2410136991."
+    },
+    {
+     "letra": "b",
+     "tipo": "OUTRO",
+     "valor": 1000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "R$ 1.000,00 (um mil reais) através de PIX no CNPJ 45.703.081/0001-24, a ser realizado neste ato."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 52387.2,
+     "valor_parcela": 4365.6,
+     "qtd_parcelas": 12,
+     "primeiro_vencimento": "2024-11-12",
+     "texto": "Restante saldo devedor, de R$ 52.387,20 (cinquenta e dois mil, trezentos e oitenta e sete reais) será pago, pelo Cessionário, em 12 (doze) parcelas mensais e sucessivas, com a primeira para 12/11/2024, no valor de R$ 4.365,60 (quatro mil, trezentos e sessenta e cinco reais), e as demais com acréscim"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 87312.0
+  }
+ },
+ {
+  "pasta": "-25-04-04-ZATH_02-ALLEFE HENRIQUE NUNES AIRES",
+  "arquivo": "2025-05-04-ZATH-_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "ENTRADA",
+     "valor": 30000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Entrada de R$ 30.000,00 (trinta mil reais), através de PIX no CNPJ 45.703.081/0001-24, a ser realizado no ato da assinatura."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-05",
+     "texto": "Restante saldo devedor, de R$ 60.000,00 (sessenta mil reais), será pago, pelo Cessionário, em 30 (trinta) parcelas fixas, mensais e sucessivas, com vencimento da primeira parcela em 05 de julho de 2025."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-05-08-ZATH_02-MATEUS ALVES DA SILVA",
+  "arquivo": "2025-05-29-ZATH-Mateus_Alves_da_Silva_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL (artigo 417 do Código Civil) e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": 4000.0,
+     "qtd_parcelas": 10,
+     "primeiro_vencimento": "2025-06-28",
+     "texto": "O valor de R$ 40.000,00 (quarenta mil reais) será pago pelo Cessionário, através de 10 (dez) parcelas fixas, mensais e sucessivas de R$ 4.000,00 (quatro mil reais), sendo a primeira para o dia 28/06/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 20,
+     "primeiro_vencimento": "2026-04-28",
+     "texto": "O restante saldo devedor, de R$ 40.000,00 (quarenta mil reais), será pago, pelo Cessionário, através de 20 (vinte) parcelas fixas, mensais e sucessivas de R$ 2.000,00 (dois mil reais), sendo a primeira para o dia 28/04/2026."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-05-16-ZATH_02-PLÍNIO MARCOS NEGRÃO FERREIRA DIAS",
+  "arquivo": "2025-05-16-ZATH-Plinio.docx",
+  "tentados": [
+   "CONTRATO PLÍNIO MARCOS NEGRÃO FERREIRA DIAS  (1).pdf: 14 chars, sem clausula de pagamento"
+  ],
+  "dados": {
+   "valor_total": 85000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "ENTRADA",
+     "valor": 25000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Entrada de R$ 25.000,00 (vinte e cinco reais), através de PIX no CNPJ 45.703.081/0001-24, a ser realizado no ato da assinatura."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-06-16",
+     "texto": "Restante saldo devedor, de R$ 60.000,00 (sessenta mil reais), será pago, pelo Cessionário, em 30 (trinta) parcelas fixas mensais e sucessivas, com vencimento da primeira parcela em 16 de junho de 2025."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 85000.0
+  }
+ },
+ {
+  "pasta": "-25-05-23-ZATH_01-MARCO_ANTONIO_PERRILLO",
+  "arquivo": "2025-05-16-ZATH-Marco_antonio.docx",
+  "tentados": [
+   "CONTRATO MARCO ANTÔNIO PERILLO-assinado.pdf: 16 chars, sem clausula de pagamento"
+  ],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24."
+    },
+    {
+     "letra": "b",
+     "tipo": "DACAO",
+     "valor": 60000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "dá em pagamento uma canoa de pesca denominada LADY FISH, modelo PANTANAL, motorizada com MERCORY EFI 190, pelo valor acertado de R$ 60.000,00 (sessenta mil reais)."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 10,
+     "primeiro_vencimento": "2025-06-20",
+     "texto": "O restante saldo devedor, de R$ 20.000,00 (vinte mil reais), será pago, pelo Cessionário, através de 10 (dez) parcelas fixas, mensais e sucessivas de R$ 2.000,00 (dois mil reais), sendo a primeira para o dia 20/06/2025."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-05-28-ZATH_02-MATHEUS LINHARES ANDRADE FARIA",
+  "arquivo": "2025-05-16-ZATH-Matheus Linhares Andrade Faria.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 85000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 2000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 2.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24."
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 18000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-05-26",
+     "texto": "Como complementação da entrada, o Cessionário dará em pagamento a quantia de R$ 18.000,00 (dezoito mil reais) no prazo de até 26/05/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 65000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 10,
+     "primeiro_vencimento": "2025-06-26",
+     "texto": "O restante saldo devedor, de R$ 65.000,00 (sessenta e cinvo mil reais), será pago, pelo Cessionário da seguinte forma: c.1) R$ 25.000,00 (vinte e cinco mil reais) através de 10 (dez) parcelas fixas, mensais e sucessivas, no valor de R$ 2.500,00 (dois mil e quinhentos reais) casa, com o vencimento da"
+    },
+    {
+     "letra": "d",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 20,
+     "primeiro_vencimento": "2026-04-26",
+     "texto": "O saldo devedor, de R$ 40.000,00 (quarenta mil reais), será pago pelo Cessionário em outras 20 (vinte) parcelas fixas mensais e sucessivas, com vencimento a partir de 26/04/2026."
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 125,000.00 nao fecha com o total R$ 85,000.00"
+   ],
+   "soma_alineas": 125000.0
+  }
+ },
+ {
+  "pasta": "-25-06-03-ZATH_02-YURI_BORGES_DE_PAIVA",
+  "arquivo": "2025-05-16-ZATH-yuri-_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90500.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 20000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-06-19",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 20.000,00 (vinte mil reais), através de PIX no CNPJ 45.703.081/0001-24 a ser pago no dia 19/06/2026, totalizando uma o valor total da"
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 23000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "entrada de R$ 23.000,00 (vinte e três mil reais), a considerar o aproveitamento e reversão, nos termos acordados, do valor pago no Contrato De Locação De Tempo De Uso Por Temporada Reversível Em Contrato De Aquisição Da Cota."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 67000.0,
+     "valor_parcela": 3350.0,
+     "qtd_parcelas": 20,
+     "primeiro_vencimento": "2025-07-19",
+     "texto": "O restante saldo devedor, de R$ 67.000,00 (sessenta e sete mil reais), será pago, pelo Cessionário em 20 (vinte) parcelas mensais e sucessivas, de R$ 3.350,00 (três mil, trezentos e cinquenta reais) cada, com vencimento da primeira para 19/07/2025, com ajuste estipulado no parágrafo 5º, abaixo."
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 110,000.00 nao fecha com o total R$ 90,500.00"
+   ],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-06-05-ZATH_01-MARCIO_HIPOLITO_SIMIEMA",
+  "arquivo": "2025-06-06-Z-1-MARCIO_HIPOLITO_SIMIEMA_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 93000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-06-05",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 05/06/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-07-05",
+     "texto": "O restante valor à título de entrada, R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 2 (duas) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 05/07/2025 e a segunda para 05/08/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 63000.0,
+     "valor_parcela": 2100.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-10",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 63.000,00 (sessenta e três mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais, fixas e sucessivas, no valor inicial de R$ 2.100,00 (dois mil e cem reais) cada, com vencimento da primeira para 10/07/2025."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 93000.0
+  }
+ },
+ {
+  "pasta": "-25-06-06-ZATH_01-THOMAS THIAGO CALIL",
+  "arquivo": "2025-06-06-Z-1-THOMAS_THIAGO_CALIL_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-06-06",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 06/06/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-07-06",
+     "texto": "O restante valor à título de entrada, R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 2 (duas) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 06/07/2025 e a segunda para 06/08/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-10",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 10/07/2025, com ajuste estipulado no parágrafo 5º, ab"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-06-09-ZATH_02-RODRIGO_RIBEIRO_ALVES",
+  "arquivo": "RODRIGO_RIBEIRO_ALVES-contrato-assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-06-09",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 09/06/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-07-10",
+     "texto": "O restante valor à título de entrada, R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 2 (duas) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 10/07/2025 e a segunda para 10/08/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-15",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 15/07/2025, corrigidas nos termos do parágrafo 5º aba"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-06-10-ZATH_01-VANESSA LUIZA FERNANDES",
+  "arquivo": "2025-06-10-VANESSA_LUIZA_FERNANDES_%281%29_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-06-10",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 10/06/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-07-10",
+     "texto": "O restante valor à título de entrada, R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 2 (duas) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 10/07/2025 e a segunda para 10/08/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-06-25",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 25/06/2025, com ajuste estipulado no parágrafo 5º, ab"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-06-13-ZATH_02-SILVIO ROBERTO PEREIRA RAMOS JUNIOR",
+  "arquivo": "25-06-13-ZATH_02-SILVIO ROBERTO PEREIRA RAMOS JUNIOR.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-06-13",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 13/06/2025; O restante valor à título de entrada, R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 2 (duas) parcelas mensais, fix"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-12",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 12/07/2025, corrigidas nos termos do parágrafo 5º aba"
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 80,000.00 nao fecha com o total R$ 90,000.00"
+   ],
+   "soma_alineas": 80000.0
+  }
+ },
+ {
+  "pasta": "-25-06-26-ZATH_01-MATEUS ALVES DA SILVA",
+  "arquivo": "2025-05-29-ZATH-Mateus_Alves_da_Silva_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL (artigo 417 do Código Civil) e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": 4000.0,
+     "qtd_parcelas": 10,
+     "primeiro_vencimento": "2025-06-28",
+     "texto": "O valor de R$ 40.000,00 (quarenta mil reais) será pago pelo Cessionário, através de 10 (dez) parcelas fixas, mensais e sucessivas de R$ 4.000,00 (quatro mil reais), sendo a primeira para o dia 28/06/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 20,
+     "primeiro_vencimento": "2026-04-28",
+     "texto": "O restante saldo devedor, de R$ 40.000,00 (quarenta mil reais), será pago, pelo Cessionário, através de 20 (vinte) parcelas fixas, mensais e sucessivas de R$ 2.000,00 (dois mil reais), sendo a primeira para o dia 28/04/2026."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-06-27-ZATH_01-MAURILIO PINHEIRO CÂMARA FILHO",
+  "arquivo": "Maurilio_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-06-26",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 26/06/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-07-25",
+     "texto": "R$ 20.000,00 (vinte mil reais) será pago em 2 (duas) parcelas mensais e sucessivas, com vencimento da primeira para 25/07/2025 e a segunda para 25/08/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-07-26",
+     "texto": "O restante saldo devedor, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 26/07/2025, com ajuste estipulado no parágrafo 5º, abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 90000.0
+  }
+ },
+ {
+  "pasta": "-25-07-02-ZATH_03-ALBERTO DE DEUS GUERRA NETO",
+  "arquivo": "2025-07-02-ALBERTO DE DEUS GUERRA NETO.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 324000.0,
+   "tnu": 4,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 165000.0,
+     "valor_parcela": 5500.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-10-10",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 159.000,00 (cento e cinquenta e nove mil reais), através da dação em pagamento de uma moto aquática qualificada como PWC WAKE PRO 230 AUD GN IBR IDF INT 25, CHASSI YDV10899I425 MOTOAQUATICA MARCA BRP, MODELO SEA-DOO, VERSAO"
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 165,000.00 nao fecha com o total R$ 324,000.00"
+   ],
+   "soma_alineas": 165000.0
+  }
+ },
+ {
+  "pasta": "-25-07-08-JET-",
+  "arquivo": "Contrato_de_Compra_e_Venda_Jet_Ski_Sea_doo_230_%281%29_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 75000.0,
+   "tnu": null,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 75000.0,
+     "valor_parcela": 12500.0,
+     "qtd_parcelas": 6,
+     "primeiro_vencimento": "2025-08-11",
+     "texto": "a título de sinal e princípio de pagamento, conforme previsto no art. 417 do Código Civil, por meio de PIX efetuado à chave CNPJ 45.703.081/0001-24. §2º. O saldo restante, no valor de R$ 75.000,00 (setenta e cinco mil reais), será pago em 06 (seis) parcelas mensais e sucessivas de R$ 12.500,00 (doze"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 75000.0
+  }
+ },
+ {
+  "pasta": "-25-07-08-ZATH_01-ELVIS MAYCON MALDONADO PORTILLA",
+  "arquivo": "ZATH32_2025-07-08-ELVIS_MAYCON_MALDONADO_PORTILLA__assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 100000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 5000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe neste ato o valor de R$ 5.000,00 (cinco mil reais), o que faz através de dois PIX no CNPJ 45.703.081/0001-24, no valor de R$ 2.,500,00 cada;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 30000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 5,
+     "primeiro_vencimento": "2025-08-08",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 30.000,00 (trinta mil reais), o montante faltante substancia-se em R$ 25.000,00 (vinte mil reais), que será paga em 5 (cinco) parcelas mensais e sucessivas, com vencimento da primeira para 08/08/2025 e a última para 08/12/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 70000.0,
+     "valor_parcela": 2333.33,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-10-05",
+     "texto": "O restante saldo devedor, substanciado em R$ 70.000,00 (setenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.333,33 (dois mil, trezentos e trinte e três reais) cada, com vencimento da primeira para 05/10/2025, com ajuste estipulado no "
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 105,000.00 nao fecha com o total R$ 100,000.00"
+   ],
+   "soma_alineas": 105000.0
+  }
+ },
+ {
+  "pasta": "-25-07-08-ZATH_02-RODRIGO_RIBEIRO_ALVES-2a_cota",
+  "arquivo": "25-07-08-ZATH_02-RODRIGO_RIBEIRO_ALVES-2a_cota_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 90000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-07-08",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 08/07/2025 (RR MATERIAIS E M);"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 30000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 3,
+     "primeiro_vencimento": "2025-09-08",
+     "texto": "O restante valor à título de entrada, R$ 30.000,00 (vinte mil reais), será pago pelo cessionário em 3 (três) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 08/09/2025 e a última para 08/11/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 60000.0,
+     "valor_parcela": 2000.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-08-10",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 60.000,00 (sessenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.000,00 (dois mil reais) cada, com vencimento da primeira para 10/08/2025, corrigidas nos termos do parágrafo 4º aba"
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 100,000.00 nao fecha com o total R$ 90,000.00"
+   ],
+   "soma_alineas": 100000.0
+  }
+ },
+ {
+  "pasta": "-25-07-24-ZATH_02-RODRIGO_NUNES_DE_ASSIS",
+  "arquivo": "-25-07-24-ZATH_02-RODRIGO_NUNES_DE_ASSIS_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-07-24",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe neste ato o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24 pago no dia 24/07/2025;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 30000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 3,
+     "primeiro_vencimento": "2025-08-24",
+     "texto": "O restante valor à título de entrada, R$ 30.000,00 (trinta mil reais), será pago pelo cessionário em 3 (três) parcelas mensais, fixas e sucessivas, de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 24/08/2025 e a última para 24/10/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 70000.0,
+     "valor_parcela": 2333.33,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-08-24",
+     "texto": "O saldo devedor restante parcelado, substanciado em R$ 70.000,00 (setenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.333,33 (dois mil, trezentos e trinta e três reais) cada, com vencimento da primeira para 24/08/2025, corrigidas nos "
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-08-04-ZATH_02-JUNIOR RODRIGO MALDONADO PORTILLA",
+  "arquivo": "-25-08-04-ZATH_02-JUNIOR_RODRIGO_MALDONADO_PORTILLA_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 100000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 30000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe neste ato, no valor de R$ 30.000,00 (trinta mil reais), a título de dação em pagamento, de um veículo Placa: PBO6B20, RENAVAM: 01177666690, Ano 2018/2019, Número do CRV: 233737790663 Marca / Modelo / Versão: FIAT/MOBI LIKE, Espécie / Tipo: Passag"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 70000.0,
+     "valor_parcela": 2333.33,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-09-10",
+     "texto": "O saldo devedor restante, substanciado em R$ 70.000,00 (setenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.333,33 (dois mil, trezentos e trinta e três reais) cada, com vencimento da primeira para 10/09/2025, corrigidas nos termos do "
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 100000.0
+  }
+ },
+ {
+  "pasta": "-25-08-07-ZATH_01-DIOGO FERNANDES COSTA VALDEVINO",
+  "arquivo": "-25-08-07-ZATH_01-DIOGO_FERNANDES_COSTA_VALDEVINO_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 2466.66,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-08-02",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 2.466,66 (dois mil, quatrocentos e sessenta e seis reais), através de PIX no CNPJ 45.703.081/0001-24, ocorrido no dia 02/08/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 36000.0,
+     "valor_parcela": 12000.0,
+     "qtd_parcelas": 3,
+     "primeiro_vencimento": "2025-09-01",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 38.466,00 (trinta e oito mil, quatrocentos e sessenta e seis reais), o montante faltante substancia-se em R$ 36.000,00 (trinta e seis mil reais), que será paga em 3 (três) parcelas mensais e sucessivas, no valor de R$ 12.000,00 (doze mil rea"
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 71534.0,
+     "valor_parcela": 2466.69,
+     "qtd_parcelas": 29,
+     "primeiro_vencimento": "2025-09-10",
+     "texto": "O restante saldo devedor, substanciado em R$ 71.534,00 (setenta e um mil, quinhentos e trinta e quatro reais), será pago pelo cessionário em 29 (vinte e nove) parcelas mensais e sucessivas, no valor inicial de R$ 2.466,69 (dois mil, quatrocentos e sessenta e seis reais) cada, com vencimento da prime"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.66
+  }
+ },
+ {
+  "pasta": "-25-09-08-ZATH_02-RODRIGO RODRIGUES NOLETO",
+  "arquivo": "-25-08-04-ZATH_02-RODRIGO_RODRIGUES_NOLETO-1_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-09-07",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebeu o valor de R$ 10.000,00 (dez mil reais), através de crédito PIX, na data de 07/09/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 5000.0,
+     "qtd_parcelas": 4,
+     "primeiro_vencimento": "2025-10-08",
+     "texto": "O restante valor à título de entrada, substanciando-se em R$ 20.000,00 (vinte mil reais), será pago pelo cessionário em 4 (quadro) parcelas mensais, fixas e sucessivas, de R$ 5.000,00 (cinco mil reais) cada, com vencimento da primeira para 08/10/2025 e a última para 08/01/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 80000.0,
+     "valor_parcela": 2666.66,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-10-07",
+     "texto": "O saldo devedor restante, no valor de R$ 80.000,00 (oitenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.666,66 (dois mil, seiscentos e sessenta e seis reais) cada, com vencimento da primeira para 07/10/2025, corrigidas nos termos do p"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-09-17-ZATH_02-JOHNNY ALENCAR VASCONCELOS",
+  "arquivo": "-25-09-17-ZATH_02-JOHNNY ALENCAR VASCONCELOS_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 15000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-09-17",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe a quantia de R$ 15.000,00 (quinze mil reais), através de cartões de crédito de Johnny A Vasconcelos e Marcos Vasconcelos, na data de 17/09/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 95000.0,
+     "valor_parcela": 3518.51,
+     "qtd_parcelas": 27,
+     "primeiro_vencimento": "2025-10-18",
+     "texto": "O saldo devedor restante, no valor de R$ 95.000,00 (noventa e cinco mil reais), será pago pelo cessionário em 27 (vinte e sete) parcelas mensais e sucessivas, no valor inicial de R$ 3.518,51 (três mil, quinhentos e dezoito reais) cada, com vencimento da primeira para 18/10/2025, corrigidas nos termo"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-10-18-ZATH_02-ULISSES NOGUEIRA VASCONCELOS",
+  "arquivo": "1. Contrato Ulissesass.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-11-17",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 10.000,00 (dez mil reais), através de PIX no CNPJ 45.703.081/0001-24, ocorrido no dia 17/11/2025, remetido por JOSEFINA GOMES DE VASCONCELOS."
+    },
+    {
+     "letra": "b",
+     "tipo": "DACAO",
+     "valor": 52000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 62.000,00 (sessenta e dois mil, quatrocentos e sessenta e seis reais), o montante faltante substancia-se em R$ 52.000,00 (cinquenta e dois reais), é pago neste ato através da dação em pagamento de uma moto aquática registrada na Capitania Fl"
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 48000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-11-17",
+     "texto": "O restante saldo devedor, substanciado em R$ 48.000,00 (quarenta e oito mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 3 1.600,00 (um mil e seiscentos reais) cada, com vencimento da primeira para 17/11/2025, com ajuste estipulado no parágr"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-10-27-ZATH_02-ELDER JUNIOR PEREIRA DA SILVA",
+  "arquivo": "-25-10-27-ZATH_02-ELDER JUNIOR PEREIRA DA SILVA.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 20000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-10-26",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 20.000,00 (vinte mil reais), através de PIX no CNPJ 45.703.081/0001-24, ocorrido no dia 26/10/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 16000.0,
+     "valor_parcela": 8000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-11-26",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 36.000,00 (trinta e seis mil reais), o montante faltante substancia-se em R$ 16.000,00 (dezesseis reais), será pago em 2 (duas) parcelas no valor de R$ 8.000,00 cada, uma para 26/11/2025 e a outra para 26/12/2025."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 74000.0,
+     "valor_parcela": 2466.66,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-11-27",
+     "texto": "O restante saldo devedor, substanciado em R$ 74.000,00 (setenta e quatro mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.466,66 (dois mil, quatrocentos e sessenta e seis reais) cada, com vencimento da primeira para 27/11/2025, com ajuste "
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-11-10-ZATH_01-JOSE ARCANJO PEREIRA JUNIOR",
+  "arquivo": "-25-08-07-ZATH_01-JOSE_ARCANJO_PEREIRA_JUNIOR%281%29_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 5000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-11-15",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 5.000,00 (cinco mil reais), através de PIX no CNPJ 45.703.081/0001-24, a ser realizado até 15/11/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 25000.0,
+     "valor_parcela": 5000.0,
+     "qtd_parcelas": 5,
+     "primeiro_vencimento": "2025-12-14",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 30.000,00 (trinta mil reais), o montante faltante substancia-se em R$ 25.000,00 (vinte e cinco mil reais), será pago em 5 (cinco) parcelas mensais e sucessivas, no valor de R$ 5.000,00 (cinco mil reais) cada, sendo a primeira para 14/12/2025"
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 80000.0,
+     "valor_parcela": 2666.67,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2025-12-15",
+     "texto": "O restante saldo devedor, substanciado em R$ 80.000,00 (oitenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.666,67 (dois mil, seiscentos e sessenta e seis reais) cada, com vencimento da primeira para 15/12/2025, com ajuste estipulado "
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-11-10-ZATH_02-Geotins Fundacoes Geotins",
+  "arquivo": "-25-11-10-ZATH_02-Geotins Fundacoes Geotins.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 106000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 20000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-11-09",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 20.000,00 (vinte mil reais), através de PIX no CNPJ 45.703.081/0001-24, ocorrido no dia 09/11/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 16000.0,
+     "valor_parcela": 8000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2025-12-10",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 36.000,00 (trinta e seis mil reais), o montante faltante substancia-se em R$ 16.000,00 (dezesseis reais), será pago em 2 (duas) parcelas no valor de R$ 8.000,00 cada, uma para 10/12/2025 e a outra para 10/01/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 70000.0,
+     "valor_parcela": 2333.33,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2026-01-15",
+     "texto": "O restante saldo devedor, substanciado em R$ 70.000,00 (setenta mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.333,33 (dois mil, trezentos e trinta e três reais) cada, com vencimento da primeira para 15/01/2026, com ajuste estipulado no "
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 106000.0
+  }
+ },
+ {
+  "pasta": "-25-12-06-ZATH_03-JOHNNY ALENCAR VASCONCELOS",
+  "arquivo": "-25-11-10-ZATH_02-JOHNNY_ALENCAR_VASCONCELOS_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 5000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 5.000,00 (cinco mil reais), através de cartão de crédito."
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-12-15",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 15.000,00 (quinze mil reais), o montante faltante substancia-se em R$ 10.000,00 (dez reais), será pago em uma parcela em 15/12/2025, através do cartão de crédito à vista."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 95000.0,
+     "valor_parcela": 3166.66,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2026-02-01",
+     "texto": "O restante saldo devedor, substanciado em R$ 95.000,00 (noventa e cinco mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 3.166,66 (três mil, cento e sessenta e seus reais) cada, com vencimento da primeira para 01/02/2026, com ajuste estipula"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "-25-12-10-MARCOS VINICIUS ABRANTES BORGES-usada",
+  "arquivo": "Venda_Marcos_Vinicius_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": null,
+   "tnu": null,
+   "embarcacao": null,
+   "chassi": "31552",
+   "alineas": [],
+   "aviso": [
+    "valor total nao encontrado"
+   ]
+  }
+ },
+ {
+  "pasta": "-25-12-17-ZATH_03-ELDER JUNIOR PEREIRA DA SILVA",
+  "arquivo": "-25-11-10-ZATH_03-ELDER JUNIOR PEREIRA DA SILVA.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 5000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-12-16",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 5.000,00 (cinco mil reais), através de PIX realizado em 16/12/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 28000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-02-28",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 32.000,00 (trinta e dois mil reais), o montante faltante substancia-se em R$ 28.000,00 (vinte e oito mil reais), é pago em uma parcela, por meio de cheque endossado e pré-datado para 28/02/2025, emitido por Vinicios José Burin dos Santos, ch"
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 78000.0,
+     "valor_parcela": 2600.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2026-02-28",
+     "texto": "O restante saldo devedor, substanciado em R$ 78.000,00 (setenta e oito mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 2.600,00 (dois mil e seiscentos reais) cada, com vencimento da primeira para 28/02/2026, com ajuste estipulado no parágra"
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 111,000.00 nao fecha com o total R$ 110,000.00"
+   ],
+   "soma_alineas": 111000.0
+  }
+ },
+ {
+  "pasta": "2026-10-04-ADENDO_576",
+  "arquivo": null,
+  "tentados": [
+   "Adendo_01_2026-10-04.docx: 5418 chars, sem clausula de pagamento",
+   "Adendo_01_2026-10-08.docx: 5790 chars, sem clausula de pagamento",
+   "Adendo_01_2026-10-04.pdf: 5401 chars, sem clausula de pagamento",
+   "Adendo_01_2026-10-08.pdf: 5781 chars, sem clausula de pagamento"
+  ]
+ },
+ {
+  "pasta": "26-01-02-ZATH_03-RODRIGO RIBEIRO ALVES_ok-03-12-2026",
+  "arquivo": "26-01-02-ZATH_03-RODRIGO RIBEIRO ALVES.docx",
+  "tentados": [
+   "assinado-CONTRATO- RODRIGO RIBEIRO ALVES.pdf: 11 chars, sem clausula de pagamento"
+  ],
+  "dados": {
+   "valor_total": 209000.0,
+   "tnu": 2,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-01-01",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 10.000,00 (dez mil reais), através de PIX realizado em 01/01/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 40000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-02-10",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$50.000,00 (cinquenta mil reais), o montante faltante substancia-se em R$ 40.000,00 (quarenta mil reais), será pago em uma parcela, com vencimento para 10/02/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 159000.0,
+     "valor_parcela": 5300.0,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2026-03-10",
+     "texto": "O restante saldo devedor, substanciado em R$ 159.000,00 (cento e cinquenta e nove mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 5.300,00 (cinco mil e trezentos reais) cada, com vencimento da primeira para 10/03/2026, com ajuste estipulado"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 209000.0
+  }
+ },
+ {
+  "pasta": "26-01-31-ZATH_03-MARCUS VINICIUS PORTES GUIMARÃES FILHO",
+  "arquivo": "26-01-31-ZATH_03-MARCUS_VINICIUS_PORTES_GUIMARAES_FILHO_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 390000.0,
+   "tnu": 4,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 75000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-01-30",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 75.000,00 (dez mil reais), realizado através de 5 TEDs, em 30/01/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "ENTRADA",
+     "valor": 75000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-03-02",
+     "texto": "Ainda na composição da entrada, que totaliza o valor de R$ 150.000,00 (cento e cinquenta mil reais), o montante faltante substancia-se em R$ 75.000,00 (setenta e cinco mil reais), será pago em uma parcela, com vencimento para 02/03/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 240000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": "2026-04-01",
+     "texto": "O restante saldo devedor, substanciado em R$ 240.000,00 (duzentos e quarenta mil reais), será pago pelo cessionário em 24 (vinte e quatro) parcelas mensais e sucessivas, no valor inicial de R$ 10.000,00 (dez mil reais) cada, com vencimento da primeira para 01/04/2026, com ajuste estipulado no parágr"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 390000.0
+  }
+ },
+ {
+  "pasta": "26-05-16-ZATH_01-GIL_REIS_PINHEIRO",
+  "arquivo": "26-05-16-ZATH_01-GIL_REIS_PINHEIRO.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [],
+   "aviso": [
+    "forma de pagamento nao identificada"
+   ]
+  }
+ },
+ {
+  "pasta": "26-05-16-ZATH_02-PERITO_GARCIA",
+  "arquivo": "26-05-16-ZATH_02-PERITO_GARCIA.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 116000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 24000.0,
+     "valor_parcela": 6000.0,
+     "qtd_parcelas": 4,
+     "primeiro_vencimento": "2026-05-15",
+     "texto": "Como SINAL e princípio de pagamento o Cedente recebe, com de fato teve recebido, o valor de R$ 6.000,00 (seis mil reais), realizado via PIX, em 15/05/2026. A quantia de R$ 24.000,00 (vinte quatro mil), será pago em 4 (quatro) parcelas, mensais e sucessivas, no valor de R$ 6.000,00 (seis mil reais) c"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 86000.0,
+     "valor_parcela": 3583.33,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": "2026-10-15",
+     "texto": "O restante saldo devedor, substanciado em R$ 86.000,00 (oitenta e seis mil reais), será pago pelo cessionário em 24 (vinte e quatro) parcelas mensais e sucessivas, no valor inicial de R$ 3.583,33 (três mil, quinhentos e oitenta e três reais) cada, com vencimento da primeira para 15/10/2026, com ajus"
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 110,000.00 nao fecha com o total R$ 116,000.00"
+   ],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "26-05-25-JET_MATEUS_ALVES_DA_SILVA",
+  "arquivo": "26-05-26-JET_MATEUS_ALVES_DA_SILVA_260525_152943_assinado (1).pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 45000.0,
+   "tnu": 1,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-05-22",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe o valor de R$ 10.000,00 (dez mil reais), realizado via PIX, em 22/05/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 35000.0,
+     "valor_parcela": 5000.0,
+     "qtd_parcelas": 7,
+     "primeiro_vencimento": "2026-07-05",
+     "texto": "A quantia restante, de R$ 35.000,00 (trinta e cinco mil reais) será pago pelo Cessionário em 7 (sete) parcelas mensais e sucessivas, no valor inicial de R$ 5.000,00 (cinco mil reais) cada, com vencimento da primeira para 05/07/2026, com ajuste estipulado no § 4º abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 45000.0
+  }
+ },
+ {
+  "pasta": "26-06-07-ZATH_01-PATRICK SWAYZE SOUSA RODRIGUES-falta",
+  "arquivo": "26-06-07-ZATH_01-PATRICK SWAYZE SOUSA RODRIGUES.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 116000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-06-05",
+     "texto": "Como SINAL e inicio do pagamento o Cessionário para ao Cedente a quantia de R$ 10.000,00 (dez mil reais), através do PIX, processado dia 05/06/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 20000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 2,
+     "primeiro_vencimento": "2026-07-05",
+     "texto": "R$ 20.000,00 (vinte mil reais) será pago pelo Cessionário em 2 (duas) parcelas fixas e mensais, no valor de R$ 10.000,00 (dez mil reais) cada, com o vencimento da primeira para 05/07/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 86000.0,
+     "valor_parcela": 3583.33,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": "2026-09-03",
+     "texto": "O restante saldo devedor, substanciado em R$ 86.000,00 (oitenta e seis mil reais), será pago pelo cessionário em 24 (vinte e quatro) parcelas mensais e sucessivas, no valor inicial de R$ 3.583,33 (três mil, quinhentos e oitenta e três reais) cada, com vencimento da primeira para 03/09/2026, com ajus"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 116000.0
+  }
+ },
+ {
+  "pasta": "26-06-08-ZATH_01-WILMA MARCONDES DOS SANTOS-CR_ok",
+  "arquivo": "26-06-08-ZATH_01-WILMA MARCONDES DOS SANTOS.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 116000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 6000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-06-08",
+     "texto": "Como SINAL e início do pagamento o Cessionário para ao Cedente a quantia de R$ 6.000,00 (seus mil reais), através de 2 PIXs (2k+4k), processado dia 08/06/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 24000.0,
+     "valor_parcela": 6000.0,
+     "qtd_parcelas": 4,
+     "primeiro_vencimento": "2026-07-09",
+     "texto": "R$ 24.000,00 (vinte e quatro mil reais) será pago pelo Cessionário em 4 (quatro) parcelas fixas e mensais, no valor de R$ 6.000,00 (seis mil reais) cada, com o vencimento da primeira para 09/07/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 86000.0,
+     "valor_parcela": 3583.33,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": "2026-11-10",
+     "texto": "O restante saldo devedor, substanciado em R$ 86.000,00 (oitenta e seis mil reais), será pago pelo cessionário em 24 (vinte e quatro) parcelas mensais e sucessivas, no valor inicial de R$ 3.583,33 (três mil, quinhentos e oitenta e três reais) cada, com vencimento da primeira para 10/11/2026, com ajus"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 116000.0
+  }
+ },
+ {
+  "pasta": "26-06-13-ZATH_03--SILVIO ROBERTO PEREIRA RAMOS JUNIOR-CR_ok",
+  "arquivo": "26-06-13-ZATH_03--SILVIO ROBERTO PEREIRA RAMOS JUNIOR.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 116000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 23000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-06-16",
+     "texto": "Como SINAL e início do pagamento, o Cessionário pagará ao Cedente a quantia de R$ 23.000,00 (vinte e três mil reais), através de PIX no CNPJ 45.703.081/0001-24, provisionado para dia 16/06/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 40000.0,
+     "valor_parcela": 10000.0,
+     "qtd_parcelas": 4,
+     "primeiro_vencimento": "2026-12-15",
+     "texto": "R$ 40.000,00 (quarenta mil reais) será pago pelo Cessionário em 4 (quatro) parcelas semestrais, ajustadas nos termos do parágrafo 4º abaixo, no valor atual de R$ 10.000,00 (dez mil reais) cada, com os vencimentos para 15/12/2026, 15/06/2027, 15/12/2027 e 16/06/2028, respectivamente."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 53000.0,
+     "valor_parcela": 1766.66,
+     "qtd_parcelas": 30,
+     "primeiro_vencimento": "2026-07-15",
+     "texto": "O restante saldo devedor, substanciado em R$ 53.000,00 (cinquenta e três mil reais), será pago pelo cessionário em 30 (trinta) parcelas mensais e sucessivas, no valor inicial de R$ 1.766,66 (um mil, setecentos e sessenta e seis reais) cada, com vencimento da primeira para 15/07/2026, com ajuste esti"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 116000.0
+  }
+ },
+ {
+  "pasta": "26-06-16-JET-SILVIO ROBERTO PEREIRA RAMOS JUNIOR-lancado",
+  "arquivo": null,
+  "tentados": [
+   "CONTRATO_JET_assinado_assinado.pdf: 5 chars, sem clausula de pagamento"
+  ]
+ },
+ {
+  "pasta": "26-07-01-Z_576-JOHNNY_e_JOÃO_VICTOR-CR_OK_e_FELIPE_ok",
+  "arquivo": "Cessao_Johnny_Felipe_compressed_assinado_assinado_assinado.pdf",
+  "tentados": [
+   "2026-07-07-Contrato_Joao-Victor.pdf: 5291 chars, sem clausula de pagamento"
+  ],
+  "dados": {
+   "valor_total": 110000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2.",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 15000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2025-09-17",
+     "texto": "Como SINAL e princípio de pagamento, o Cedente recebe a quantia de R$ 15.000,00 (quinze mil reais), através de cartões de crédito de Johnny A Vasconcelos e Marcos Vasconcelos, na data de 17/09/2025."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 95000.0,
+     "valor_parcela": 3518.51,
+     "qtd_parcelas": 27,
+     "primeiro_vencimento": "2025-10-18",
+     "texto": "O saldo devedor restante, no valor de R$ 95.000,00 (noventa e cinco mil reais), será pago pelo cessionário em 27 (vinte e sete) parcelas mensais e sucessivas, no valor inicial de R$ 3.518,51 (três mil, quinhentos e dezoito reais) cada, com vencimento da primeira para 18/10/2025, corrigidas nos termo"
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 110000.0
+  }
+ },
+ {
+  "pasta": "26-07-08-JET-cota_THOMAS THIAGO CALIL-nao_fechou_ainda",
+  "arquivo": "26-07-08-JET-cota_THOMAS THIAGO CALIL.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 45000.0,
+   "tnu": 1,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 4500.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-07-13",
+     "texto": "Como SINAL e princípio de pagamento, o Cessionário se compromete em pagar o valor de R$ 4.500,00 (quatro mil e quinhentos reais), a ser realizado via boleto bancário, impreterivelmente até 13/07/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 40500.0,
+     "valor_parcela": 4500.0,
+     "qtd_parcelas": 9,
+     "primeiro_vencimento": "2026-08-08",
+     "texto": "A quantia restante, de R$ 40.500,00 (quarenta mil e quinhentos reais) será pago pelo Cessionário em 9 (nove) parcelas mensais e sucessivas, no valor inicial de R$ 4.500,00 (quatro mil e quinhentos reais) cada, com vencimento da primeira para 08/08/2026, com ajuste estipulado no § 4º abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 45000.0
+  }
+ },
+ {
+  "pasta": "26-08-03-JET-cota_CHARLES COSTA LOPES-CR_OK",
+  "arquivo": "26-08-03-JET-cota_CHARLES_COSTA_LOPES_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 45000.0,
+   "tnu": 1,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 7000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-07-13",
+     "texto": "Como SINAL e princípio de pagamento, o Cessionário se compromete em pagar o valor de R$ 7.000,00 (sete mil e reais), PIX realizado em 13/07/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "OUTRO",
+     "valor": 3000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-08-10",
+     "texto": "O valor de R$ 3.000,00 (três mil reais) será pago em 10/08/2026."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 35000.0,
+     "valor_parcela": 2500.0,
+     "qtd_parcelas": 14,
+     "primeiro_vencimento": "2026-09-10",
+     "texto": "A quantia restante, de R$ 35.000,00 (trinta e cinco mil reais) será pago pelo Cessionário em 14 (quatorze) parcelas mensais e sucessivas, no valor inicial de R$ 2.500,00 (dois mil e quinhentos reais) cada, com vencimento da primeira para 10/09/2026, com ajuste estipulado no § 4º abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 45000.0
+  }
+ },
+ {
+  "pasta": "26-08-27-JET-ULISSES NOGUEIRA VASCONCELOS",
+  "arquivo": "26-08-27-JET-ULISSES NOGUEIRA VASCONCELOS.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": null,
+   "tnu": 1,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [],
+   "aviso": [
+    "valor total nao encontrado"
+   ]
+  }
+ },
+ {
+  "pasta": "26-08-28-ZATH_03-PABLO ARAUJO MORAES-OK",
+  "arquivo": "26-08-28-ZATH_03-PABLO_ARAUJO_MORAES_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 116000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-08-27",
+     "texto": "Como SINAL e início do pagamento o Cessionário para ao Cedente a quantia de R$ 10.000,00 (dez mil reais), através de PIX, processado dia 27/08/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "OUTRO",
+     "valor": 50000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "R$ 50.000,00 (cinquenta mil reais) será pago pelo Cessionário na assinatura desta contrato, através de PIX CNPJ 45.703.081/0001-24."
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 56000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 12,
+     "primeiro_vencimento": "2027-08-27",
+     "texto": "O restante saldo devedor, substanciado em R$ 56.000,00 (cinquenta e seis mil reais), será pago pelo cessionário em 12 (doze) parcelas mensais e sucessivas, na fração de 1/12 (um doze avos) do referido saldo, com vencimento da primeira para 27/08/2027, com ajuste estipulado no parágrafo 3º, abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 116000.0
+  }
+ },
+ {
+  "pasta": "26-09-02-Focker-VANDO ROGERIO SCHNEIDER_CR_ok",
+  "arquivo": "Focker_VANDO_%282%29_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 25000.0,
+   "tnu": null,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 6500.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 7,
+     "primeiro_vencimento": "2026-10-25",
+     "texto": "Primeira parcela de financiamento: 7 (sete) parcelas mensais e sucessivas, com vencimento da primeira para 25/10/2026, no valor inicial de R$ 6.500,00 (seis mil e quinhentos reais) e ajuste estabelecido no 2.4, abaixo;"
+    },
+    {
+     "letra": "b",
+     "tipo": "PARCELAS",
+     "valor": 69500.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 33,
+     "primeiro_vencimento": "2027-06-25",
+     "texto": "O saldo devedor remanescente no valor de R$ 69.500,00 (sessenta e nove mil e quinhentos reais) será pago pelo COMPRADOR em 33 (trinta e três) parcelas mensais e sucessivas, com vencimento da primeira para 25/06/2027, na proporção de 1/33 (um trinta e três avos) cada, conforme ajuste estabelecido no "
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 76,000.00 nao fecha com o total R$ 25,000.00"
+   ],
+   "soma_alineas": 76000.0
+  }
+ },
+ {
+  "pasta": "26-10-05-ZATH_02-FELIPE SIMIONATTO_ok",
+  "arquivo": "26-10-05-ZATH_02-FELIPE SIMIONATTO.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 31250.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z2",
+   "chassi": "BR24ZT3280011",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 50000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 20,
+     "primeiro_vencimento": "2026-11-05",
+     "texto": "O restante saldo devedor, substanciado em R$ 50.000,00 (cinquenta mil reais), será pago pelo cessionário em 20 (vinte) parcelas mensais e sucessivas, com vencimento da primeira para 05/11/2026, com ajuste estipulado no parágrafo 3º, abaixo."
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 50,000.00 nao fecha com o total R$ 31,250.00"
+   ],
+   "soma_alineas": 50000.0
+  }
+ },
+ {
+  "pasta": "26-10-21-JET-MARCOS RODRIGO SILVA PEREIRA-ok",
+  "arquivo": "26-10-21-JET-MARCOS_RODRIGO_SILVA_PEREIRA__assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 5000.0,
+   "tnu": 1,
+   "embarcacao": null,
+   "chassi": null,
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "PARCELAS",
+     "valor": 1666.66,
+     "valor_parcela": null,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": null,
+     "texto": "O restante será pago pelo CESSIONÁRIO em 24 (vinte e quatro) parcelas mensais, sucessivas e fixas, no valor de R$ 1.666,66 (um mil, seiscentos e sessenta e seis reais), via boletos bancários a serem enviados via e-mail."
+    }
+   ],
+   "aviso": [
+    "soma das alineas R$ 1,666.66 nao fecha com o total R$ 5,000.00"
+   ],
+   "soma_alineas": 1666.66
+  }
+ },
+ {
+  "pasta": "26-11-27-ZATH_01-ADRIANO AUGUSTO DE OLIVEIRA AIRES_ok",
+  "arquivo": "26-11-27-ZATH_01-ADRIANO_AUGUSTO_DE_OLIVEIRA_AIRES-1_assinado.pdf",
+  "tentados": [],
+  "dados": {
+   "valor_total": 209000.0,
+   "tnu": 2,
+   "embarcacao": "ALLMAX Z1",
+   "chassi": "BR24ZT3280010",
+   "alineas": [
+    {
+     "letra": "a",
+     "tipo": "SINAL",
+     "valor": 10000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": "2026-11-26",
+     "texto": "Como SINAL e início do pagamento o Cessionário paga ao Cedente a quantia de R$ 10.000,00 (dez mil reais), através de PIX, processado dia 26/11/2026."
+    },
+    {
+     "letra": "b",
+     "tipo": "OUTRO",
+     "valor": 60000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": null,
+     "primeiro_vencimento": null,
+     "texto": "Como parte de pagamento, no valor ajustado de R$ 60.000,00 (sessenta mil reais), o Cessionário"
+    },
+    {
+     "letra": "c",
+     "tipo": "PARCELAS",
+     "valor": 139000.0,
+     "valor_parcela": null,
+     "qtd_parcelas": 24,
+     "primeiro_vencimento": "2027-02-10",
+     "texto": "O restante saldo devedor, substanciado em R$ 139.000,00 (cento e trinta e nove mil reais), será pago pelo cessionário em 24 (vinte e quatro) parcelas mensais e sucessivas, com vencimento da primeira para 10/02/2027, com ajuste estipulado no parágrafo 3º, abaixo."
+    }
+   ],
+   "aviso": [],
+   "soma_alineas": 209000.0
+  }
+ },
+ {
+  "pasta": "Consórcio_",
+  "arquivo": "2026-06-16-Contrato_Comsorcio.docx",
+  "tentados": [],
+  "dados": {
+   "valor_total": 17000.0,
+   "tnu": 1,
+   "embarcacao": "ALLMAX Z3",
+   "chassi": "BR24ZT3280013",
+   "alineas": [],
+   "aviso": [
+    "forma de pagamento nao identificada"
+   ]
+  }
+ }
+]

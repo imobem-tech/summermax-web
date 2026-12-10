@@ -3446,14 +3446,20 @@ async function carregarEmbAbast() {
         ab.pb = pb; ab.ficha = d;
         const e = d.embarcacao;
         // pessoas: autorizados ativos (com cota) + proprietário; padrão = quem tem saída agora/hoje
+        // V.2612101000: conta também quem VOLTOU hoje (abastece logo depois do retorno: caso da OS 48037, 08/12) e,
+        // em embarcação de cotas sem saída no dia, não marca o proprietário: obriga a escolher quem usou.
         const pessoas = [];
         (d.autorizados || []).forEach((a) => { if (a.cod && !pessoas.some((p) => p.cod === a.cod)) pessoas.push({ cod: a.cod, nome: a.nome, cota: a.cota || '', extra: a.cota ? 'cota ' + a.cota : 'autorizado' }); });
         if (e.dono_cod && !pessoas.some((p) => p.cod === e.dono_cod)) pessoas.unshift({ cod: e.dono_cod, nome: e.dono, extra: 'proprietário' });
         else if (e.dono_cod) pessoas.find((p) => p.cod === e.dono_cod).extra += ' · proprietário';
         const hoje = hojeISO();
-        const saidaHoje = (d.na_agua || [])[0] || (d.agendadas || []).find((s) => String(s.agendamento || '').slice(0, 10) === hoje);
-        const padrao = saidaHoje?.cod && pessoas.some((p) => p.cod === saidaHoje.cod) ? saidaHoje.cod : (pessoas[0]?.cod ?? null);
-        $('abPessoa').innerHTML = pessoas.length ? pessoas.map((p) => `<option value="${p.cod}" data-cota="${esc(p.cota || '')}" ${p.cod === padrao ? 'selected' : ''}>${esc(p.nome || '')} (${esc(p.extra)})${saidaHoje?.cod === p.cod ? ' · saída de hoje' : ''}</option>`).join('')
+        const voltouHoje = (d.ultimas || []).find((s) => s.situacao === 'voltou' && String(s.retorno || s.saida || '').slice(0, 10) === hoje);
+        const saidaHoje = (d.na_agua || [])[0] || voltouHoje || (d.agendadas || []).find((s) => String(s.agendamento || '').slice(0, 10) === hoje);
+        const deCotas = pessoas.some((p) => p.cota);
+        const padrao = saidaHoje?.cod && pessoas.some((p) => p.cod === saidaHoje.cod) ? saidaHoje.cod : deCotas ? null : (pessoas[0]?.cod ?? null);
+        const rotSaida = saidaHoje === voltouHoje ? ' · voltou hoje' : saidaHoje?.saida ? ' · na água' : ' · saída de hoje';
+        $('abPessoa').innerHTML = pessoas.length ? (padrao === null ? '<option value="" selected>— escolha quem usou —</option>' : '')
+            + pessoas.map((p) => `<option value="${p.cod}" data-cota="${esc(p.cota || '')}" ${p.cod === padrao ? 'selected' : ''}>${esc(p.nome || '')} (${esc(p.extra)})${saidaHoje?.cod === p.cod ? rotSaida : ''}</option>`).join('')
             : '<option value="">— embarcação sem proprietário nem autorizados —</option>';
         $('abPessoa').disabled = !pessoas.length;
         try { ab.grupos = (await buscar('/api/os/grupos/' + pb)).grupos; } catch { ab.grupos = []; }
@@ -3519,7 +3525,8 @@ function resumoAbast() {
     const pessoa = $('abPessoa').selectedOptions[0];
     const w = pedidoWpp('ab');
     const ok = ab.pb && pessoa?.value && c.campo && (c.campo === 'completar' || (c.litros > 0 && c.total > 0)) && !w.falta;
-    $('abResumo').innerHTML = !c.campo ? 'Informe os litros ou o valor, ou use ⛽ Completar tanque.'
+    $('abResumo').innerHTML = ab.pb && !pessoa?.value ? '<span class="erro">Escolha quem usou a embarcação (vai pagar na comanda).</span>'
+        : !c.campo ? 'Informe os litros ou o valor, ou use ⛽ Completar tanque.'
         : c.campo === 'completar' ? `<b>⛽ Completar tanque</b> de ${esc(c.tipo)} (${brl(c.preco)}/L). A OS fica <b>aberta</b> no painel de saídas; ao concluir, informe os litros abastecidos: o valor entra na comanda${pessoa?.value ? ` de <b>${esc(pessoa.textContent.replace(/\s*\(.*$/, ''))}</b>` : ''} e a OS fecha.${w.falta ? ' <span class="erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>' : w.enviar_wpp ? ' 📲 A mensagem vai para o grupo.' : ''}`
         : !(c.litros > 0) ? '<span class="erro">Quantidade inválida.</span>'
         : `<b>${fmtQtd(c.litros)} L</b> de ${esc(c.tipo)} × ${brl(c.preco)} = <b>${brl(c.total)}</b>${pessoa?.value ? ` → comanda de <b>${esc(pessoa.textContent.replace(/\s*\(.*$/, ''))}</b>` : ''}. A OS fica <b>aberta</b> e aparece no painel de saídas.${w.falta ? ' <span class="erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>' : w.enviar_wpp ? ' 📲 A mensagem vai para o grupo.' : ''}`;
@@ -3593,6 +3600,15 @@ function ligarAbastecimento() {
     });
     $('osCorpo').addEventListener('change', (ev) => {
         if (ev.target.id === 'abPessoa' && ab.grupos?.length && $('abGrupo')) $('abGrupo').value = grupoPorCota(ab.grupos, ev.target.selectedOptions[0]?.dataset.cota);
+        // V.2612101000: escolheu o grupo de uma cota -> a pessoa passa a ser o autorizado dessa cota (se a marcada for de outra)
+        if (ev.target.id === 'abGrupo' && ab.grupos?.length) {
+            const cota = String(ab.grupos.find((g) => g.id === ev.target.value)?.cota || '').trim().toUpperCase();
+            const sel = $('abPessoa').selectedOptions[0];
+            if (cota && String(sel?.dataset.cota || '').trim().toUpperCase() !== cota) {
+                const op = [...$('abPessoa').options].find((o) => String(o.dataset.cota || '').trim().toUpperCase() === cota);
+                if (op) op.selected = true;
+            }
+        }
         if (ev.target.id === 'abWpp' && $('abGrupo')) $('abGrupo').disabled = !ev.target.checked;
         if (['abTipo', 'abPessoa', 'abWpp', 'abGrupo', 'abAberta'].includes(ev.target.id)) resumoAbast();
         if (ev.target.id === 'osWpp' && $('osGrupo')) $('osGrupo').disabled = !ev.target.checked;
