@@ -155,3 +155,62 @@
   background: #FDECE2; border-left: 3px solid #D97B45; border-radius: 4px;
   padding: 7px 10px; color: #6E3A1A;
 }
+
+/* ============================================================
+   EDIÇÃO DO CONTRATO — V.2612100315
+   Aberta enquanto o contrato não está conferido. O clique em
+   "Marcar como conferido" tranca; desfazer a conferência destranca.
+   ============================================================ */
+
+.ctr-edicao h4 {
+  margin: 18px 0 10px; font-size: 14px; color: #2A3442;
+  border-bottom: 1px solid #E3E8EF; padding-bottom: 6px;
+}
+.ctr-edicao h4:first-child { margin-top: 0; }
+
+.ctr-ficha-edit {
+  display: grid; gap: 10px 14px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.ctr-campo-edit { display: flex; flex-direction: column; gap: 3px; }
+.ctr-campo-edit > span { font-size: 11px; color: #6B7686; text-transform: uppercase; letter-spacing: .3px; }
+.ctr-campo-edit input,
+.ctr-campo-edit textarea {
+  border: 1px solid #CBD3DE; border-radius: 5px; padding: 7px 9px;
+  font-size: 13px; font-family: inherit; background: #fff; color: #1F2733;
+}
+.ctr-campo-edit input:focus,
+.ctr-campo-edit textarea:focus { outline: 2px solid #4C8DF6; outline-offset: -1px; border-color: #4C8DF6; }
+.ctr-campo-largo { margin-top: 10px; }
+
+.ctr-edicao-acoes { display: flex; gap: 8px; margin: 14px 0 4px; }
+
+.ctr-item-edit {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px;
+  border: 1px solid #E3E8EF; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px;
+  background: #FAFBFD;
+}
+.ctr-item-edit > strong { flex: 1 1 190px; font-size: 13px; color: #2A3442; }
+.ctr-item-edit label {
+  display: flex; flex-direction: column; gap: 3px;
+  font-size: 11px; color: #6B7686; text-transform: uppercase; letter-spacing: .3px;
+}
+.ctr-item-edit input {
+  width: 118px; border: 1px solid #CBD3DE; border-radius: 5px;
+  padding: 6px 8px; font-size: 13px; text-align: right; background: #fff;
+}
+.ctr-item-novo { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.ctr-item-novo select {
+  border: 1px solid #CBD3DE; border-radius: 5px; padding: 7px 9px;
+  font-size: 13px; background: #fff; min-width: 240px;
+}
+
+.btn-mini { padding: 6px 9px; font-size: 13px; line-height: 1; }
+.btn-perigo { color: #B3261E; border-color: #F0C4C0; }
+.btn-perigo:hover { background: #FDECEA; }
+
+/* motivo de a edição estar trancada, no rodapé da janela */
+.ctr-trava {
+  font-size: 12px; color: #7A5A12; background: #FFF6DC;
+  border: 1px solid #F2DFA8; border-radius: 5px; padding: 5px 9px;
+}

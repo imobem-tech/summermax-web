@@ -181,8 +181,162 @@ async function abrirDetalhe(id) {
     $('bConferir').textContent = c.conferido ? '↩️ Desfazer conferência' : '✔️ Marcar como conferido';
     $('bConferir').dataset.id = c.id_contrato;
     $('bConferir').dataset.estado = c.conferido ? 'sim' : 'nao';
+
+    // O botão de editar só aparece enquanto a edição estiver liberada; quando
+    // não estiver, o motivo fica escrito na tela, em vez de o botão sumir calado.
+    const ed = d.edicao || {};
+    $('bEditar').classList.toggle('oculto', !ed.liberada);
+    $('bEditar').dataset.id = c.id_contrato;
+    $('dTrava').textContent = ed.motivo || '';
+    $('dTrava').classList.toggle('oculto', !ed.motivo);
   } catch (e) {
     $('dCorpo').innerHTML = `<p class="vazio">Erro: ${esc(e.message)}</p>`;
+  }
+}
+
+// ============================================================
+// EDIÇÃO — aberta enquanto o contrato não está conferido
+//
+// Regra do Diniz (10/12/2026): editar o cadastro é prerrogativa de quem
+// confere. A tela abre os campos até o clique em "Marcar como conferido";
+// depois basta desfazer a conferência para consertar qualquer barbeiragem.
+// ============================================================
+
+function campoEdicao(rotulo, id, valor, tipo = 'text', extra = '') {
+  return `<label class="ctr-campo-edit"><span>${rotulo}</span>
+    <input type="${tipo}" id="${id}" value="${valor ?? ''}" ${extra}></label>`;
+}
+
+function abrirEdicao() {
+  const d = st.atual;
+  if (!d) return;
+  const c = d.contrato;
+  const soData = (v) => (v ? String(v).slice(0, 10) : '');
+
+  $('dCorpo').innerHTML = `
+    <div class="ctr-edicao">
+      <h4>Editando — nada é gravado até você salvar</h4>
+      <div class="ctr-ficha-edit">
+        ${campoEdicao('Número', 'eNumero', esc(c.numero || ''))}
+        ${campoEdicao('Assinatura', 'eAssinatura', soData(c.data_assinatura), 'date')}
+        ${campoEdicao('Início da fruição', 'eFruicao', soData(c.data_inicio_fruicao), 'date')}
+        ${campoEdicao('Prazo (meses)', 'ePrazo', c.prazo_meses ?? '', 'number', 'min="1" max="480"')}
+        ${campoEdicao('Valor total (R$)', 'eValor', c.valor_total ?? '', 'number', 'step="0.01" min="0"')}
+        ${campoEdicao('Embarcação (PB)', 'ePb', c.num_pb ?? '', 'number')}
+        ${campoEdicao('Cota', 'eCota', esc(c.cota || ''))}
+        ${campoEdicao('TNU deste contrato', 'eQtdTnu', c.qtd_tnu ?? '', 'number', 'step="0.01" min="0"')}
+        ${campoEdicao('TNU da embarcação', 'eTnuTotal', c.tnu_total ?? '', 'number', 'min="1"')}
+      </div>
+      <label class="ctr-campo-edit ctr-campo-largo"><span>Observação</span>
+        <textarea id="eObs" rows="2">${esc(c.observacao || '')}</textarea></label>
+      <p class="ctr-nota">Mudar o valor ou o prazo refaz o calendário de competências.
+        O item da cessão acompanha o valor novo.</p>
+      <div class="ctr-edicao-acoes">
+        <button class="btn btn-pri" id="eSalvar">💾 Salvar o contrato</button>
+        <button class="btn btn-sec" id="eCancelar">Cancelar</button>
+      </div>
+
+      <h4>Itens — é deles que a nota sai</h4>
+      <div id="eItens">${(d.itens || []).map(linhaItemEdicao).join('')}</div>
+      <div class="ctr-item-novo">
+        <select id="eNovaNatureza">
+          <option value="">acrescentar item…</option>
+          ${(st.naturezas || []).map((n) => `<option value="${n.id_natureza}">${esc(n.nome)}</option>`).join('')}
+        </select>
+        <button class="btn btn-sec" id="eAddItem">+ Acrescentar</button>
+      </div>
+    </div>`;
+
+  $('eSalvar').addEventListener('click', salvarContrato);
+  $('eCancelar').addEventListener('click', () => abrirDetalhe(c.id_contrato));
+  $('eAddItem').addEventListener('click', acrescentarItem);
+  $('eItens').addEventListener('click', acaoNoItem);
+}
+
+function linhaItemEdicao(i) {
+  return `
+    <div class="ctr-item-edit" data-item="${i.id_item}">
+      <strong>${esc(i.descricao)}</strong>
+      <span class="ctr-tag">${esc(i.natureza_codigo)}</span>
+      <label>Valor total <input type="number" step="0.01" class="iValorTotal" value="${i.valor_total ?? ''}"></label>
+      <label>Valor mensal <input type="number" step="0.01" class="iValorMensal" value="${i.valor_mensal ?? ''}"></label>
+      <label>Competências <input type="number" min="1" class="iQtd" value="${i.qtd_competencias ?? ''}"></label>
+      <button class="btn btn-mini" data-acao="salvar" title="Salvar este item">💾</button>
+      <button class="btn btn-mini btn-perigo" data-acao="remover" title="Remover este item">🗑️</button>
+    </div>`;
+}
+
+async function recarregarEdicao(id) {
+  st.atual = await api(`/api/contratos/${id}`);
+  abrirEdicao();
+}
+
+async function salvarContrato() {
+  const id = st.atual.contrato.id_contrato;
+  const corpo = {
+    numero: $('eNumero').value.trim(),
+    dataAssinatura: $('eAssinatura').value,
+    dataInicioFruicao: $('eFruicao').value,
+    prazoMeses: $('ePrazo').value,
+    valorTotal: $('eValor').value,
+    numPb: $('ePb').value,
+    cota: $('eCota').value.trim(),
+    qtdTnu: $('eQtdTnu').value,
+    tnuTotal: $('eTnuTotal').value,
+    observacao: $('eObs').value.trim(),
+  };
+  try {
+    const d = await api(`/api/contratos/${id}`, { method: 'PUT', body: JSON.stringify(corpo) });
+    aviso(`✅ ${esc(d.mensagem)}${(d.avisos || []).length ? ' · ' + esc(d.avisos.join(' · ')) : ''}`, 'ok');
+    await abrirDetalhe(id);
+    await carregarContratos();
+  } catch (e) {
+    aviso(`❌ ${esc(e.message)}`, 'alerta');
+  }
+}
+
+async function acrescentarItem() {
+  const idNat = $('eNovaNatureza').value;
+  if (!idNat) { aviso('Escolha a natureza do item que falta.', 'alerta'); return; }
+  const id = st.atual.contrato.id_contrato;
+  try {
+    const d = await api(`/api/contratos/${id}/itens`, {
+      method: 'POST',
+      body: JSON.stringify({ idNatureza: idNat, valorTotal: st.atual.contrato.valor_total }),
+    });
+    aviso(`✅ ${esc(d.mensagem)}`, 'ok');
+    await recarregarEdicao(id);
+  } catch (e) {
+    aviso(`❌ ${esc(e.message)}`, 'alerta');
+  }
+}
+
+async function acaoNoItem(ev) {
+  const bt = ev.target.closest('button[data-acao]');
+  if (!bt) return;
+  const linha = bt.closest('.ctr-item-edit');
+  const idItem = linha.dataset.item;
+  const id = st.atual.contrato.id_contrato;
+
+  try {
+    if (bt.dataset.acao === 'remover') {
+      if (!confirm('Remover este item do contrato? As competências dele saem junto.')) return;
+      const d = await api(`/api/contratos/${id}/itens/${idItem}`, { method: 'DELETE' });
+      aviso(`✅ ${esc(d.mensagem)}`, 'ok');
+    } else {
+      const d = await api(`/api/contratos/${id}/itens/${idItem}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          valorTotal: linha.querySelector('.iValorTotal').value,
+          valorMensal: linha.querySelector('.iValorMensal').value,
+          qtdCompetencias: linha.querySelector('.iQtd').value,
+        }),
+      });
+      aviso(`✅ ${esc(d.mensagem)}`, 'ok');
+    }
+    await recarregarEdicao(id);
+  } catch (e) {
+    aviso(`❌ ${esc(e.message)}`, 'alerta');
   }
 }
 
@@ -529,6 +683,8 @@ function ligarEventos() {
   ligarBuscaCliente();
 
   $('bAgenda').addEventListener('click', carregarAgenda);
+
+  $('bEditar').addEventListener('click', abrirEdicao);
 
   $('bConferir').addEventListener('click', async () => {
     const id = $('bConferir').dataset.id;

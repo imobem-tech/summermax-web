@@ -171,6 +171,7 @@ router.get('/:id(\\d+)', autenticar, async (req, res) => {
     ]);
 
     const contrato = c.rows[0];
+    const emitidas = comp.rows.filter((x) => x.situacao === 'EMITIDA').length;
     res.json({
       sucesso: true,
       contrato: {
@@ -179,6 +180,16 @@ router.get('/:id(\\d+)', autenticar, async (req, res) => {
       },
       itens: itens.rows,
       competencias: comp.rows,
+      // a tela abre ou tranca os campos por aqui
+      edicao: {
+        liberada: !contrato.conferido && emitidas === 0,
+        emitidas,
+        motivo: emitidas > 0
+          ? `${emitidas} competência(s) já viraram nota: este contrato não pode mais ser alterado.`
+          : contrato.conferido
+            ? 'Contrato conferido. Desfaça a conferência para editar.'
+            : null,
+      },
     });
   } catch (error) {
     console.error('Erro ao carregar contrato:', error);
@@ -388,21 +399,143 @@ router.post('/', autenticar, async (req, res) => {
 });
 
 // ============================================================
-// ALTERAÇÃO DE CABEÇALHO (não mexe nas competências já geradas)
-// PUT /api/contratos/:id
+// EDIÇÃO DO CONTRATO
+//
+// Regra decidida com o Diniz em 10/12/2026: o contrato é editável enquanto
+// NÃO estiver conferido; o clique em "Marcar como conferido" tranca. Para
+// consertar uma barbeiragem depois, desfaz-se a conferência e edita de novo —
+// a porta nunca fica fechada por fora.
+//
+// A única tranca definitiva é a nota: competência EMITIDA não volta atrás,
+// então contrato com nota emitida não se altera nem desconferindo.
 // ============================================================
+
+async function travaDeEdicao(id, cliente = pool) {
+  const r = await cliente.query(`
+    SELECT c.conferido,
+           (SELECT count(*) FROM public.fiscal_competencia f
+             WHERE f.id_contrato = c.id_contrato AND f.situacao = 'EMITIDA') AS emitidas
+      FROM public.contrato c WHERE c.id_contrato = $1
+  `, [id]);
+  if (!r.rows.length) return { ok: false, status: 404, mensagem: 'Contrato não encontrado.' };
+  const emitidas = Number(r.rows[0].emitidas);
+  if (emitidas > 0) {
+    return {
+      ok: false, status: 409,
+      mensagem: `Este contrato já tem ${emitidas} competência(s) com nota emitida. `
+        + 'Nota emitida não volta atrás: o contrato não pode mais ser alterado.',
+    };
+  }
+  if (r.rows[0].conferido) {
+    return {
+      ok: false, status: 409,
+      mensagem: 'Contrato conferido: a edição está trancada. '
+        + 'Desfaça a conferência para alterar.',
+    };
+  }
+  return { ok: true };
+}
+
+/**
+ * Refaz o calendário de competências do contrato inteiro, pela mesma conta da
+ * tela. Chamado depois de qualquer edição: mudar o valor ou o prazo muda o
+ * 1/n de todas as competências, e deixar o calendário velho no banco seria
+ * pior do que não ter calendário nenhum.
+ *
+ * Só apaga competência que ainda não virou nota.
+ */
+async function regerarCompetencias(cliente, idContrato) {
+  const c = (await cliente.query(
+    'SELECT * FROM public.contrato WHERE id_contrato = $1', [idContrato])).rows[0];
+  const itens = (await cliente.query(`
+    SELECT i.*, n.codigo, n.regra_competencia, n.base_calculo, n.percentual_padrao
+      FROM public.contrato_item i
+      JOIN public.fiscal_natureza n ON n.id_natureza = i.id_natureza
+     WHERE i.id_contrato = $1 AND i.ativo IS TRUE ORDER BY i.id_item
+  `, [idContrato])).rows;
+
+  await cliente.query(
+    `DELETE FROM public.fiscal_competencia
+      WHERE id_contrato = $1 AND situacao <> 'EMITIDA'`, [idContrato]);
+
+  const prazo = prazoEfetivo({
+    prazoMeses: c.prazo_meses,
+    dataInicioFruicao: c.data_inicio_fruicao,
+    dataAssinatura: c.data_assinatura,
+  });
+
+  let total = 0;
+  const avisos = [];
+  for (const i of itens) {
+    let qtd = i.qtd_competencias;
+    if (i.regra_competencia === 'FRACAO_PRAZO' && !qtd) qtd = prazo.meses;
+    const calc = gerarCompetencias({
+      regraCompetencia: i.regra_competencia,
+      naturezaCodigo: i.codigo,
+      descricao: i.descricao,
+      valorTotal: i.valor_total ?? c.valor_total,
+      valorMensal: i.valor_mensal,
+      qtdCompetencias: qtd,
+      inicioCompetencia: i.inicio_competencia || c.data_assinatura,
+      fimCompetencia: i.fim_competencia,
+      baseCalculo: i.base_calculo,
+      percentualComissao: i.percentual_comissao ?? i.percentual_padrao,
+    });
+    if (!calc.ok) { avisos.push(`${i.descricao}: ${calc.erros[0]}`); continue; }
+    for (const comp of calc.competencias) {
+      await cliente.query(`
+        INSERT INTO public.fiscal_competencia
+          (id_item, id_contrato, competencia, numero, de_total, valor, valor_bruto, situacao, motivo)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `, [i.id_item, idContrato, comp.competencia, comp.numero, comp.de,
+          comp.valor, comp.valorBruto, comp.situacao, comp.motivo]);
+      total++;
+    }
+    avisos.push(...(calc.avisos || []).map((a) => `${i.descricao}: ${a}`));
+  }
+  return { competencias: total, avisos };
+}
+
+// PUT /api/contratos/:id — cabeçalho
 router.put('/:id(\\d+)', autenticar, async (req, res) => {
   const id = Number(req.params.id);
+  const trava = await travaDeEdicao(id);
+  if (!trava.ok) return res.status(trava.status).json({ sucesso: false, mensagem: trava.mensagem });
+
   const campos = {
     numero: vazioParaNulo(req.body.numero),
     status: STATUS.includes(req.body.status) ? req.body.status : null,
     observacao: vazioParaNulo(req.body.observacao),
     cota: vazioParaNulo(req.body.cota),
+    valor_total: decimal(req.body.valorTotal),
+    prazo_meses: inteiro(req.body.prazoMeses),
+    data_assinatura: vazioParaNulo(req.body.dataAssinatura),
+    data_inicio_fruicao: vazioParaNulo(req.body.dataInicioFruicao),
+    num_pb: inteiro(req.body.numPb),
+    qtd_tnu: decimal(req.body.qtdTnu),
+    tnu_total: inteiro(req.body.tnuTotal),
   };
+
+  // valida com a mesma função da criação, sobre o estado que vai ficar
+  const atual = (await pool.query('SELECT * FROM public.contrato WHERE id_contrato = $1', [id])).rows[0];
+  const v = validarContrato({
+    idEmpresa: atual.id_empresa,
+    codigoCliente: atual.codigo_cliente,
+    numero: campos.numero ?? atual.numero,
+    dataAssinatura: campos.data_assinatura ?? atual.data_assinatura,
+    dataInicioFruicao: campos.data_inicio_fruicao ?? atual.data_inicio_fruicao,
+    prazoMeses: campos.prazo_meses ?? atual.prazo_meses,
+    valorTotal: campos.valor_total ?? atual.valor_total,
+    qtdTnu: campos.qtd_tnu ?? atual.qtd_tnu,
+    tnuTotal: campos.tnu_total ?? atual.tnu_total,
+    observacao: campos.observacao ?? atual.observacao,
+  });
+  if (!v.ok) return res.status(400).json({ sucesso: false, mensagem: v.erros[0], erros: v.erros });
+
   const sets = [];
   const par = [];
-  for (const [k, v] of Object.entries(campos)) {
-    if (v !== null) { par.push(v); sets.push(`${k} = $${par.length}`); }
+  for (const [k, val] of Object.entries(campos)) {
+    if (val !== null && val !== undefined) { par.push(val); sets.push(`${k} = $${par.length}`); }
   }
   if (!sets.length) return res.status(400).json({ sucesso: false, mensagem: 'Nada para alterar.' });
 
@@ -411,13 +544,171 @@ router.put('/:id(\\d+)', autenticar, async (req, res) => {
   sets.push(`atualizado_em = (now() AT TIME ZONE 'America/Sao_Paulo')`);
   par.push(id);
 
+  const cliente = await getClient();
   try {
-    const r = await pool.query(`UPDATE public.contrato SET ${sets.join(', ')} WHERE id_contrato = $${par.length} RETURNING id_contrato`, par);
-    if (!r.rows.length) return res.status(404).json({ sucesso: false, mensagem: 'Contrato não encontrado.' });
-    res.json({ sucesso: true, mensagem: 'Contrato atualizado.' });
+    await cliente.query('BEGIN');
+    await cliente.query(
+      `UPDATE public.contrato SET ${sets.join(', ')} WHERE id_contrato = $${par.length}`, par);
+
+    // O valor mora em DOIS lugares: no cabeçalho e no item da cessão — e é do
+    // ITEM que a competência nasce. Mudar só o cabeçalho deixaria o calendário
+    // preso no valor velho, que é pior do que não ter mudado nada. Então o
+    // item que espelhava o valor antigo acompanha; item com valor próprio
+    // diferente não é tocado, porque ali alguém decidiu outra coisa.
+    const avisosExtras = [];
+    if (campos.valor_total !== null && campos.valor_total !== undefined
+        && Number(atual.valor_total) !== Number(campos.valor_total)) {
+      const esp = await cliente.query(`
+        UPDATE public.contrato_item i SET valor_total = $1
+          FROM public.fiscal_natureza n
+         WHERE n.id_natureza = i.id_natureza
+           AND i.id_contrato = $2
+           AND n.regra_competencia = 'FRACAO_PRAZO'
+           AND (i.valor_total IS NULL OR i.valor_total = $3)
+        RETURNING i.id_item
+      `, [campos.valor_total, id, atual.valor_total]);
+      if (esp.rowCount) {
+        avisosExtras.push(`O valor do item da cessão acompanhou o contrato (${esp.rowCount} item).`);
+      } else {
+        avisosExtras.push('Atenção: nenhum item acompanhou o valor novo — '
+          + 'confira o valor de cada item, porque é dele que a nota sai.');
+      }
+    }
+
+    const r = await regerarCompetencias(cliente, id);
+    await cliente.query('COMMIT');
+    res.json({
+      sucesso: true,
+      mensagem: `Contrato atualizado. ${r.competencias} competência(s) recalculada(s).`,
+      avisos: [...avisosExtras, ...r.avisos],
+    });
   } catch (error) {
+    await cliente.query('ROLLBACK');
     console.error('Erro ao atualizar contrato:', error);
-    res.status(500).json({ sucesso: false, mensagem: 'Erro ao atualizar o contrato' });
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao atualizar o contrato. Nada foi gravado.' });
+  } finally {
+    cliente.release();
+  }
+});
+
+// POST /api/contratos/:id/itens — acrescenta um item que falta
+router.post('/:id(\\d+)/itens', autenticar, async (req, res) => {
+  const id = Number(req.params.id);
+  const trava = await travaDeEdicao(id);
+  if (!trava.ok) return res.status(trava.status).json({ sucesso: false, mensagem: trava.mensagem });
+
+  const idNatureza = inteiro(req.body.idNatureza);
+  if (!idNatureza) return res.status(400).json({ sucesso: false, mensagem: 'Escolha a natureza fiscal do item.' });
+  const nat = (await pool.query(
+    'SELECT * FROM public.fiscal_natureza WHERE id_natureza = $1 AND ativo IS TRUE', [idNatureza])).rows;
+  if (!nat.length) return res.status(400).json({ sucesso: false, mensagem: 'Natureza fiscal inválida.' });
+
+  const cliente = await getClient();
+  try {
+    await cliente.query('BEGIN');
+    await cliente.query(`
+      INSERT INTO public.contrato_item
+        (id_contrato, id_natureza, descricao, valor_total, valor_mensal, qtd_competencias,
+         inicio_competencia, fim_competencia, percentual_comissao, gera_nota)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    `, [
+      id, idNatureza,
+      String(req.body.descricao || nat[0].nome).slice(0, 200),
+      decimal(req.body.valorTotal), decimal(req.body.valorMensal),
+      inteiro(req.body.qtdCompetencias),
+      vazioParaNulo(req.body.inicioCompetencia), vazioParaNulo(req.body.fimCompetencia),
+      nat[0].base_calculo === 'COMISSAO'
+        ? (decimal(req.body.percentualComissao) ?? nat[0].percentual_padrao) : null,
+      req.body.geraNota !== false,
+    ]);
+    const r = await regerarCompetencias(cliente, id);
+    await cliente.query('COMMIT');
+    res.json({ sucesso: true, mensagem: `Item acrescentado. ${r.competencias} competência(s) recalculada(s).`, avisos: r.avisos });
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    console.error('Erro ao acrescentar item:', error);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao acrescentar o item. Nada foi gravado.' });
+  } finally {
+    cliente.release();
+  }
+});
+
+// PUT /api/contratos/:id/itens/:idItem — corrige um item
+router.put('/:id(\\d+)/itens/:idItem(\\d+)', autenticar, async (req, res) => {
+  const id = Number(req.params.id);
+  const idItem = Number(req.params.idItem);
+  const trava = await travaDeEdicao(id);
+  if (!trava.ok) return res.status(trava.status).json({ sucesso: false, mensagem: trava.mensagem });
+
+  const campos = {
+    descricao: vazioParaNulo(req.body.descricao),
+    valor_total: decimal(req.body.valorTotal),
+    valor_mensal: decimal(req.body.valorMensal),
+    qtd_competencias: inteiro(req.body.qtdCompetencias),
+    inicio_competencia: vazioParaNulo(req.body.inicioCompetencia),
+    fim_competencia: vazioParaNulo(req.body.fimCompetencia),
+    percentual_comissao: decimal(req.body.percentualComissao),
+  };
+  if (typeof req.body.geraNota === 'boolean') campos.gera_nota = req.body.geraNota;
+
+  const sets = [];
+  const par = [];
+  for (const [k, v] of Object.entries(campos)) {
+    if (v !== null && v !== undefined) { par.push(v); sets.push(`${k} = $${par.length}`); }
+  }
+  if (!sets.length) return res.status(400).json({ sucesso: false, mensagem: 'Nada para alterar no item.' });
+  par.push(idItem, id);
+
+  const cliente = await getClient();
+  try {
+    await cliente.query('BEGIN');
+    const u = await cliente.query(
+      `UPDATE public.contrato_item SET ${sets.join(', ')}
+        WHERE id_item = $${par.length - 1} AND id_contrato = $${par.length}`, par);
+    if (!u.rowCount) {
+      await cliente.query('ROLLBACK');
+      return res.status(404).json({ sucesso: false, mensagem: 'Item não encontrado neste contrato.' });
+    }
+    const r = await regerarCompetencias(cliente, id);
+    await cliente.query('COMMIT');
+    res.json({ sucesso: true, mensagem: `Item atualizado. ${r.competencias} competência(s) recalculada(s).`, avisos: r.avisos });
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    console.error('Erro ao atualizar item:', error);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao atualizar o item. Nada foi gravado.' });
+  } finally {
+    cliente.release();
+  }
+});
+
+// DELETE /api/contratos/:id/itens/:idItem — tira um item que não devia estar lá
+router.delete('/:id(\\d+)/itens/:idItem(\\d+)', autenticar, async (req, res) => {
+  const id = Number(req.params.id);
+  const idItem = Number(req.params.idItem);
+  const trava = await travaDeEdicao(id);
+  if (!trava.ok) return res.status(trava.status).json({ sucesso: false, mensagem: trava.mensagem });
+
+  const cliente = await getClient();
+  try {
+    await cliente.query('BEGIN');
+    await cliente.query(
+      `DELETE FROM public.fiscal_competencia
+        WHERE id_item = $1 AND situacao <> 'EMITIDA'`, [idItem]);
+    const d = await cliente.query(
+      'DELETE FROM public.contrato_item WHERE id_item = $1 AND id_contrato = $2', [idItem, id]);
+    if (!d.rowCount) {
+      await cliente.query('ROLLBACK');
+      return res.status(404).json({ sucesso: false, mensagem: 'Item não encontrado neste contrato.' });
+    }
+    const r = await regerarCompetencias(cliente, id);
+    await cliente.query('COMMIT');
+    res.json({ sucesso: true, mensagem: `Item removido. ${r.competencias} competência(s) recalculada(s).` });
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    console.error('Erro ao remover item:', error);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao remover o item. Nada foi gravado.' });
+  } finally {
+    cliente.release();
   }
 });
 
