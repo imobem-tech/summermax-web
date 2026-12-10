@@ -560,6 +560,12 @@ body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }
 .op-dp-texto { min-height: 150px; resize: vertical; font: inherit; font-size: 14px; }
 .op-dp-previa { border: 1px solid #D7E9DC; background: #F3FBF5; border-radius: 8px; padding: 10px 12px; font-size: 14px; white-space: normal; max-height: 220px; overflow: auto; }
 .op-dp-previa small { display: block; color: #6B7785; font-size: 11px; margin-bottom: 4px; }
+/* 🖼️ imagem no disparo — V.2612092130 */
+.op-dp-imagem { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.op-dp-imagem img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #D7E9DC; }
+.op-dp-imagem span { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-dp-imagem small { display: block; color: #6B7785; font-size: 11px; }
+.op-dp-previa-img { display: block; max-width: 100%; max-height: 160px; border-radius: 6px; margin: 2px 0 6px; }
 .op-dp-envio { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .op-dp-and { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; margin-bottom: 10px; border-radius: 8px; background: #FFF8EC; border: 1px solid #F3DDB0; font-size: 13px; }
 .op-dp-and.fim { background: #EEF7F0; border-color: #CFE6D5; }

@@ -10,6 +10,10 @@
 // Grupos: public.wpp_grupos_agenda (pb, cota, nome, grupowppid), sem as embarcações de plano Cancelado.
 // Variáveis na mensagem: {embarcacao}, {pb}, {cota} (cada grupo recebe a sua; deixa as mensagens diferentes).
 // Acesso: menu op.disparos (Operador incluído no padrão). Cópia local grava só com DISPAROS_LIBERAR_GRAVACAO=sim.
+//
+// 🖼️ V.2612092130 (item 53): imagem opcional. O navegador reduz a foto e manda em POST /imagem (binário, não JSON,
+// porque o express.json do servidor aceita só 100 KB); ela fica UMA vez em public.disparo_imagem e cada mensagem
+// da fila começa com [imagem:<id>]. O robô (wpp/fila.js, V.2612092130) troca a marca pela foto, com o texto de legenda.
 // ============================================================
 
 import express from 'express';
@@ -24,6 +28,12 @@ const LIBERAR = String(process.env.DISPAROS_LIBERAR_GRAVACAO || '').toLowerCase(
 const INTERVALO_S = 20;          // entre um grupo e outro
 const MAX_GRUPOS = 300;          // por disparo
 const MAX_TEXTO = 3000;
+const MAX_IMAGEM = 3 * 1024 * 1024;   // já chega reduzida pelo navegador (~200–500 KB)
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// tipo pelo conteúdo (não confia no cabeçalho)
+const tipoImagem = (b) => (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg'
+  : b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG' ? 'image/png'
+  : b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' ? 'image/webp' : null);
 const AGORA_LOCAL = `(now() AT TIME ZONE 'America/Sao_Paulo')`;   // a fila grava hora local (sem fuso)
 const localDoPlano = (p) => (/_ctg$/i.test(String(p || '')) ? 'CTG' : 'GRACIOSA');
 
@@ -68,11 +78,38 @@ router.get('/grupos', async (req, res) => {
   }
 });
 
-// POST /api/disparos  { mensagem, grupos: [id...] }  -> agenda uma mensagem por grupo, espaçadas
+// POST /api/disparos/imagem  (corpo = a imagem em binário: image/jpeg, image/png ou image/webp) -> { id }
+router.post('/imagem', express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: MAX_IMAGEM }), async (req, res) => {
+  const b = Buffer.isBuffer(req.body) ? req.body : null;
+  if (!b || b.length < 100) return res.status(400).json({ sucesso: false, mensagem: 'Imagem vazia ou em formato não aceito (use JPG, PNG ou WEBP).' });
+  const tipo = tipoImagem(b);
+  if (!tipo) return res.status(400).json({ sucesso: false, mensagem: 'O arquivo não é uma imagem JPG, PNG ou WEBP.' });
+  let client;
+  try {
+    client = await getClient();
+    await client.query(LIBERAR ? 'BEGIN READ WRITE' : 'BEGIN');
+    const r = await client.query(`INSERT INTO public.disparo_imagem (tipo, dados, tamanho, criado_por) VALUES ($1, $2, $3, $4) RETURNING id`,
+      [tipo, b, b.length, String(req.usuario.nome || req.usuario.email || 'site').trim()]);
+    await client.query('COMMIT');
+    res.status(201).json({ sucesso: true, id: r.rows[0].id, tamanho: b.length });
+  } catch (e) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    if (e.code === '25006') return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Para liberar, use DISPAROS_LIBERAR_GRAVACAO=sim no .env.' });
+    if (e.code === '42P01') return res.status(503).json({ sucesso: false, mensagem: 'A tabela das imagens (disparo_imagem) ainda não foi criada no banco.' });
+    console.error('❌ Erro ao guardar a imagem do disparo:', e);
+    res.status(500).json({ sucesso: false, mensagem: 'Erro ao guardar a imagem.' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// POST /api/disparos  { mensagem, grupos: [id...], imagem?: id }  -> agenda uma mensagem por grupo, espaçadas
 router.post('/', async (req, res) => {
   const mensagem = String(req.body?.mensagem ?? '').replace(/\r\n?/g, '\n').trim();
   const ids = [...new Set((Array.isArray(req.body?.grupos) ? req.body.grupos : []).map((x) => String(x || '').trim()).filter(Boolean))];
-  if (mensagem.replace(/\s/g, '').length < 3) return res.status(400).json({ sucesso: false, mensagem: 'Escreva a mensagem.' });
+  const imagem = req.body?.imagem ? String(req.body.imagem).trim() : '';
+  if (imagem && !UUID.test(imagem)) return res.status(400).json({ sucesso: false, mensagem: 'Imagem inválida. Escolha a imagem de novo.' });
+  if (!imagem && mensagem.replace(/\s/g, '').length < 3) return res.status(400).json({ sucesso: false, mensagem: 'Escreva a mensagem.' });
   if (mensagem.length > MAX_TEXTO) return res.status(400).json({ sucesso: false, mensagem: `Mensagem muito longa (máx. ${MAX_TEXTO} caracteres).` });
   if (!ids.length) return res.status(400).json({ sucesso: false, mensagem: 'Escolha pelo menos um grupo.' });
   if (ids.length > MAX_GRUPOS) return res.status(400).json({ sucesso: false, mensagem: `No máximo ${MAX_GRUPOS} grupos por disparo.` });
@@ -86,6 +123,10 @@ router.post('/', async (req, res) => {
     const validos = new Map((await listarGrupos(client)).map((g) => [g.id, g]));
     const fora = ids.filter((id) => !validos.has(id));
     if (fora.length) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: `${fora.length} grupo(s) não encontrado(s) ou de embarcação cancelada. Recarregue a lista.` }); }
+    if (imagem && !(await client.query(`SELECT 1 FROM public.disparo_imagem WHERE id = $1`, [imagem])).rowCount) {
+      await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: 'A imagem não foi encontrada. Escolha a imagem de novo.' });
+    }
+    const marca = imagem ? `[imagem:${imagem}]\n` : '';
     // começa agora, ou depois do último que ainda está esperando (de outro disparo)
     const inicio = (await client.query(`
       SELECT to_char(GREATEST(${AGORA_LOCAL}, COALESCE(max(criado_em) + make_interval(secs => $1), ${AGORA_LOCAL})), 'YYYY-MM-DD HH24:MI:SS.US') AS t
@@ -96,11 +137,11 @@ router.post('/', async (req, res) => {
       const r = (await client.query(`
         INSERT INTO public.wpp_fila_agenda (grupo_id, mensagem, status, criado_em)
         VALUES ($1, $2, 'agendado', $3::timestamp + make_interval(secs => $4)) RETURNING id`,
-        [g.id, aplicarVariaveis(mensagem, g), inicio, i * INTERVALO_S])).rows[0];
+        [g.id, marca + aplicarVariaveis(mensagem, g), inicio, i * INTERVALO_S])).rows[0];
       criados.push(Number(r.id));
     }
     await client.query('COMMIT');
-    console.log(`📣 Disparo de ${quem} (${req.usuario.email}): ${criados.length} grupo(s), fila ${criados[0]}…${criados[criados.length - 1]}`);
+    console.log(`📣 Disparo de ${quem} (${req.usuario.email}): ${criados.length} grupo(s)${imagem ? ' com imagem' : ''}, fila ${criados[0]}…${criados[criados.length - 1]}`);
     liberarAgendados().catch(() => {});   // o primeiro já sai agora
     res.status(201).json({ sucesso: true, ids: criados, total: criados.length, minutos: Math.ceil(((criados.length - 1) * INTERVALO_S) / 60) });
   } catch (e) {
