@@ -3125,7 +3125,35 @@ function ligarJanelaMens() {
 // ---------- 📣 Disparo nos grupos do WhatsApp — V.2612091600 (pedido do Ricardo, 09/12/2026)
 // Escolhe os grupos (filtros por local, tipo e plano, ou um a um), escreve a mensagem e agenda: o servidor grava
 // uma mensagem por grupo na fila do robô, uma a cada 20 s. Dá para acompanhar e cancelar o que ainda não saiu.
-const dp = { grupos: null, marcados: new Set(), intervalo: 20, max: 300, ultimo: null, timer: null };
+const dp = { grupos: null, marcados: new Set(), intervalo: 20, max: 300, ultimo: null, timer: null, imagem: null };
+// 🖼️ V.2612092130 (item 53): imagem opcional, reduzida aqui no navegador (lado maior 1600 px, JPEG) antes de subir.
+const DP_LADO_MAX = 1600;
+function reduzirImagemDp(arquivo) {
+    return new Promise((ok, falha) => {
+        const url = URL.createObjectURL(arquivo);
+        const img = new Image();
+        img.onload = () => {
+            const k = Math.min(1, DP_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);   // PNG transparente vira fundo branco
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            URL.revokeObjectURL(url);
+            c.toBlob((b) => (b ? ok({ blob: b, url: URL.createObjectURL(b), nome: arquivo.name, w: c.width, h: c.height }) : falha(new Error('não consegui converter a imagem'))), 'image/jpeg', 0.85);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('o arquivo não é uma imagem que o navegador consiga abrir')); };
+        img.src = url;
+    });
+}
+function tirarImagemDp() { if (dp.imagem) URL.revokeObjectURL(dp.imagem.url); dp.imagem = null; }
+function desenharImagemDp() {
+    const box = $('dpImagem'); if (!box) return;
+    const i = dp.imagem;
+    box.innerHTML = i ? `<img src="${i.url}" alt=""><span>${esc(i.nome)}<small>${i.w}×${i.h} · ${Math.round(i.blob.size / 1024)} KB</small></span>
+                         <button type="button" class="btn btn-sec" id="dpTirarImg">✖ Tirar</button>`
+                      : '<button type="button" class="btn btn-sec" id="dpEscolherImg">📎 Imagem (opcional)</button>';
+}
 const DP_GUARDA = 'op.disparo';
 const nomePlanoDp = (p) => (typeof nomePlano === 'function' ? nomePlano(p) : p) || 'sem plano';
 async function abrirDisparos() {
@@ -3177,7 +3205,9 @@ function desenharDisparos() {
             </div>
             <div class="op-dp-col">
                 <div class="op-cli-sec">2. Mensagem</div>
-                <textarea id="dpTexto" class="campo op-dp-texto" maxlength="3000" placeholder="Escreva a mensagem. Use *negrito* e _itálico_ como no WhatsApp.">${esc(texto)}</textarea>
+                <div class="op-dp-imagem" id="dpImagem"></div>
+                <input type="file" id="dpArquivo" accept="image/jpeg,image/png,image/webp" hidden>
+                <textarea id="dpTexto" class="campo op-dp-texto" maxlength="3000" placeholder="Escreva a mensagem (com imagem, vira a legenda). Use *negrito* e _itálico_ como no WhatsApp.">${esc(texto)}</textarea>
                 <div class="op-cli-msg">Pode usar <code>{embarcacao}</code>, <code>{pb}</code> e <code>{cota}</code>: cada grupo recebe a sua. Mensagens diferentes também diminuem o risco de bloqueio.</div>
                 <div class="op-cli-sec">Prévia</div>
                 <div class="op-dp-previa" id="dpPrevia"></div>
@@ -3186,6 +3216,7 @@ function desenharDisparos() {
             </div>
         </div>`;
     desenharListaDp();
+    desenharImagemDp();
     previaDp();
     desenharAndamento();
 }
@@ -3211,16 +3242,26 @@ function previaDp() {
     const t = $('dpTexto').value;
     const g = dp.grupos.find((x) => dp.marcados.has(x.id)) || dp.grupos[0] || {};
     const txt = t.replace(/\{embarcacao\}/gi, g.embarcacao || '').replace(/\{pb\}/gi, g.pb ?? '').replace(/\{cota\}/gi, g.cota || '');
-    $('dpPrevia').innerHTML = t.trim() ? `<small>como fica no grupo ${esc(g.nome || '')}:</small>${esc(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>').replace(/\n/g, '<br>')}` : '<span class="op-cli-msg">A mensagem aparece aqui.</span>';
+    const img = dp.imagem ? `<img class="op-dp-previa-img" src="${dp.imagem.url}" alt="">` : '';
+    $('dpPrevia').innerHTML = t.trim() || img ? `<small>como fica no grupo ${esc(g.nome || '')}:</small>${img}${esc(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>').replace(/\n/g, '<br>')}` : '<span class="op-cli-msg">A mensagem aparece aqui.</span>';
 }
 async function enviarDisparo() {
     const ids = [...dp.marcados], mensagem = $('dpTexto').value.trim();
-    if (!mensagem) { alert('Escreva a mensagem.'); $('dpTexto').focus(); return; }
-    if (!confirm(`Disparar esta mensagem para ${ids.length} grupo(s) do WhatsApp?\n\nSai um a cada ${dp.intervalo} segundos (${tempoDp(ids.length)} até o último). Dá para cancelar o que ainda não saiu.`)) return;
+    if (!mensagem && !dp.imagem) { alert('Escreva a mensagem ou escolha uma imagem.'); $('dpTexto').focus(); return; }
+    if (!confirm(`Disparar esta mensagem${dp.imagem ? ' COM A IMAGEM' : ''} para ${ids.length} grupo(s) do WhatsApp?\n\nSai um a cada ${dp.intervalo} segundos (${tempoDp(ids.length)} até o último). Dá para cancelar o que ainda não saiu.`)) return;
     $('dpEnviar').disabled = true;
     try {
-        const d = await postar('/api/disparos', { mensagem, grupos: ids });
-        dp.ultimo = { ids: d.ids, total: d.total, quando: new Date().toISOString(), texto: mensagem.slice(0, 80) };
+        let imagem = null;
+        if (dp.imagem) {   // sobe a imagem primeiro (binário), depois agenda as mensagens com o id dela
+            const r = await fetch('/api/disparos/imagem', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'image/jpeg' }, body: dp.imagem.blob });
+            if (r.status === 401) { window.location.href = '/'; throw new Error('sessão expirada'); }
+            const di = await r.json().catch(() => ({ mensagem: `erro ${r.status} ao enviar a imagem` }));
+            if (!r.ok || di.sucesso === false) throw new Error(di.mensagem || 'erro ao enviar a imagem');
+            imagem = di.id;
+        }
+        const d = await postar('/api/disparos', { mensagem, grupos: ids, imagem });
+        dp.ultimo = { ids: d.ids, total: d.total, quando: new Date().toISOString(), texto: (imagem ? '🖼️ ' : '') + mensagem.slice(0, 80) };
+        tirarImagemDp();
         localStorage.setItem(DP_GUARDA, JSON.stringify(dp.ultimo));
         dp.marcados.clear();
         $('dpTexto').value = '';
@@ -3261,6 +3302,8 @@ function ligarDisparos() {
         if (ev.target.closest('[data-fechar]')) { fecharDisparos(); return; }
         if (ev.target.closest('#dpEnviar')) { enviarDisparo(); return; }
         if (ev.target.closest('#dpCancelar')) { cancelarDisparo(); return; }
+        if (ev.target.closest('#dpEscolherImg')) { $('dpArquivo').click(); return; }
+        if (ev.target.closest('#dpTirarImg')) { tirarImagemDp(); desenharImagemDp(); previaDp(); return; }
         if (ev.target.closest('#dpMarcarTodos')) { gruposFiltrados().forEach((g) => dp.marcados.add(g.id)); desenharListaDp(); previaDp(); return; }
         if (ev.target.closest('#dpDesmarcar')) { dp.marcados.clear(); desenharListaDp(); previaDp(); return; }
         const tr = ev.target.closest('tr[data-dp-id]');
@@ -3280,6 +3323,14 @@ function ligarDisparos() {
             desenharListaDp(); previaDp(); return;
         }
         if (['dpLocal', 'dpTipo', 'dpPlano'].includes(ev.target.id)) desenharListaDp();
+        if (ev.target.id === 'dpArquivo') {
+            const f = ev.target.files?.[0]; ev.target.value = '';
+            if (!f) return;
+            if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { alert('Use uma imagem JPG, PNG ou WEBP.'); return; }
+            if (f.size > 25 * 1024 * 1024) { alert('Imagem grande demais (máximo 25 MB).'); return; }
+            reduzirImagemDp(f).then((i) => { tirarImagemDp(); dp.imagem = i; desenharImagemDp(); previaDp(); })
+                .catch((e) => alert('Não foi possível usar a imagem: ' + e.message));
+        }
     });
     m.addEventListener('input', (ev) => { if (ev.target.id === 'dpBusca') desenharListaDp(); else if (ev.target.id === 'dpTexto') previaDp(); });
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !m.hidden) fecharDisparos(); });
