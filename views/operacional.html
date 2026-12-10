@@ -6,7 +6,7 @@
     <title>Operacional - SUMMERMAX</title>
     <link rel="stylesheet" href="/css/dashboard.css">
     <link rel="stylesheet" href="/css/produtos.css">
-    <link rel="stylesheet" href="/css/operacional.css?v=2612062300">
+    <link rel="stylesheet" href="/css/operacional.css?v=2612092220">
 </head>
 <body class="op-body">
     <script>if (/[?&]embed=emb(&|$)/.test(location.search)) document.body.classList.add('op-embed');</script>
@@ -59,12 +59,8 @@
         <!-- Atalhos -->
         <!-- V.2612031200: atalhos "Saídas do dia" e "Retornos" retirados (pedido do Ricardo, 03/12/2026):
              os quadros "saídas pendentes hoje" e "embarcações na água" acima abrem as mesmas janelas -->
+        <!-- V.2612091430: atalho "Comandas" retirado (pedido do Ricardo, 09/12/2026): o quadro "comandas abertas" acima abre a mesma janela -->
         <div class="op-grade">
-            <a class="op-bloco" href="#comandas" id="blocoComandas">
-                <span class="op-icone">🧾</span>
-                <span class="op-nome">Comandas</span>
-                <span class="op-desc">Buscar o cliente e ver as comandas abertas e o histórico de consumo</span>
-            </a>
             <a class="op-bloco" href="#clientes" id="blocoClientes">
                 <span class="op-icone">👥</span>
                 <span class="op-nome">Clientes</span>
@@ -99,6 +95,11 @@
                 <span class="op-icone">📦</span>
                 <span class="op-nome">Estoque</span>
                 <span class="op-desc">Saldos da conveniência, entrada de mercadoria, saída sem venda e contagem</span>
+            </a>
+            <a class="op-bloco" href="#disparos" id="blocoDisparos">
+                <span class="op-icone">📣</span>
+                <span class="op-nome">Disparo nos grupos</span>
+                <span class="op-desc">Mandar uma mensagem para vários grupos do WhatsApp das embarcações, pelo robô, uma a cada 20 segundos</span>
             </a>
         </div>
     </main>
@@ -186,6 +187,12 @@
                 <input type="search" id="embBusca" class="campo" autocomplete="off"
                        placeholder="Número, nome da embarcação, marca/modelo, proprietário, apelido ou autorizado">
                 <div class="op-emb-filtros">
+                    <select id="embLocal" class="op-emb-local" title="Local pelo plano: plano terminado em _ctg = CTG; os demais = Graciosa">
+                        <option value="">📍 CTG e Graciosa</option>
+                        <option value="CTG">📍 só CTG</option>
+                        <option value="GRACIOSA">📍 só Graciosa</option>
+                    </select>
+                    <select id="embTipo" class="op-emb-local" title="Tipo de embarcação"><option value="">🚤 Todos os tipos</option></select>
                     <label><input type="checkbox" id="embNaAgua"> 🌊 só as que estão na água</label>
                     <label><input type="checkbox" id="embVencidas"> ⚠️ só com atividade vencida</label>
                     <label><input type="checkbox" id="embCanceladas"> incluir canceladas</label>
@@ -240,6 +247,20 @@
     </div>
 
     <!-- Janela: 📦 Estoque (tela /estoque.html no modo embutido) — V.2612031100 -->
+    <!-- Janela: 📣 disparo nos grupos do WhatsApp — V.2612091600 -->
+    <div id="modalDisp" class="modal" hidden>
+        <div class="modal-caixa op-cli-caixa op-cmd-caixa">
+            <div class="modal-topo">
+                <h3>📣 Disparo nos grupos do WhatsApp</h3>
+                <button class="modal-fechar" data-fechar title="Fechar (Esc)">×</button>
+            </div>
+            <div id="dpCorpo" class="op-cli-ficha op-dp"></div>
+            <div class="modal-rodape">
+                <button class="btn btn-sec" data-fechar>Fechar</button>
+            </div>
+        </div>
+    </div>
+
     <div id="modalEstoque" class="modal" hidden>
         <div class="modal-caixa op-sd-caixa">
             <div class="modal-topo">
@@ -304,7 +325,7 @@
         </div>
     </div>
 
-    <script src="/js/operacional.js?v=2612061230b"></script>
+    <script src="/js/operacional.js?v=2612092220"></script>
 </body>
 </html>
 

@@ -56,11 +56,16 @@ export const CATALOGO = [
       { chave: 'op.estoque.entrada', titulo: '📥 Entrada de produtos' },
       { chave: 'op.estoque.saida', titulo: '📤 Saída de produtos (sem venda)' },
       { chave: 'op.estoque.ajuste', titulo: '⚖️ Contagem / ajuste de estoque' },
+      { chave: 'op.estoque.ativar', titulo: '⏻ Ativar / desativar produto' },   // V.2612081000
     ] },
     { chave: 'op.os', titulo: '🛠️ Ordens de serviço', apis: ['/api/os', '/api/os/grupos'], acoes: [
       { chave: 'op.os.rotina', titulo: '🔁 Rotina: gerar OS' },
       { chave: 'op.os.fechar_lote', titulo: 'Fechar OS em lote' },
     ] },
+    // V.2612091600: disparo de mensagens nos grupos do WhatsApp (pedido do Ricardo: Operador também)
+    { chave: 'op.disparos', titulo: '📣 Disparo nos grupos do WhatsApp', apis: ['/api/disparos'] },
+    // V.2612092100: tabela de controle do combustível (administrativo, só consulta), CTG × Graciosa
+    { chave: 'op.combustivel', titulo: '⛽ Controle de combustível', paginas: ['/combustivel.html'], apis: ['/api/combustivel'] },
     { chave: 'op.abastecimento', titulo: '⛽ Abastecimento', apis: ['/api/os/abastecimento', '/api/os/combustiveis', '/api/os/grupos'] },
     { chave: 'op.saidas', titulo: '⚓ Saídas do dia e retornos', paginas: ['/saidas.html', '/painel-tv.html'], apis: ['/api/saidas', '/api/os/grupos'], acoes: [
       { chave: 'op.saidas.agendar', titulo: 'Agendar saída' },
@@ -116,7 +121,7 @@ export function acessosPadrao(nivel) {
   const tudo = () => { MENUS.forEach((m) => { r[m.chave] = 'alterar'; }); ACOES.forEach((a) => { r[a.chave] = 'sim'; }); };
   if (NIVEIS_TOTAIS.includes(nivel) || nivel === 'ADMIN_EMPRESA') tudo();
   else if (nivel === 'OPERADOR') {
-    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas', 'op.mensalidades', 'op.estoque'].forEach((k) => { r[k] = 'alterar'; });
+    ['op.tela', 'op.clientes', 'op.comandas', 'op.pdv', 'op.caixa', 'op.embarcacoes', 'op.os', 'op.abastecimento', 'op.saidas', 'op.mensalidades', 'op.estoque', 'op.disparos'].forEach((k) => { r[k] = 'alterar'; });
     r['op.pendencias'] = 'ver';
     ['op.embarcacoes.trocar_dono', 'op.embarcacoes.nova', 'op.os.rotina', 'op.saidas.agendar', 'op.estoque.entrada', 'op.estoque.saida'].forEach((k) => { r[k] = 'sim'; });
   } else if (nivel === 'FINANCEIRO') {

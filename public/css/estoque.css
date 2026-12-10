@@ -65,3 +65,7 @@ body.es-embed .es-content { padding: 12px 16px 24px; max-width: none; margin: 0;
     .es-filtros input[type="search"] { min-width: 0; width: 100%; }
     .es-num { width: 76px; }
 }
+/* V.2612081000: inativos e ativar/desativar na contagem */
+.es-tabela tr.es-inativo td { color: #8a8a8a; background: #FAFAFA; }
+.es-ativ { padding: 2px 10px; font-size: 12px; }
+.es-ativ.ativar { border-color: #9CD3A8; color: #1E6B35; background: #F3FAF5; }

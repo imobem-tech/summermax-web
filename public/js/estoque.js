@@ -171,16 +171,42 @@ function difTexto(p, v) {
     const d = Math.round((c - p.saldo) * 100) / 100;
     return d === 0 ? '<span class="ok">confere</span>' : `<b class="${d > 0 ? 'pos' : 'neg'}">${d > 0 ? '+' : ''}${qtd(d)}</b>`;
 }
+// V.2612081000 (pedido do Ricardo, 08/12/2026): ocultar os já contados hoje; mostrar inativos e ativar/desativar
+const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });   // AAAA-MM-DD
+const digitado = (p) => String(st.contagem[p.codigo] ?? '').trim() !== '';
 function desenharContagem() {
     if (!st.d) return;
     const q = $('cBusca').value.trim(), g = $('cGrupo').value, so = $('cSoPreench').checked;
-    const lista = st.prods.filter((p) => !p.inativo && (!g || String(p.grupo) === g) && combina(p, q) && (!so || String(st.contagem[p.codigo] ?? '').trim() !== ''))
-        .sort((a, b) => String(a.descricao).localeCompare(String(b.descricao), 'pt-BR'));
-    $('cTabela').innerHTML = `<thead><tr><th class="n">Cód.</th><th>Produto</th><th class="n">Sistema</th><th class="n">Contado</th><th class="n">Diferença</th><th>Últ. contagem</th></tr></thead>
-        <tbody>${lista.map((p) => `<tr><td class="n">${p.codigo}</td><td>${esc(p.descricao)}</td><td class="n">${qtd(p.saldo)}</td>
+    const ocultarHoje = $('cOcultarHoje').checked, inat = $('cInativos').checked, hoje = hojeSP(), ativar = !!st.d.pode_ativar;
+    const base = st.prods.filter((p) => (inat || !p.inativo) && (!g || String(p.grupo) === g) && combina(p, q) && (!so || digitado(p)));
+    // o que já foi digitado continua na lista, mesmo contado hoje
+    const lista = base.filter((p) => !ocultarHoje || digitado(p) || String(p.ult_contagem || '').slice(0, 10) !== hoje)
+        .sort((a, b) => (a.inativo - b.inativo) || String(a.descricao).localeCompare(String(b.descricao), 'pt-BR'));
+    const nOcultos = base.length - lista.length;
+    const btn = (p) => (p.inativo
+        ? `<button type="button" class="btn btn-sec es-ativ ativar" data-ativo="${p.codigo}" data-para="1" title="Volta a aparecer nas comandas e no PDV">Ativar</button>`
+        : `<button type="button" class="btn btn-sec es-ativ" data-ativo="${p.codigo}" data-para="0" title="Some das comandas e do PDV. Saldo e histórico não mudam">Desativar</button>`);
+    $('cTabela').innerHTML = `<thead><tr><th class="n">Cód.</th><th>Produto</th><th class="n">Sistema</th><th class="n">Contado</th><th class="n">Diferença</th><th>Últ. contagem</th>${ativar ? '<th></th>' : ''}</tr></thead>
+        <tbody>${lista.map((p) => `<tr class="${p.inativo ? 'es-inativo' : ''}"><td class="n">${p.codigo}</td><td>${esc(p.descricao)}${p.inativo ? ' <span class="es-tag">inativo</span>' : ''}</td><td class="n">${qtd(p.saldo)}</td>
             <td class="n"><input class="campo es-num" data-cont="${p.codigo}" value="${esc(st.contagem[p.codigo] ?? '')}" inputmode="decimal"></td>
-            <td class="n" data-dif="${p.codigo}">${difTexto(p, st.contagem[p.codigo])}</td><td>${dataCurta(p.ult_contagem)}</td></tr>`).join('') || '<tr><td colspan="6" class="es-vazio">Nenhum produto.</td></tr>'}</tbody>`;
+            <td class="n" data-dif="${p.codigo}">${difTexto(p, st.contagem[p.codigo])}</td><td>${String(p.ult_contagem || '').slice(0, 10) === hoje ? '<b class="ok">hoje</b>' : dataCurta(p.ult_contagem)}</td>
+            ${ativar ? `<td class="n">${btn(p)}</td>` : ''}</tr>`).join('') || `<tr><td colspan="${ativar ? 7 : 6}" class="es-vazio">Nenhum produto.</td></tr>`}</tbody>
+        ${nOcultos ? `<tfoot><tr><td colspan="${ativar ? 7 : 6}" class="es-vazio">${nOcultos} produto${nOcultos === 1 ? '' : 's'} já contado${nOcultos === 1 ? '' : 's'} hoje (escondido${nOcultos === 1 ? '' : 's'}).</td></tr></tfoot>` : ''}`;
     atualizarBotaoContagem();
+}
+async function mudarAtivo(b) {
+    const cod = Number(b.dataset.ativo), ativo = b.dataset.para === '1', p = st.porCod.get(cod);
+    if (!p) return;
+    const aviso = ativo ? `Ativar ${p.descricao}?\n\nVolta a aparecer no "Lançar produto" das comandas e no PDV.`
+        : `Desativar ${p.descricao}?\n\nSome do "Lançar produto" das comandas e do PDV. O saldo (${qtd(p.saldo)}) e o histórico não mudam, e dá para ativar de novo aqui.`;
+    if (!confirm(aviso)) return;
+    b.disabled = true;
+    try {
+        await api('/api/estoque/ativo', { produto: cod, ativo });
+        $('cMsg').innerHTML = `<span class="ok">✅ ${esc(p.descricao)} ${ativo ? 'ativado' : 'desativado'}.</span>`;
+        await carregar();
+        desenharContagem();
+    } catch (e) { b.disabled = false; $('cMsg').innerHTML = `<span class="erro">❌ ${esc(e.message)}</span>`; }
 }
 function atualizarBotaoContagem() {
     const n = preenchidos().length;
@@ -240,7 +266,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // contagem
     lerRascunho();
-    ['cBusca', 'cGrupo', 'cSoPreench'].forEach((id) => $(id).addEventListener(id === 'cBusca' ? 'input' : 'change', desenharContagem));
+    try { $('cOcultarHoje').checked = localStorage.getItem('es_ocultarHoje') === '1'; } catch { /* sem armazenamento */ }
+    $('cOcultarHoje').addEventListener('change', (ev) => { try { localStorage.setItem('es_ocultarHoje', ev.target.checked ? '1' : '0'); } catch { /* ignora */ } });
+    ['cBusca', 'cGrupo', 'cSoPreench', 'cOcultarHoje', 'cInativos'].forEach((id) => $(id).addEventListener(id === 'cBusca' ? 'input' : 'change', desenharContagem));
+    $('cTabela').addEventListener('click', (ev) => { const b = ev.target.closest('[data-ativo]'); if (b && !b.disabled) mudarAtivo(b); });
     $('cTabela').addEventListener('input', (ev) => {
         const cod = ev.target.dataset.cont; if (cod === undefined) return;
         st.contagem[cod] = ev.target.value; salvarRascunho();

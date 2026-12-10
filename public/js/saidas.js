@@ -37,6 +37,9 @@ function formatarAtraso(min) {
 }
 
 // OS de abastecimento abertas da embarcação (V.2612011800)
+// V.2612091900: "completar tanque" não tem litros até a conclusão
+const litrosAbast = (a, ok) => (ok && a.litros_reais ? `${esc(a.litros_reais)} L${a.completar ? ' <small>tanque</small>' : ` <small>de ${esc(a.litros || '?')}</small>`}`
+    : a.completar ? 'Completar <small>tanque</small>' : `${esc(a.litros || '?')} L`);
 function abastecimentoHtml(s) {
     const ab = Array.isArray(s.abastecimentos) ? s.abastecimentos : [];
     if (!ab.length) return '';
@@ -46,7 +49,7 @@ function abastecimentoHtml(s) {
         const dia = String(a.quando || '').slice(0, 10);
         const quando = dia && dia !== hojeTxt ? ` <small>${dia.slice(8, 10)}/${dia.slice(5, 7)}</small>` : '';
         const ok = !!a.concluida_em, canc = ok && a.cancelado;
-        const litros = ok && a.litros_reais ? `${esc(a.litros_reais)} L <small>de ${esc(a.litros || '?')}</small>` : `${esc(a.litros || '?')} L`;
+        const litros = litrosAbast(a, ok);
         const titulo = canc ? `OS ${a.os}: desistência registrada às ${String(a.concluida_em).slice(11, 16)}` : ok ? `OS ${a.os} concluída às ${String(a.concluida_em).slice(11, 16)}` : `OS ${a.os} aberta: clique para concluir ou registrar desistência`;
         return `<button type="button" class="sd-abast ${canc ? 'cancel' : ok ? 'ok' : ''}" data-abast="${a.os}" title="${titulo}">${canc ? '✖' : ok ? '✅' : '⛽'} ${litros}<br><span>${canc ? 'cancelado' : esc(a.tipo || 'Combustível')}</span>${quando}</button>`;
     }).join('');
@@ -81,7 +84,7 @@ function cartaoAbast(a) {
     const hojeD = agora().toDateString();
     const saidaTxt = prox ? `⚓ saída ${prox.toDateString() === hojeD ? 'hoje' : String(a.proxima_saida).slice(8, 10) + '/' + String(a.proxima_saida).slice(5, 7)} às ${hhmm(prox)}` : 'sem saída agendada';
     const ok = !!a.concluida_em, canc = ok && a.cancelado;
-    const litros = ok && a.litros_reais ? `${esc(a.litros_reais)} L <small>de ${esc(a.litros || '?')}</small>` : `${esc(a.litros || '?')} L`;
+    const litros = litrosAbast(a, ok);
     return `<div class="sd-card sd-card-abast ${canc ? 'cancelada' : ok ? 'concluida' : dias > 0 ? 'atrasada' : ''}">
         <div class="sd-card-hora">${canc ? '✖' : ok ? '✅' : '⛽'}<button type="button" class="sd-abast ${canc ? 'cancel' : ok ? 'ok' : ''}" data-abast="${a.os}" title="${canc ? 'Desistência' : ok ? 'Concluído' : 'Clique para concluir ou registrar desistência'}">${litros}<br><span>${canc ? 'cancelado' : esc(a.combustivel || 'Combustível')}</span></button></div>
         <div class="sd-card-emb">${esc(String(a.embarcacao || '').trim() || 'Sem nome')}${a.pb ? `<span class="pb">PB ${a.pb}</span>` : ''}</div>
@@ -262,13 +265,23 @@ async function abrirConfirmarSaida(id) {
                 <select id="svColab" class="campo"><option value="">— escolha —</option>${nomes.map((n) => `<option ${n.toUpperCase() === atual ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
             <label class="sd-ab-campo"><span>Hora Motor de Saída ${sv.info.allmax ? '(<b>obrigatória: ALLMAX</b>)' : '(opcional)'}${sv.info.hm_saida !== null ? ` · já informada: ${String(sv.info.hm_saida).replace('.', ',')}` : ''}</span>
                 <input id="svHm" class="campo sd-hm" inputmode="numeric" maxlength="7" placeholder="000,0" autocomplete="off"></label>
-            <small class="sd-hm-dica">Digite só os números: o último vira a casa decimal (ex.: 4 8 2 → 48,2).</small>
+            <small class="sd-hm-dica">Digite só os números: o último vira a casa decimal (ex.: 4 8 2 → 48,2).${sv.info.ultimo_hm ? ` · Último HM de retorno: <b>${fmtHMsd(sv.info.ultimo_hm.hm)}</b> (${esc(sv.info.ultimo_hm.dia)}${sv.info.ultimo_hm.cota ? ', cota ' + esc(sv.info.ultimo_hm.cota) : ''}) → aceita de <b>${fmtHMsd(sv.info.ultimo_hm.hm)}</b> a <b>${fmtHMsd(sv.info.ultimo_hm.hm + 0.1)}</b>` : ''}</small>
+            <div id="svHmCritica"></div>
             <div class="sd-ab-wpp">${sv.info.grupos.length
                 ? `<label><input type="checkbox" id="svWpp" checked> 📲 Avisar "Saída confirmada" no grupo: ${sv.info.grupos.map((g) => esc(g.nome || 'grupo')).join(', ')}</label>`
                 : `<span class="sd-ab-sem">⚠️ Nenhum grupo do WhatsApp com a cota ${esc(sv.info.cota || '-')}: o aviso <b>não</b> será enviado. Depois de confirmar, a mensagem aparece aqui para copiar.</span>`}</div>`;
         $('svConfirmar').disabled = !info.pode_editar || !sv.info.hoje;
         $('svColab').focus();
     } catch (e) { $('svCorpo').innerHTML = `<span class="sd-ab-erro">❌ ${esc(e.message)}</span>`; }
+}
+// V.2612092000: mesma análise do robô — HM de saída entre o último HM de retorno e ele + 0,1
+const fmtHMsd = (v) => Number(v).toFixed(1).replace('.', ',');
+function criticaHMsd(hmTxt) {
+    const u = sv.info?.ultimo_hm;
+    if (!hmTxt || !u || !/^\d{1,5},\d$/.test(hmTxt)) return '';
+    const hm = Number(hmTxt.replace(',', '.')), diff = Number((hm - u.hm).toFixed(1));
+    if (diff >= 0 && diff <= 0.1) return '';
+    return `⚠️ ${hmTxt} está fora do esperado: o último HM de retorno é ${fmtHMsd(u.hm)} (diferença ${diff > 0 ? '+' : ''}${String(diff).replace('.', ',')}). Aceita de ${fmtHMsd(u.hm)} a ${fmtHMsd(u.hm + 0.1)}. Confira o horímetro.`;
 }
 async function confirmarSaida() {
     const i = sv.info; if (!i) return;
@@ -277,8 +290,10 @@ async function confirmarSaida() {
     if (!colabNome) { $('svAviso').innerHTML = '<span class="sd-ab-erro">Escolha o colaborador responsável.</span>'; $('svColab').focus(); return; }
     if (hm && !/^\d{1,5},\d$/.test(hm)) { $('svAviso').innerHTML = '<span class="sd-ab-erro">Hora Motor: use o formato 000,0.</span>'; $('svHm').focus(); return; }
     if (i.allmax && !hm && i.hm_saida === null) { $('svAviso').innerHTML = '<span class="sd-ab-erro">Embarcação ALLMAX: informe a Hora Motor de Saída.</span>'; $('svHm').focus(); return; }
+    const crit = criticaHMsd(hm);
+    if (crit) { $('svAviso').innerHTML = `<span class="sd-ab-erro">${esc(crit)}</span>`; $('svHm').focus(); return; }
     const enviar = !!$('svWpp')?.checked;
-    if (!window.confirm(`Confirmar a SAÍDA de ${i.embarcacao || ''} (PB ${i.pb}) agora?\n\nColaborador: ${colabNome}${hm ? '\nHora Motor: ' + hm : ''}\nWhatsApp: ${enviar ? 'avisar no grupo' : 'NÃO avisar'}`)) return;
+    if (!window.confirm(`Confirmar a SAÍDA de ${i.embarcacao || ''} (PB ${i.pb}) agora?\n\nColaborador: ${colabNome}${hm ? `\n\nCONFIRMA *${hm}* como Hora Motor de Saída?` : ''}\n\nWhatsApp: ${enviar ? 'avisar no grupo' + (hm ? ' (saída confirmada + Hora Motor registrada)' : '') : 'NÃO avisar'}`)) return;
     const btn = $('svConfirmar'); btn.disabled = true; btn.textContent = 'Confirmando…';
     try {
         const d = await postarSaida(`/api/saidas/${sv.id}/confirmar-saida`, { colaborador: colabNome, hora_motor: hm, enviar_grupo: enviar });
@@ -286,7 +301,7 @@ async function confirmarSaida() {
         carregarRetornos();
         if (d.grupos) {
             $('modalSaiu').hidden = true;
-            mostrarToast(`🚤 Saída de ${i.embarcacao || 'PB ' + i.pb} confirmada às ${d.quando.slice(11, 16)} · 📲 aviso no grupo`, 6000);
+            mostrarToast(`🚤 Saída de ${i.embarcacao || 'PB ' + i.pb} confirmada às ${d.quando.slice(11, 16)} · 📲 aviso no grupo${d.hm_confirmada ? ` · ✅ HM ${d.hm_confirmada} confirmada no grupo` : ''}`, 6000);
         } else {
             sv.msg = d.mensagem;
             $('svCorpo').innerHTML = `<div class="sd-ab-aviso">✅ Saída confirmada às ${esc(d.quando.slice(11, 16))}. ⚠️ O aviso <b>não</b> foi enviado ao grupo: copie e cole no grupo certo.</div>
@@ -309,11 +324,21 @@ async function copiarSaiu() {
 }
 
 // ---------- Concluir abastecimento (fecha a OS) — V.2612012000 ----------
-const abC = { os: null, det: null, pedidos: 0, desistencia: false };
+const abC = { os: null, det: null, pedidos: 0, desistencia: false, completar: false, preco: 0, tipo: '' };
 const numSd = (t) => { const s = String(t ?? '').trim(); return s === '' ? NaN : Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s); };
 const fmtL = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function ajustarModoAbast() {
     const reais = numSd($('abLitros').value);
+    if (abC.completar) {   // V.2612091900: completar tanque — os litros informados viram o valor na comanda
+        abC.desistencia = reais === 0;
+        $('abTextoRotulo').textContent = abC.desistencia ? 'Motivo da desistência (obrigatório)' : 'Observação';
+        $('abConcluir').textContent = abC.desistencia ? '✖ Registrar desistência' : '✔ Concluir e lançar na comanda';
+        $('abConcluir').classList.toggle('sd-btn-perigo', abC.desistencia);
+        $('abAviso').innerHTML = abC.desistencia ? 'Nada foi lançado ainda: só fecha a OS.'
+            : Number.isFinite(reais) && reais > 0 ? `<b>${fmtL(reais)} L</b> × R$ ${fmtL(abC.preco)} = <b>R$ ${fmtL(Math.round(reais * abC.preco * 100) / 100)}</b> na comanda; o combustível sai do estoque e a OS fecha.`
+            : 'Informe os litros que entraram no tanque.';
+        return;
+    }
     const menos = Number.isFinite(reais) && reais < abC.pedidos;
     abC.desistencia = reais === 0;
     $('abTextoRotulo').textContent = abC.desistencia ? 'Motivo da desistência (obrigatório)' : menos ? 'Motivo da diferença de litros (obrigatório)' : 'Observação';
@@ -343,10 +368,12 @@ async function abrirConcluirAbast(os) {
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || 'erro');
         abC.det = d;
         const o = d.os;
-        const litros = (String(o.obs).match(/⛽ - \*([0-9.,]+) litros/) || [])[1] || '?';
+        abC.completar = !!d.completar;
+        const litros = abC.completar ? '' : (String(o.obs).match(/⛽ - \*([0-9.,]+) litros/) || [])[1] || '?';
         const tipo = (String(o.obs).match(/Abastecer \*([^*]+)\*/) || [])[1] || 'combustível';
+        abC.tipo = tipo; abC.preco = (d.precos || []).find((x) => x.tipo === tipo)?.preco || 0;
         const quem = (String(o.obs).match(/🙋 ```([^`]+)```/) || [])[1] || '';
-        $('abInfo').innerHTML = `<b>${esc(o.embarcacao || '')}</b> <span class="pb">PB ${o.pb}</span><br>⛽ <b>${esc(litros)} L de ${esc(tipo)}</b>${quem ? ' · 🙋 ' + esc(tituloCase(quem)) : ''}<br><small>OS ${o.numero} · aberta em ${String(o.aberta_em).slice(8, 10)}/${String(o.aberta_em).slice(5, 7)} às ${String(o.aberta_em).slice(11, 16)}</small>`;
+        $('abInfo').innerHTML = `<b>${esc(o.embarcacao || '')}</b> <span class="pb">PB ${o.pb}</span><br>⛽ <b>${abC.completar ? 'Completar tanque' : esc(litros) + ' L'} de ${esc(tipo)}</b>${quem ? ' · 🙋 ' + esc(tituloCase(quem)) : ''}<br><small>OS ${o.numero} · aberta em ${String(o.aberta_em).slice(8, 10)}/${String(o.aberta_em).slice(5, 7)} às ${String(o.aberta_em).slice(11, 16)}</small>`;
         if (o.fechada_em) {
             $('abInfo').innerHTML += `<div class="sd-ab-ok">✅ Concluído em ${String(o.fechada_em).slice(8, 10)}/${String(o.fechada_em).slice(5, 7)} às ${String(o.fechada_em).slice(11, 16)}</div>`;
             return;
@@ -359,22 +386,27 @@ async function abrirConcluirAbast(os) {
                <select class="campo" id="abGrupo"><option value="">— escolha o grupo —</option>${g.map((x) => `<option value="${esc(x.id)}" ${x.id === sug ? 'selected' : ''}>${esc(x.nome || 'grupo')}${x.cota ? ' · cota ' + esc(x.cota) : ''}</option>`).join('')}</select>`
             : '<span class="sd-ab-sem">Embarcação sem grupo de WhatsApp: não envia mensagem.</span>';
         $('abTexto').value = 'Abastecimento realizado';
-        abC.pedidos = numSd(litros) || 0;
-        $('abPedidos').textContent = `(lançados ${litros} L de ${tipo})`;
+        abC.pedidos = abC.completar ? Infinity : numSd(litros) || 0;
+        $('abPedidos').textContent = abC.completar ? `(completar tanque · R$ ${fmtL(abC.preco)}/L)` : `(lançados ${litros} L de ${tipo})`;
         $('abLitros').value = litros;
         ajustarModoAbast();
         $('abForm').hidden = false; $('abConcluir').disabled = false; $('abDesistir').hidden = false;
         if (!d.gravacao) $('abAviso').textContent = '🔒 Gravação de OS desligada nesta cópia (OS_LIBERAR_GRAVACAO): nada será gravado.';
-        $('abTexto').focus(); $('abTexto').select();
+        if (abC.completar) $('abLitros').focus(); else { $('abTexto').focus(); $('abTexto').select(); }
     } catch (e) { $('abInfo').innerHTML = `<span class="sd-ab-erro">❌ ${esc(e.message)}</span>`; }
 }
 async function concluirAbast() {
     const texto = $('abTexto').value.trim();
     const reais = numSd($('abLitros').value);
     if (!Number.isFinite(reais) || reais < 0) { $('abAviso').innerHTML = '<span class="sd-ab-erro">Litros abastecidos inválido.</span>'; return; }
+    if (abC.completar) {   // V.2612091900
+        if (reais === 0 && texto.replace(/\s/g, '').length < 5) { $('abAviso').innerHTML = '<span class="sd-ab-erro">Informe o motivo da desistência (pelo menos 5 letras).</span>'; $('abTexto').focus(); return; }
+        if (!window.confirm(reais === 0 ? 'Registrar DESISTÊNCIA do completar tanque?\n\nNada foi lançado: só fecha a OS.'
+            : `Concluir com ${fmtL(reais)} L de ${abC.tipo}?\n\nLança R$ ${fmtL(Math.round(reais * abC.preco * 100) / 100)} na comanda, tira o combustível do estoque e fecha a OS.`)) return;
+    }
     if (reais > abC.pedidos) { $('abAviso').innerHTML = `<span class="sd-ab-erro">Mais que o lançado (${fmtL(abC.pedidos)} L): registre outro abastecimento para a diferença.</span>`; return; }
-    if (reais < abC.pedidos && texto.replace(/\s/g, '').length < 5) { $('abAviso').innerHTML = '<span class="sd-ab-erro">Informe o motivo (pelo menos 5 letras).</span>'; $('abTexto').focus(); return; }
-    if (reais < abC.pedidos && !window.confirm(reais === 0 ? `Registrar DESISTÊNCIA do abastecimento?\n\nEstorna ${fmtL(abC.pedidos)} L na comanda e no estoque de combustível.` : `Concluir com ${fmtL(reais)} L (de ${fmtL(abC.pedidos)} L)?\n\nEstorna ${fmtL(abC.pedidos - reais)} L na comanda e no estoque.`)) return;
+    if (!abC.completar && reais < abC.pedidos && texto.replace(/\s/g, '').length < 5) { $('abAviso').innerHTML = '<span class="sd-ab-erro">Informe o motivo (pelo menos 5 letras).</span>'; $('abTexto').focus(); return; }
+    if (!abC.completar && reais < abC.pedidos && !window.confirm(reais === 0 ? `Registrar DESISTÊNCIA do abastecimento?\n\nEstorna ${fmtL(abC.pedidos)} L na comanda e no estoque de combustível.` : `Concluir com ${fmtL(reais)} L (de ${fmtL(abC.pedidos)} L)?\n\nEstorna ${fmtL(abC.pedidos - reais)} L na comanda e no estoque.`)) return;
     const enviar = !!$('abWpp')?.checked;
     const grupo = enviar ? ($('abGrupo')?.value || '') : '';
     if (enviar && !grupo) { $('abAviso').innerHTML = '<span class="sd-ab-erro">Escolha o grupo do WhatsApp ou desmarque o envio.</span>'; return; }
@@ -387,6 +419,7 @@ async function concluirAbast() {
         if (!r.ok || d.sucesso === false) throw new Error(d.mensagem || `erro ${r.status}`);
         $('modalAbast').hidden = true;
         mostrarToast(`${d.desistencia ? '✖ Desistência registrada' : '✅ Abastecimento concluído'} (OS ${abC.os})` +
+            (d.completar && !d.desistencia ? ` · ${fmtL(d.litros)} L = R$ ${fmtL(d.total)} na comanda ${d.comanda}${d.comanda_nova ? ' (nova)' : ''}` : '') +
             (d.estorno_comanda ? ` · estorno de R$ ${fmtL(d.estorno_comanda.valor)} na comanda ${d.estorno_comanda.comanda}` : '') +
             (d.wpp_enviado ? ' · 📲 mensagem enviada ao grupo' : '') + (d.aviso ? ' · ⚠️ ' + d.aviso : ''), d.aviso ? 12000 : 6000);
         await carregar();
@@ -671,6 +704,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ev.target.id !== 'svHm') return;
         const dig = ev.target.value.replace(/\D/g, '').replace(/^0+(?=\d{2})/, '').slice(0, 6);
         ev.target.value = !dig ? '' : dig.length === 1 ? '0,' + dig : dig.slice(0, -1) + ',' + dig.slice(-1);
+        const crit = criticaHMsd(ev.target.value);   // V.2612092000: avisa enquanto digita
+        if ($('svHmCritica')) $('svHmCritica').innerHTML = crit ? `<span class="sd-ab-erro">${esc(crit)}</span>` : '';
     });
     // aviso do retorno no grupo: lembra a escolha (V.2612020200)
     try { $('retAvisar').checked = localStorage.getItem('sd_retAvisar') !== '0'; } catch { /* sem armazenamento */ }

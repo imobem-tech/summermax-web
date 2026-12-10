@@ -55,7 +55,7 @@ function itemPend(s) {
     const ag = data(s.agendamento), min = (ag - agora()) / 60000;
     const sit = min < 0 ? ['atrasada', `⏰ ${duracao(-min)}`] : min <= 30 ? ['breve', `em ${duracao(min)}`] : ['', ''];
     const abast = (s.abastecimentos || []).filter((o) => !o.concluida_em && !o.cancelado)
-        .map((o) => `<span class="tv-tag abast">⛽ ${esc(o.litros || '?')} L</span>`).join('');
+        .map((o) => `<span class="tv-tag abast">⛽ ${o.completar ? 'completar' : esc(o.litros || '?') + ' L'}</span>`).join('');
     return `<div class="tv-item ${sit[0]} ${s.check_ok ? 'pronta' : ''}">
         <div class="tv-l1"><span class="tv-h">${hhmm(ag)}</span><span class="tv-pb">${s.pb ?? ''}</span>
             <span class="tv-emb">${esc(s.embarcacao || 'sem nome')}</span><span class="tv-tipo">${esc(tipoCurto(s.tipo))}</span>

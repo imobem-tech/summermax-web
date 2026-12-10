@@ -35,6 +35,8 @@ import comandasRoutes from './routes/comandas.js';
 import saidasRoutes from './routes/saidas.js';
 import caixaRoutes from './routes/caixa.js';
 import osRoutes from './routes/os.js';
+import disparosRoutes from './routes/disparos.js';   // 📣 disparo de mensagens nos grupos (V.2612091600)
+import combustivelRoutes from './routes/combustivel.js';   // ⛽ controle de combustível CTG / Graciosa (V.2612092100)
 import ideiasRoutes from './routes/ideias.js';   // 💡 só aparece onde existe o IDEIAS.md (cópia local)
 
 // Importar middlewares
@@ -133,6 +135,10 @@ app.use('/api/caixa', caixaRoutes);
 // API de ordens de serviço (consultar e fechar)
 app.use('/api/os', osRoutes);
 
+// 📣 Disparo de mensagens nos grupos do WhatsApp (pelo robô, espaçadas)
+app.use('/api/disparos', disparosRoutes);
+app.use('/api/combustivel', combustivelRoutes);   // ⛽ V.2612092100
+
 // 💡 Lista de ideias (só leitura, só administradores; sem o IDEIAS.md responde indisponível)
 app.use('/api/ideias', ideiasRoutes);
 
@@ -160,6 +166,11 @@ app.get('/produtos.html', autenticarHTML, (req, res) => {
 // 👥 RH: escala de funcionários (PROTEGIDO)
 app.get('/rh.html', autenticarHTML, (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'rh.html'));
+});
+
+// ⛽ Controle de combustível CTG / Graciosa (PROTEGIDO) — V.2612092100
+app.get('/combustivel.html', autenticarHTML, (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'combustivel.html'));
 });
 
 // 📦 Estoque (PROTEGIDO)

@@ -165,6 +165,7 @@ router.get('/', podeVer, async (req, res) => {
 //      (DT_Encerramento nulo, como VerificarComandaAberta); sem comanda aberta, cria uma nova.
 // Preço: o último cadastrado de cada tipo em P_BOAT_7_Combistivel.
 // ============================================================
+const MARCA_COMPLETAR = '⛽ - *Completar tanque*';   // V.2612091900: OS de "completar tanque" (sem litros até a conclusão)
 const SQL_PRECOS = `SELECT DISTINCT ON ("Tipo") "Tipo" AS tipo, "Preco_litro" AS preco
                     FROM public."P_BOAT_7_Combistivel" WHERE COALESCE(trim("Tipo"), '') <> '' AND "Preco_litro" > 0
                     ORDER BY "Tipo", "Código" DESC`;
@@ -197,7 +198,39 @@ router.get('/grupos/:pb', podeVer, async (req, res) => {
   }
 });
 
-// POST /api/os/abastecimento  { pb, cliente, tipo, litros | valor, obs, enviar_wpp, grupo_id }
+// ⛽ Saída de combustível + linha na comanda de quem usou — V.2612091900 (separado para o "completar tanque" usar na conclusão)
+//   1. P_BOAT_8_Combistivel_Mov: Quant negativa, Vl_Total positivo, Estoque_Atual = último - litros, Leitura_calculada = última + litros
+//   2. comanda aberta mais recente do cliente (DT_Encerramento nulo), ou uma nova: linha "Abastecimento <tipo>" (produto 0)
+async function lancarCombustivelEComanda(client, { os, pb, cliente, tipo, preco, litros, total, obs }) {
+  // uma de cada vez, para o estoque e a leitura não se cruzarem
+  await client.query(`SELECT pg_advisory_xact_lock(hashtext('summermax_combustivel'))`);
+  const ult = (await client.query(`
+    SELECT COALESCE("Estoque_Atual", 0) AS est, COALESCE("Leitura_calculada", 0) AS leit
+    FROM public."P_BOAT_8_Combistivel_Mov" WHERE "Tipo_comb" = $1 ORDER BY "Código" DESC LIMIT 1`, [tipo])).rows[0] || { est: 0, leit: 0 };
+  await client.query(`
+    INSERT INTO public."P_BOAT_8_Combistivel_Mov"
+      ("Num_OS", "Dt_OS", "Cod_Emb_PB", "Cod_proprietario", "Tipo_comb", "Vl_Litro", "Vl_Total", "Quant", "Estoque_Atual", "Leitura_calculada")
+    VALUES ($1, ${AGORA_ACCESS}, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [os, pb, cliente, tipo, preco, total, -litros, Number(ult.est) - litros, Number(ult.leit) + litros]);
+
+  // comanda de quem usou: a aberta mais recente, ou uma nova
+  let comanda = n((await client.query(`
+    SELECT max("Cod_Comanda") AS c FROM public."P_BOAT_z_12_Comandas" WHERE "Cliente_Cod" = $1 AND "DT_Encerramento" IS NULL`, [cliente])).rows[0].c);
+  const nova = !comanda;
+  if (nova) comanda = await numeroNovaComanda(client);
+  await client.query(`
+    INSERT INTO public."P_BOAT_z_12_Comandas"
+      ("Cod_Comanda", "Cliente_Cod", "Autorizado_Cod", "OS_Cod", "Emb_Cod", "Data_Lancamento", "Produto_Cod", "Quant_Prod", "Preco_unit",
+       "Preco_Total", "Pagamentos", "Produto_Desc", "Observacao", "Título", "Arquivada", "Fechada_Comanda")
+    VALUES ($1, $2, $2, $3, $4, ${AGORA_LOCAL}, 0, $5, $6, $7, 0, $8, $9, 'CTG', false, false)`,
+    [comanda, cliente, os, pb, litros, preco, total, `Abastecimento ${tipo}`, `OS ${os}${obs ? ' — ' + obs : ''}`.slice(0, 250)]);
+
+  return { comanda, nova };
+}
+
+// POST /api/os/abastecimento  { pb, cliente, tipo, litros | valor | completar: true, obs, enviar_wpp, grupo_id }
+// V.2612091900: completar = "completar tanque": a OS nasce aberta SEM litros, sem combustível e sem comanda;
+//   tudo isso é lançado na conclusão, com os litros que entraram (POST /:codigo/concluir-abastecimento).
 router.post('/abastecimento', podeVer, async (req, res) => {
   if (!pode(req.usuario, 'op.abastecimento', 'alterar')) return res.status(403).json({ sucesso: false, mensagem: 'Seu usuário não pode registrar abastecimento.' });
   const pb = Number(req.body?.pb);
@@ -206,10 +239,11 @@ router.post('/abastecimento', podeVer, async (req, res) => {
   const litrosIn = numeroDoCorpo(req.body?.litros);
   const valorIn = numeroDoCorpo(req.body?.valor);
   const obs = String(req.body?.obs ?? '').replace(/\s+/g, ' ').trim();
+  const completar = req.body?.completar === true;
   if (!Number.isInteger(pb) || pb <= 0) return res.status(400).json({ sucesso: false, mensagem: 'Embarcação inválida.' });
   if (!Number.isInteger(cliente) || cliente <= 0) return res.status(400).json({ sucesso: false, mensagem: 'Escolha quem abasteceu (proprietário ou autorizado).' });
   if (!tipo) return res.status(400).json({ sucesso: false, mensagem: 'Escolha o combustível.' });
-  if (Number.isNaN(litrosIn) === Number.isNaN(valorIn)) return res.status(400).json({ sucesso: false, mensagem: 'Informe os litros OU o valor em R$.' });
+  if (!completar && Number.isNaN(litrosIn) === Number.isNaN(valorIn)) return res.status(400).json({ sucesso: false, mensagem: 'Informe os litros OU o valor em R$.' });
   if (!Number.isNaN(litrosIn) && !dec2(litrosIn)) return res.status(400).json({ sucesso: false, mensagem: 'Litros: número positivo com até 2 casas decimais.' });
   if (!Number.isNaN(valorIn) && !dec2(valorIn)) return res.status(400).json({ sucesso: false, mensagem: 'Valor: número positivo com até 2 casas decimais.' });
   if (obs.length > 300) return res.status(400).json({ sucesso: false, mensagem: 'Observação muito longa (máx. 300 caracteres).' });
@@ -224,9 +258,9 @@ router.post('/abastecimento', podeVer, async (req, res) => {
     const preco = (await client.query(SQL_PRECOS)).rows.map((x) => ({ tipo: x.tipo, preco: n(x.preco) })).find((x) => x.tipo === tipo);
     if (!preco) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: 'Combustível sem preço cadastrado.' }); }
     // litros × preço (ou valor ÷ preço, como o campo "Abastecer R$" do Access)
-    const litros = Number.isNaN(litrosIn) ? Math.round((valorIn / preco.preco) * 100) / 100 : litrosIn;
-    const total = Number.isNaN(litrosIn) ? valorIn : Math.round(litros * preco.preco * 100) / 100;
-    if (!(litros > 0)) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: 'Valor pequeno demais para o preço do litro.' }); }
+    const litros = completar ? null : Number.isNaN(litrosIn) ? Math.round((valorIn / preco.preco) * 100) / 100 : litrosIn;
+    const total = completar ? null : Number.isNaN(litrosIn) ? valorIn : Math.round(litros * preco.preco * 100) / 100;
+    if (!completar && !(litros > 0)) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: 'Valor pequeno demais para o preço do litro.' }); }
 
     // embarcação + pessoa (proprietário ou autorizado ativo desta embarcação)
     const e = (await client.query(`
@@ -257,7 +291,7 @@ router.post('/abastecimento', podeVer, async (req, res) => {
       ...(e.modelo ? [String(e.modelo).toUpperCase()] : []),
       `Pés_${n(e.pes) || 0}${e.cor ? ' ' + String(e.cor).toUpperCase() : ''}`,
       `🙋 \`\`\`${pessoa.nome}\`\`\``,
-      `⛽ - *${fmtNum(litros)} litros*`, '',
+      completar ? MARCA_COMPLETAR : `⛽ - *${fmtNum(litros)} litros*`, '',
       `✍ _Abastecer *${tipo}*${obs ? '\r\n' + obs : ''}_`, '', '',
       '- - - - - logs da OS - - - - -', '',
     ].join('\r\n');
@@ -266,40 +300,22 @@ router.post('/abastecimento', podeVer, async (req, res) => {
       VALUES (${AGORA_ACCESS}, $1, 'OS', $2) RETURNING "Código"`, [pb, textoOS])).rows[0]['Código']);
     await client.query(`UPDATE public."P_BOAT_9_OS" SET "OS_Numero" = "Código" WHERE "Código" = $1`, [os]);
 
-    // 2) saída de combustível (uma de cada vez, para o estoque e a leitura não se cruzarem)
-    await client.query(`SELECT pg_advisory_xact_lock(hashtext('summermax_combustivel'))`);
-    const ult = (await client.query(`
-      SELECT COALESCE("Estoque_Atual", 0) AS est, COALESCE("Leitura_calculada", 0) AS leit
-      FROM public."P_BOAT_8_Combistivel_Mov" WHERE "Tipo_comb" = $1 ORDER BY "Código" DESC LIMIT 1`, [tipo])).rows[0] || { est: 0, leit: 0 };
-    await client.query(`
-      INSERT INTO public."P_BOAT_8_Combistivel_Mov"
-        ("Num_OS", "Dt_OS", "Cod_Emb_PB", "Cod_proprietario", "Tipo_comb", "Vl_Litro", "Vl_Total", "Quant", "Estoque_Atual", "Leitura_calculada")
-      VALUES ($1, ${AGORA_ACCESS}, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [os, pb, cliente, tipo, preco.preco, total, -litros, Number(ult.est) - litros, Number(ult.leit) + litros]);
-
-    // 3) comanda de quem usou: a aberta mais recente, ou uma nova
-    let comanda = n((await client.query(`
-      SELECT max("Cod_Comanda") AS c FROM public."P_BOAT_z_12_Comandas" WHERE "Cliente_Cod" = $1 AND "DT_Encerramento" IS NULL`, [cliente])).rows[0].c);
-    const nova = !comanda;
-    if (nova) comanda = await numeroNovaComanda(client);
-    await client.query(`
-      INSERT INTO public."P_BOAT_z_12_Comandas"
-        ("Cod_Comanda", "Cliente_Cod", "Autorizado_Cod", "OS_Cod", "Emb_Cod", "Data_Lancamento", "Produto_Cod", "Quant_Prod", "Preco_unit",
-         "Preco_Total", "Pagamentos", "Produto_Desc", "Observacao", "Título", "Arquivada", "Fechada_Comanda")
-      VALUES ($1, $2, $2, $3, $4, ${AGORA_LOCAL}, 0, $5, $6, $7, 0, $8, $9, 'CTG', false, false)`,
-      [comanda, cliente, os, pb, litros, preco.preco, total, `Abastecimento ${tipo}`, `OS ${os}${obs ? ' — ' + obs : ''}`.slice(0, 250)]);
+    let comanda = null, nova = false;
+    if (!completar) ({ comanda, nova } = await lancarCombustivelEComanda(client, { os, pb, cliente, tipo, preco: preco.preco, litros, total, obs }));
 
     // registro técnico no fim do texto da OS (como o log do Access)
     const mensagem = textoOS.split('- - - - - logs da OS')[0].trim();
     if (wpp.grupo) await enfileirarWpp(client, wpp.grupo, mensagem);
     const log = [...(wpp.grupo ? [`${agora} - Mensagem colocada na fila do robô para o grupo do WhatsApp.`] : []),
-      `${agora} - Comanda ${nova ? 'NOVA' : 'ABERTA'} nº ${comanda} ${nova ? 'gerada' : 'utilizada'}.`,
-      `${agora} - Movimento de combustível registrado.`, `${agora} - OS nº ${os} gravada pelo site (${quem}). OS deixada aberta.`].join('\r\n');
+      ...(completar ? [`${agora} - Completar tanque: cliente ${cliente}. Combustível e comanda serão lançados na conclusão, com os litros abastecidos.`]
+        : [`${agora} - Comanda ${nova ? 'NOVA' : 'ABERTA'} nº ${comanda} ${nova ? 'gerada' : 'utilizada'}.`, `${agora} - Movimento de combustível registrado.`]),
+      `${agora} - OS nº ${os} gravada pelo site (${quem}). OS deixada aberta.`].join('\r\n');
     await client.query(`UPDATE public."P_BOAT_9_OS" SET "OS_obs" = "OS_obs" || $2 WHERE "Código" = $1`, [os, log]);
 
     await client.query('COMMIT');
-    console.log(`⛽ Abastecimento OS ${os}: PB ${pb}, ${litros} L ${tipo} = ${total} → comanda ${comanda} (cliente ${cliente}) — ${req.usuario.email}`);
-    res.status(201).json({ sucesso: true, os, comanda, comanda_nova: nova, litros, preco: preco.preco, total, tipo, mensagem, wpp_enviado: !!wpp.grupo });
+    console.log(completar ? `⛽ Completar tanque OS ${os}: PB ${pb}, ${tipo} (cliente ${cliente}) — ${req.usuario.email}`
+      : `⛽ Abastecimento OS ${os}: PB ${pb}, ${litros} L ${tipo} = ${total} → comanda ${comanda} (cliente ${cliente}) — ${req.usuario.email}`);
+    res.status(201).json({ sucesso: true, os, completar, comanda, comanda_nova: nova, litros, preco: preco.preco, total, tipo, mensagem, wpp_enviado: !!wpp.grupo });
   } catch (erro) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     if (erro.code === '25006') return res.status(503).json({ sucesso: false, mensagem: 'Banco em modo SOMENTE LEITURA nesta cópia local. Nada foi gravado. Para liberar, use OS_LIBERAR_GRAVACAO=sim no .env.' });
@@ -342,6 +358,46 @@ router.post('/:codigo/concluir-abastecimento', podeVer, async (req, res) => {
       : (o.tipo !== 'OS' || !String(o.obs || '').includes('⛽')) ? 'Esta OS não é de abastecimento.' : null;
     if (recusa) { await client.query('ROLLBACK'); return res.status(409).json({ sucesso: false, mensagem: recusa }); }
     const pb = n(o.pb);
+
+    // ⛽ COMPLETAR TANQUE — V.2612091900: só agora se sabe quantos litros entraram.
+    // Lança a saída de combustível e a linha na comanda (preço atual do litro) e fecha a OS. 0 litros = desistência (nada a estornar).
+    if (String(o.obs || '').includes(MARCA_COMPLETAR)) {
+      const cliente = Number((String(o.obs).match(/Completar tanque: cliente (\d+)/) || [])[1]);
+      const tipo = (String(o.obs).match(/Abastecer \*([^*]+)\*/) || [])[1];
+      if (!cliente || !tipo) { await client.query('ROLLBACK'); return res.status(409).json({ sucesso: false, mensagem: 'Não achei o cliente ou o combustível desta OS: conclua pela janela de OS.' }); }
+      const desistiu = reais === 0;
+      if (desistiu && motivo.replace(/\s/g, '').length < 5) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: 'Informe o motivo da desistência (pelo menos 5 letras).' }); }
+      const wppC = await grupoDoPedido(client, pb, req.body);
+      if (wppC.erro) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: wppC.erro }); }
+      let lanc = null, preco = null, total = null;
+      if (!desistiu) {
+        preco = (await client.query(SQL_PRECOS)).rows.map((x) => ({ tipo: x.tipo, preco: n(x.preco) })).find((x) => x.tipo === tipo)?.preco;
+        if (!preco) { await client.query('ROLLBACK'); return res.status(400).json({ sucesso: false, mensagem: `Combustível "${tipo}" sem preço cadastrado.` }); }
+        total = Math.round(reais * preco * 100) / 100;
+        lanc = await lancarCombustivelEComanda(client, { os: codigo, pb, cliente, tipo, preco, litros: reais, total, obs: 'tanque completado' });
+      }
+      const texto = desistiu ? `❌ DESISTÊNCIA DO ABASTECIMENTO: ${motivo}`
+        : `Abastecidos ${fmtNum(reais)} L de ${tipo} (tanque completado) × R$ ${fmtNum(preco)} = R$ ${fmtNum(total)}${motivo && motivo !== 'Abastecimento realizado' ? '. ' + motivo : ''}`;
+      const extras = lanc ? `lançado na comanda ${lanc.comanda}${lanc.nova ? ' (nova)' : ''} · ${fmtNum(reais)} L saíram do estoque` : 'nada lançado (completar tanque)';
+      await client.query(`
+        UPDATE public."P_BOAT_9_OS"
+           SET "OS_Dt_Fechamento" = ${AGORA_ACCESS},
+               "OS_obs_Fechamento" = concat_ws(E'\r\n', NULLIF(trim("OS_obs_Fechamento"), ''), to_char(${AGORA_LOCAL}, 'DD/MM/YYYY HH24:MI:SS'), $2::text)
+         WHERE "Código" = $1 AND "OS_Dt_Fechamento" IS NULL`,
+        [codigo, `${texto}\r\n(${desistiu ? 'desistência registrada' : 'concluída'} pelo site por ${quem} · ${extras})`]);
+      if (wppC.grupo) {
+        const e = (await client.query(`SELECT ${NOME_EMB()} AS nome, "Tipo_Embar" AS tipo FROM public."P_BOAT_1_Embarcacao" WHERE "Num_PB" = $1 ORDER BY "Código" LIMIT 1`, [pb])).rows[0] || {};
+        const emb = `🛥 ${pb}) ${[String(e.tipo || '').toUpperCase(), String(e.nome || '').toUpperCase()].filter(Boolean).join(' - ')}`;
+        const msg = desistiu
+          ? [`❌ *ABASTECIMENTO CANCELADO* (OS ${codigo})`, '', emb, `⛽ Completar tanque de ${tipo} — não abastecido`, `_Motivo: ${motivo}_`].join('\n')
+          : [`✅ *ABASTECIMENTO CONCLUÍDO* (OS ${codigo})`, '', emb, `⛽ Tanque completado: *${fmtNum(reais)} litros* de ${tipo}`,
+             ...(motivo && motivo !== 'Abastecimento realizado' ? [`_${motivo}_`] : [])].join('\n');
+        await enfileirarWpp(client, wppC.grupo, msg);
+      }
+      await client.query('COMMIT');
+      console.log(`⛽ OS ${codigo} completar tanque ${desistiu ? 'DESISTÊNCIA' : `concluída: ${reais} L × ${preco} = ${total} → comanda ${lanc.comanda}`} — ${req.usuario.email}`);
+      return res.json({ sucesso: true, completar: true, desistencia: desistiu, litros: reais, preco, total, comanda: lanc?.comanda ?? null, comanda_nova: !!lanc?.nova, wpp_enviado: !!wppC.grupo });
+    }
 
     // o que foi lançado: saída de combustível da OS
     const mov = (await client.query(`
@@ -723,6 +779,8 @@ router.get('/:codigo', podeVer, async (req, res) => {
       sucesso: true,
       pode_editar: podeEditar(req.usuario),
       gravacao: await gravacaoLiberada(),
+      // V.2612091900: completar tanque — preço atual do litro, para a prévia do valor na conclusão
+      ...(String(os.obs || '').includes(MARCA_COMPLETAR) ? { completar: true, precos: (await pool.query(SQL_PRECOS)).rows.map((x) => ({ tipo: x.tipo, preco: n(x.preco) })) } : {}),
       os: { ...os, codigo: n(os.codigo), numero: n(os.numero), pb, dias: n(os.dias), id_saida: n(os.id_saida), dono_cod: n(os.dono_cod) },
       saida: s ? { ...s, id: n(s.id), hm_saida: n(s.hm_saida), hm_retorno: n(s.hm_retorno) } : null,
       atividades: ativs.rows.map((a) => ({ ...a, id: n(a.id), periodicidade: n(a.periodicidade), dias: n(a.dias) })),

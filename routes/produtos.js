@@ -17,6 +17,7 @@ import express from 'express';
 import pool, { getClient } from '../db/connection.js';
 import { autenticar, autorizar } from '../middlewares/auth.js';
 import { pode, podeAlgum } from '../config/acessos.js';   // V.2612021500: acesso por menu
+import { SALDO_ESTOQUE_SQL } from '../db/estoqueSaldo.js';   // V.2612081100: estoque atual = o mesmo saldo da tela de Estoque
 
 const router = express.Router();
 
@@ -68,7 +69,12 @@ router.get('/', autenticar, podeVer, async (req, res) => {
         const produtos = await pool.query(`
             -- As entradas de estoque são lançadas nas comandas como linhas negativas
             -- nos clientes "ESTOQUE ENTRADA/SAIDA/AJUSTE/TRANSFERENCIA". Elas não são venda.
-            WITH estoque AS (
+            -- V.2612081100 (pedido do Ricardo, 08/12/2026): "Est. atual" deixou de ser o campo Produto."Estoque_Atual"
+            -- (número antigo do Access, ninguém atualiza) e passou a ser o saldo da tela de Estoque: comandas abertas
+            -- e fechadas do local CTG (entradas, vendas, saídas e contagens). Só nos grupos que têm estoque (1, 2 e 3,
+            -- menos pagamento e vale), iguais aos da tela de Estoque; nos outros fica vazio.
+            WITH saldo AS (${SALDO_ESTOQUE_SQL('$1')}),
+            estoque AS (
                 SELECT "Codigo" AS cli FROM public."Cliente" WHERE "Cliente_Nome" ILIKE 'ESTOQUE%'
             ), v AS (
                 SELECT "Produto_Cod" AS cod, "Quant_Prod" AS q, "Preco_unit" AS pu,
@@ -94,7 +100,8 @@ router.get('/', autenticar, podeVer, async (req, res) => {
             SELECT p."ID" AS id, p."Codigo" AS codigo, p."descrição" AS descricao,
                    p."Grupo" AS grupo, p."Sub_Grupo" AS sub_grupo, p."Família" AS familia,
                    p."Preço_Venda" AS preco_venda, p."custo" AS custo,
-                   p."Estoque_Mínimo" AS estoque_minimo, p."Estoque_Atual" AS estoque_atual,
+                   p."Estoque_Mínimo" AS estoque_minimo,
+                   CASE WHEN p."Grupo" IN (1, 2, 3) AND p."Codigo" NOT IN (2, 21) THEN COALESCE(sd.saldo, 0) END AS estoque_atual,
                    p."Código_Fabricante" AS codigo_barras, p."Inativo" AS inativo,
                    p."Vencimento" AS vencimento, p."Modificado" AS modificado,
                    -- custo = 2 que veio da importação de 2017 (não é custo real)
@@ -102,8 +109,9 @@ router.get('/', autenticar, podeVer, async (req, res) => {
                    vs.qtd_12m, vs.fat_12m, vs.ult_venda, vs.ult_preco, vs.entradas_12m
             FROM public."Produto" p
             LEFT JOIN vs ON vs.cod = p."Codigo"
+            LEFT JOIN saldo sd ON sd.cod = p."Codigo"
             ORDER BY p."descrição"
-        `);
+        `, ['CTG']);
 
         // Saídas de embarcação por colaborador (o nome é texto livre na saída)
         const saidas = await pool.query(`

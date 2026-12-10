@@ -1,0 +1,59 @@
+/* ⛽ Controle de combustível — V.2612092100 (usa a base de estoque.css) */
+.cb-filtros label { gap: 6px; }
+.cb-filtros input[type="date"] { width: auto; }
+.cb-atalhos { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.cb-cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 16px; }
+.cb-cartao { background: #fff; border-radius: 10px; box-shadow: var(--sombra); padding: 14px 16px; border-top: 4px solid #999; }
+.cb-cartao.ctg { border-top-color: #1565C0; }
+.cb-cartao.gra { border-top-color: #2E7D32; }
+.cb-cartao.tot { border-top-color: #E65100; }
+.cb-cartao h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .4px; color: var(--cor-texto-claro); margin: 0 0 6px; }
+.cb-litros { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cb-valor { font-size: 17px; font-weight: 600; color: #333; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.cb-det, .cb-pct { font-size: 13px; color: var(--cor-texto-claro); }
+.cb-pct { margin-top: 4px; }
+.cb-aberta { color: #9A5B00; }
+
+.cb-barra { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; justify-content: space-between; }
+.cb-barra .abas { margin-bottom: 0; }
+.cb-direita { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.cb-direita .campo { width: auto; }
+.cb-direita input[type="search"] { min-width: 220px; }
+.cb-caixa { max-height: 62vh; }
+
+.es-tabela th.c { text-align: center; }
+.es-tabela th.cb-ctg { color: #1565C0; }
+.es-tabela th.cb-gra { color: #2E7D32; }
+.es-tabela thead tr:nth-child(2) th { top: 31px; }
+.es-tabela tfoot td { position: sticky; bottom: 0; background: #FFF8E1; border-top: 2px solid #F2D58A; }
+.cb-loc { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; }
+.cb-loc.ctg { background: #E3EEFB; color: #1565C0; }
+.cb-loc.gra { background: #E5F3E7; color: #2E7D32; }
+.cb-dev td { background: #FBFBFB; }
+.cb-tag-ab { background: #FFF3E0; color: #9A5B00; }
+.cb-nota { margin-top: 10px; }
+
+@media (max-width: 900px) { .cb-cartoes { grid-template-columns: 1fr; } }
+
+/* 🛢️ Tanques — V.2612092200 */
+.cb-secao { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.cb-secao h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .4px; color: var(--cor-texto-claro); margin: 0; }
+.cb-tq-bot { display: flex; gap: 6px; flex-wrap: wrap; }
+.cb-tq-bot[hidden] { display: none; }
+.cb-sem { color: #999; font-size: 22px; }
+
+.cb-modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+.cb-modal[hidden] { display: none; }
+.cb-modal-caixa { background: #fff; border-radius: 12px; width: 620px; max-width: 100%; max-height: 92vh; overflow: auto; padding: 16px 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); }
+.cb-modal-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cb-modal-topo h3 { margin: 0; font-size: 17px; }
+.cb-fechar { border: 0; background: none; font-size: 26px; line-height: 1; cursor: pointer; color: #888; }
+.cb-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.cb-form label { display: flex; flex-direction: column; gap: 3px; }
+.cb-form label[hidden] { display: none; }
+.cb-form small { color: var(--cor-texto-claro); font-size: 12px; }
+.cb-form .campo { width: 100%; box-sizing: border-box; }
+.cb-larga { grid-column: 1 / -1; }
+.cb-previa { min-height: 20px; margin: 12px 0 4px; font-size: 14px; color: #333; }
+@media (max-width: 600px) { .cb-form { grid-template-columns: 1fr; } }
