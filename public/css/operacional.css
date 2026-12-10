@@ -566,6 +566,10 @@ body.op-embed #embCorpo .op-emb-lista { max-height: calc(100vh - 175px); }
 .op-dp-imagem span { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .op-dp-imagem small { display: block; color: #6B7785; font-size: 11px; }
 .op-dp-previa-img { display: block; max-width: 100%; max-height: 160px; border-radius: 6px; margin: 2px 0 6px; }
+/* 📄 PDF no disparo — V.2612092220 */
+.op-dp-pdf { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 30px; border-radius: 6px; border: 1px solid #D7E9DC; background: #fff; }
+.op-dp-previa-pdf { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #fff; border: 1px solid #D7E9DC; border-radius: 6px; padding: 8px 10px; margin: 2px 0 6px; }
+.op-dp-previa-pdf small { flex-basis: 100%; margin: 0; }
 .op-dp-envio { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .op-dp-and { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; margin-bottom: 10px; border-radius: 8px; background: #FFF8EC; border: 1px solid #F3DDB0; font-size: 13px; }
 .op-dp-and.fim { background: #EEF7F0; border-color: #CFE6D5; }
