@@ -3127,7 +3127,10 @@ function ligarJanelaMens() {
 // uma mensagem por grupo na fila do robô, uma a cada 20 s. Dá para acompanhar e cancelar o que ainda não saiu.
 const dp = { grupos: null, marcados: new Set(), intervalo: 20, max: 300, ultimo: null, timer: null, imagem: null };
 // 🖼️ V.2612092130 (item 53): imagem opcional, reduzida aqui no navegador (lado maior 1600 px, JPEG) antes de subir.
+// 📄 V.2612092220: ou um PDF (até 10 MB, vai como está; o WhatsApp mostra como documento).
 const DP_LADO_MAX = 1600;
+const DP_PDF_MAX = 10 * 1024 * 1024;
+const kbDp = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.round(n / 1024)} KB`);
 function reduzirImagemDp(arquivo) {
     return new Promise((ok, falha) => {
         const url = URL.createObjectURL(arquivo);
@@ -3146,13 +3149,13 @@ function reduzirImagemDp(arquivo) {
         img.src = url;
     });
 }
-function tirarImagemDp() { if (dp.imagem) URL.revokeObjectURL(dp.imagem.url); dp.imagem = null; }
+function tirarImagemDp() { if (dp.imagem?.url) URL.revokeObjectURL(dp.imagem.url); dp.imagem = null; }
 function desenharImagemDp() {
     const box = $('dpImagem'); if (!box) return;
     const i = dp.imagem;
-    box.innerHTML = i ? `<img src="${i.url}" alt=""><span>${esc(i.nome)}<small>${i.w}×${i.h} · ${Math.round(i.blob.size / 1024)} KB</small></span>
+    box.innerHTML = i ? `${i.pdf ? '<b class="op-dp-pdf">📄</b>' : `<img src="${i.url}" alt="">`}<span>${esc(i.nome)}<small>${i.pdf ? 'PDF' : `${i.w}×${i.h}`} · ${kbDp(i.blob.size)}</small></span>
                          <button type="button" class="btn btn-sec" id="dpTirarImg">✖ Tirar</button>`
-                      : '<button type="button" class="btn btn-sec" id="dpEscolherImg">📎 Imagem (opcional)</button>';
+                      : '<button type="button" class="btn btn-sec" id="dpEscolherImg">📎 Anexar imagem ou PDF (opcional)</button>';
 }
 const DP_GUARDA = 'op.disparo';
 const nomePlanoDp = (p) => (typeof nomePlano === 'function' ? nomePlano(p) : p) || 'sem plano';
@@ -3206,8 +3209,8 @@ function desenharDisparos() {
             <div class="op-dp-col">
                 <div class="op-cli-sec">2. Mensagem</div>
                 <div class="op-dp-imagem" id="dpImagem"></div>
-                <input type="file" id="dpArquivo" accept="image/jpeg,image/png,image/webp" hidden>
-                <textarea id="dpTexto" class="campo op-dp-texto" maxlength="3000" placeholder="Escreva a mensagem (com imagem, vira a legenda). Use *negrito* e _itálico_ como no WhatsApp.">${esc(texto)}</textarea>
+                <input type="file" id="dpArquivo" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" hidden>
+                <textarea id="dpTexto" class="campo op-dp-texto" maxlength="3000" placeholder="Escreva a mensagem (com anexo, vira a legenda). Use *negrito* e _itálico_ como no WhatsApp.">${esc(texto)}</textarea>
                 <div class="op-cli-msg">Pode usar <code>{embarcacao}</code>, <code>{pb}</code> e <code>{cota}</code>: cada grupo recebe a sua. Mensagens diferentes também diminuem o risco de bloqueio.</div>
                 <div class="op-cli-sec">Prévia</div>
                 <div class="op-dp-previa" id="dpPrevia"></div>
@@ -3242,25 +3245,27 @@ function previaDp() {
     const t = $('dpTexto').value;
     const g = dp.grupos.find((x) => dp.marcados.has(x.id)) || dp.grupos[0] || {};
     const txt = t.replace(/\{embarcacao\}/gi, g.embarcacao || '').replace(/\{pb\}/gi, g.pb ?? '').replace(/\{cota\}/gi, g.cota || '');
-    const img = dp.imagem ? `<img class="op-dp-previa-img" src="${dp.imagem.url}" alt="">` : '';
+    const img = !dp.imagem ? '' : dp.imagem.pdf ? `<div class="op-dp-previa-pdf">📄 <b>${esc(dp.imagem.nome)}</b><small>PDF · ${kbDp(dp.imagem.blob.size)}</small></div>`
+        : `<img class="op-dp-previa-img" src="${dp.imagem.url}" alt="">`;
     $('dpPrevia').innerHTML = t.trim() || img ? `<small>como fica no grupo ${esc(g.nome || '')}:</small>${img}${esc(txt).replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/_([^_\n]+)_/g, '<i>$1</i>').replace(/\n/g, '<br>')}` : '<span class="op-cli-msg">A mensagem aparece aqui.</span>';
 }
 async function enviarDisparo() {
     const ids = [...dp.marcados], mensagem = $('dpTexto').value.trim();
-    if (!mensagem && !dp.imagem) { alert('Escreva a mensagem ou escolha uma imagem.'); $('dpTexto').focus(); return; }
-    if (!confirm(`Disparar esta mensagem${dp.imagem ? ' COM A IMAGEM' : ''} para ${ids.length} grupo(s) do WhatsApp?\n\nSai um a cada ${dp.intervalo} segundos (${tempoDp(ids.length)} até o último). Dá para cancelar o que ainda não saiu.`)) return;
+    if (!mensagem && !dp.imagem) { alert('Escreva a mensagem ou anexe uma imagem ou PDF.'); $('dpTexto').focus(); return; }
+    if (!confirm(`Disparar esta mensagem${dp.imagem ? (dp.imagem.pdf ? ' COM O PDF' : ' COM A IMAGEM') : ''} para ${ids.length} grupo(s) do WhatsApp?\n\nSai um a cada ${dp.intervalo} segundos (${tempoDp(ids.length)} até o último). Dá para cancelar o que ainda não saiu.`)) return;
     $('dpEnviar').disabled = true;
     try {
         let imagem = null;
-        if (dp.imagem) {   // sobe a imagem primeiro (binário), depois agenda as mensagens com o id dela
-            const r = await fetch('/api/disparos/imagem', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'image/jpeg' }, body: dp.imagem.blob });
+        if (dp.imagem) {   // sobe o anexo primeiro (binário), depois agenda as mensagens com o id dele
+            const tipo = dp.imagem.pdf ? 'application/pdf' : 'image/jpeg';
+            const r = await fetch('/api/disparos/imagem', { method: 'POST', credentials: 'include', headers: { 'Content-Type': tipo, 'X-Nome-Arquivo': encodeURIComponent(dp.imagem.nome) }, body: dp.imagem.blob });
             if (r.status === 401) { window.location.href = '/'; throw new Error('sessão expirada'); }
-            const di = await r.json().catch(() => ({ mensagem: `erro ${r.status} ao enviar a imagem` }));
-            if (!r.ok || di.sucesso === false) throw new Error(di.mensagem || 'erro ao enviar a imagem');
+            const di = await r.json().catch(() => ({ mensagem: `erro ${r.status} ao enviar o anexo` }));
+            if (!r.ok || di.sucesso === false) throw new Error(di.mensagem || 'erro ao enviar o anexo');
             imagem = di.id;
         }
         const d = await postar('/api/disparos', { mensagem, grupos: ids, imagem });
-        dp.ultimo = { ids: d.ids, total: d.total, quando: new Date().toISOString(), texto: (imagem ? '🖼️ ' : '') + mensagem.slice(0, 80) };
+        dp.ultimo = { ids: d.ids, total: d.total, quando: new Date().toISOString(), texto: (imagem ? (dp.imagem.pdf ? '📄 ' : '🖼️ ') : '') + mensagem.slice(0, 80) };
         tirarImagemDp();
         localStorage.setItem(DP_GUARDA, JSON.stringify(dp.ultimo));
         dp.marcados.clear();
@@ -3326,7 +3331,11 @@ function ligarDisparos() {
         if (ev.target.id === 'dpArquivo') {
             const f = ev.target.files?.[0]; ev.target.value = '';
             if (!f) return;
-            if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { alert('Use uma imagem JPG, PNG ou WEBP.'); return; }
+            if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+                if (f.size > DP_PDF_MAX) { alert(`PDF grande demais: ${kbDp(f.size)} (máximo 10 MB).`); return; }
+                tirarImagemDp(); dp.imagem = { pdf: true, blob: f, url: '', nome: f.name }; desenharImagemDp(); previaDp(); return;
+            }
+            if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { alert('Use uma imagem JPG, PNG ou WEBP, ou um PDF.'); return; }
             if (f.size > 25 * 1024 * 1024) { alert('Imagem grande demais (máximo 25 MB).'); return; }
             reduzirImagemDp(f).then((i) => { tirarImagemDp(); dp.imagem = i; desenharImagemDp(); previaDp(); })
                 .catch((e) => alert('Não foi possível usar a imagem: ' + e.message));
